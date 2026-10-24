@@ -55,6 +55,13 @@ struct WorkoutEditView: View {
                             .font(.system(size: 15, weight: .bold))
                             .frame(maxWidth: .infinity, minHeight: 48)
                     }
+                    // Dialog direkt am Knopf, damit er dort aufploppt und nicht oben am Bildschirm.
+                    .confirmationDialog(L("Training löschen?", "Delete workout?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button(L("Löschen", "Delete"), role: .destructive) { deleteWorkout() }
+                        Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(L("Das Training und alle Sätze werden endgültig entfernt.", "The workout and all its sets will be removed permanently."))
+                    }
                     .padding(.top, 8)
                 }
                 .padding(.horizontal, 16)
@@ -75,12 +82,6 @@ struct WorkoutEditView: View {
         }
         .sheet(isPresented: $showPicker) {
             ExercisePickerSheet(workout: workout, history: finished, newSetsDone: true)
-        }
-        .confirmationDialog(L("Training löschen?", "Delete workout?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("Löschen", "Delete"), role: .destructive) { deleteWorkout() }
-            Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(L("Das Training und alle Sätze werden endgültig entfernt.", "The workout and all its sets will be removed permanently."))
         }
         .onDisappear {
             finalize()
@@ -255,6 +256,10 @@ struct ExerciseEditCard: View {
                 iconButton("trash", label: L("Übung entfernen", "Remove exercise"), disabled: false, tint: Theme.muted) {
                     confirmDelete = true
                 }
+                .confirmationDialog(L("Übung entfernen?", "Remove exercise?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                    Button(L("Entfernen", "Remove"), role: .destructive) { onDelete() }
+                    Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+                }
             }
 
             HStack {
@@ -284,10 +289,6 @@ struct ExerciseEditCard: View {
             .buttonStyle(.plain)
         }
         .glassCard(padding: 14)
-        .confirmationDialog(L("Übung entfernen?", "Remove exercise?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("Entfernen", "Remove"), role: .destructive) { onDelete() }
-            Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-        }
     }
 
     private func iconButton(_ systemImage: String, label: String, disabled: Bool, tint: Color = Theme.fg, action: @escaping () -> Void) -> some View {

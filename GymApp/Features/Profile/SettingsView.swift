@@ -68,6 +68,13 @@ struct SettingsView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .glassCard(padding: 16)
+                            .confirmationDialog(L("Beispieldaten löschen?", "Delete sample data?"), isPresented: $confirmDeleteDemo, titleVisibility: .visible) {
+                                Button(L("Löschen", "Delete"), role: .destructive) { deleteDemo() }
+                                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+                            } message: {
+                                Text(L("Die mitgelieferten Beispiel-Trainings werden entfernt. Deine eigenen Trainings bleiben erhalten.",
+                                       "The included sample workouts will be removed. Your own workouts stay."))
+                            }
                         }
 
                         Text("GymApp 0.2")
@@ -86,13 +93,6 @@ struct SettingsView: View {
                     Button(L("Fertig", "Done")) { dismiss() }
                         .fontWeight(.heavy)
                 }
-            }
-            .confirmationDialog(L("Beispieldaten löschen?", "Delete sample data?"), isPresented: $confirmDeleteDemo, titleVisibility: .visible) {
-                Button(L("Löschen", "Delete"), role: .destructive) { deleteDemo() }
-                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-            } message: {
-                Text(L("Die mitgelieferten Beispiel-Trainings werden entfernt. Deine eigenen Trainings bleiben erhalten.",
-                       "The included sample workouts will be removed. Your own workouts stay."))
             }
         }
     }
