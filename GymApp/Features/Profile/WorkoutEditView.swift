@@ -356,6 +356,10 @@ struct SetEditRow: View {
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.track))
                 .accessibilityLabel(L("Gewicht in Kilogramm, Satz \(number)", "Weight in kilograms, set \(number)"))
+                .onChange(of: set.weight) { _, new in
+                    let clamped = InputLimits.weight(new)
+                    if clamped != new { set.weight = clamped }
+                }
 
             TextField("0", value: $set.reps, format: .number)
                 .keyboardType(.numberPad)
@@ -365,6 +369,10 @@ struct SetEditRow: View {
                 .frame(width: 64, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.track))
                 .accessibilityLabel(L("Wiederholungen, Satz \(number)", "Reps, set \(number)"))
+                .onChange(of: set.reps) { _, new in
+                    let clamped = InputLimits.reps(new)
+                    if clamped != new { set.reps = clamped }
+                }
 
             Button(action: onDelete) {
                 Image(systemName: "minus.circle.fill")

@@ -136,3 +136,18 @@ final class SetEntry {
         weight * (1 + Double(reps) / 30)
     }
 }
+
+/// Sinnvolle Grenzen für Eingaben, damit Statistik und Rekorde nicht durch Tippfehler verfälscht werden.
+enum InputLimits {
+    static let maxWeight: Double = 1000
+    static let maxReps = 200
+
+    static func weight(_ value: Double) -> Double {
+        guard value.isFinite else { return 0 }
+        return min(max(value, 0), maxWeight)
+    }
+
+    static func reps(_ value: Int) -> Int {
+        min(max(value, 1), maxReps)
+    }
+}

@@ -324,11 +324,11 @@ struct LiftView: View {
         HStack(spacing: 12) {
             stepperCard(title: L("KILO", "KG"), value: Fmt.kg(weight),
                         minus: { weight = max(0, weight - 2.5) },
-                        plus: { weight += 2.5 },
+                        plus: { weight = InputLimits.weight(weight + 2.5) },
                         minusLabel: L("2,5 kg weniger", "2.5 kg less"), plusLabel: L("2,5 kg mehr", "2.5 kg more"))
             stepperCard(title: L("WIEDERHOLUNGEN", "REPS"), value: "\(reps)",
                         minus: { reps = max(1, reps - 1) },
-                        plus: { reps += 1 },
+                        plus: { reps = InputLimits.reps(reps + 1) },
                         minusLabel: L("Eine Wiederholung weniger", "One rep less"), plusLabel: L("Eine Wiederholung mehr", "One rep more"))
         }
     }
