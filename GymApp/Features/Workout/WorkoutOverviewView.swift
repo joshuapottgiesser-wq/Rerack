@@ -107,10 +107,19 @@ struct WorkoutOverviewView: View {
                         .foregroundStyle(Theme.muted)
                         .monospacedDigit()
                 }
-                Text(Names.show(workout.title))
-                    .font(AppFont.title(26))
-                    .foregroundStyle(Theme.fg)
-                    .lineLimit(1)
+                // Name direkt hier eintragen.
+                HStack(spacing: 6) {
+                    TextField(L("Name des Trainings", "Workout name"), text: titleBinding)
+                        .font(AppFont.title(26))
+                        .foregroundStyle(Theme.fg)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .lineLimit(1)
+                    Image(systemName: "pencil")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                }
             }
 
             Spacer(minLength: 8)
@@ -139,6 +148,17 @@ struct WorkoutOverviewView: View {
             .buttonStyle(IconCircleButtonStyle())
             .accessibilityLabel(L("Mehr", "More"))
         }
+    }
+
+    /// „Freies Training“ erscheint als leeres Feld, damit man direkt einen eigenen Namen tippen kann.
+    private var titleBinding: Binding<String> {
+        Binding(
+            get: { workout.title == "Freies Training" ? "" : Names.show(workout.title) },
+            set: { newValue in
+                let trimmed = String(newValue.prefix(40))
+                workout.title = trimmed.trimmingCharacters(in: .whitespaces).isEmpty ? "Freies Training" : trimmed
+            }
+        )
     }
 
     // MARK: Leerer Zustand (freies Training)

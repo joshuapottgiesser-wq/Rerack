@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Verlauf aller abgeschlossenen Trainings. Tippen öffnet die Bearbeitung.
+/// Verlauf aller abgeschlossenen Trainings. Tippen öffnet die Ansicht, von dort aus lässt sich bearbeiten.
 struct HistoryView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt, order: .reverse)
@@ -25,8 +25,8 @@ struct HistoryView: View {
                     }
                 } else {
                     List {
-                        Text(L("Tippe auf ein Training, um es zu bearbeiten. Wische nach links zum Löschen.",
-                               "Tap a workout to edit it. Swipe left to delete."))
+                        Text(L("Tippe auf ein Training, um es anzusehen. Wische nach links zum Löschen.",
+                               "Tap a workout to view it. Swipe left to delete."))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                             .listRowBackground(Color.clear)
@@ -48,7 +48,7 @@ struct HistoryView: View {
             }
             .navigationTitle(L("Verlauf", "History"))
             .navigationDestination(for: Workout.self) { workout in
-                WorkoutEditView(workout: workout)
+                WorkoutDetailView(workout: workout)
             }
         }
     }

@@ -2,9 +2,12 @@ import SwiftUI
 import SwiftData
 import UIKit
 
-/// Bearbeiten eines vergangenen Trainings: Name, Zeit, Übungen und Sätze.
+/// Bearbeiten eines vergangenen Trainings: Name, Übungen und Sätze. Beginn und Dauer bleiben fest.
 struct WorkoutEditView: View {
     @Bindable var workout: Workout
+    /// Wird aufgerufen, wenn das Training gelöscht werden soll. Das Löschen selbst übernimmt die aufrufende Ansicht,
+    /// nachdem sich dieses Fenster geschlossen hat.
+    var onDelete: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -74,6 +77,10 @@ struct WorkoutEditView: View {
         .navigationTitle(L("Training bearbeiten", "Edit workout"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(L("Fertig", "Done")) { dismiss() }
+                    .fontWeight(.heavy)
+            }
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button(L("Fertig", "Done")) { hideKeyboard() }
@@ -106,26 +113,27 @@ struct WorkoutEditView: View {
 
             Divider()
 
-            DatePicker(selection: startBinding, in: ...Date.now, displayedComponents: [.date, .hourAndMinute]) {
+            HStack {
                 Text(L("Beginn", "Start"))
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Theme.fg)
+                Spacer()
+                Text(Fmt.shortDay(workout.startedAt) + " · " + Fmt.time(workout.startedAt))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
             }
-            .environment(\.locale, AppLanguage.locale)
 
             Divider()
 
-            Stepper(value: durationBinding, in: 5...300, step: 5) {
-                HStack {
-                    Text(L("Dauer", "Duration"))
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(Theme.fg)
-                    Spacer()
-                    Text("\(minutes) min")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                        .monospacedDigit()
-                }
+            HStack {
+                Text(L("Dauer", "Duration"))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Text("\(minutes) min")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .monospacedDigit()
             }
 
             Divider()
@@ -144,30 +152,6 @@ struct WorkoutEditView: View {
         Binding(
             get: { Names.show(workout.title) },
             set: { workout.title = $0 }
-        )
-    }
-
-    /// Beim Verschieben des Beginns bleibt die Dauer gleich.
-    private var startBinding: Binding<Date> {
-        Binding(
-            get: { workout.startedAt },
-            set: { newStart in
-                let shift = newStart.timeIntervalSince(workout.startedAt)
-                workout.startedAt = newStart
-                workout.finishedAt = (workout.finishedAt ?? newStart).addingTimeInterval(shift)
-            }
-        )
-    }
-
-    private var durationBinding: Binding<Int> {
-        Binding(
-            get: {
-                let seconds = (workout.finishedAt ?? workout.startedAt).timeIntervalSince(workout.startedAt)
-                return max(5, Int((seconds / 60).rounded()))
-            },
-            set: { minutes in
-                workout.finishedAt = workout.startedAt.addingTimeInterval(Double(minutes) * 60)
-            }
         )
     }
 
@@ -196,10 +180,7 @@ struct WorkoutEditView: View {
 
     private func deleteWorkout() {
         isDeleting = true
-        context.delete(workout)
-        try? context.save()
-        RecordRecalculator.recompute(finished.filter { $0 !== workout && !$0.isDeleted })
-        try? context.save()
+        onDelete()
         dismiss()
     }
 

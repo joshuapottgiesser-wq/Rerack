@@ -10,12 +10,12 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 |---|---|
 | **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests, „Training läuft“-Karte zum Fortsetzen |
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
-| **Workout-Übersicht** | Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
+| **Workout-Übersicht** | Name direkt oben eintragen; Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken, große Stepper, Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP |
 | **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, −15 s / +15 s / Überspringen, Animation wenn die Pause abläuft |
 | **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak |
 | **Statistik** | Kennzahlen, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J, Trainingskalender, Muskelbalance, Plateau-Hinweis |
-| **Verlauf** | Alle Trainings, Wischen zum Löschen, Tippen zum Bearbeiten (Name, Beginn, Dauer, Übungen, Sätze) |
+| **Verlauf** | Alle Trainings, Wischen zum Löschen; Tippen öffnet die Ansicht (Kennzahlen, Übungen, Sätze, Rekorde), „Bearbeiten“ öffnet das Bearbeiten-Fenster (Name, Übungen, Sätze; Beginn und Dauer fest) |
 | **Erfolge** | Level und Abzeichen |
 | **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Beispieldaten löschen |
 
