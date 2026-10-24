@@ -2,7 +2,7 @@
 
 Gamifizierte Fitness-Tracking-App für iPhone (SwiftUI + SwiftData). Ziel: Leuten helfen, im Gym dranzubleiben.
 
-Design-Richtung: **Ember × Pulse × Glas × Lab**. Glas-Karten mit Farblicht, 3D-Buttons, Flammen-Streak, XP & Level, Statistik-Tab. Light und Dark Mode.
+Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, darunter Material-Glas) mit Farblicht, 3D-Buttons, Flammen-Streak, XP & Level, Statistik-Tab. Light und Dark Mode.
 
 ## Was die App kann (v0.1)
 
@@ -12,6 +12,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Glas-Karten mit Farblicht, 3
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche, Muskel-Filter und eigenen Übungen; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken, große Stepper, Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP |
+| **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, +15 s / Weiter |
 | **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak |
 | **Statistik** | Kennzahlen, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J, Trainingskalender, Muskelbalance, Plateau-Hinweis |
 | **Verlauf** | Alle Trainings, Wischen zum Löschen |
@@ -25,7 +26,7 @@ Voraussetzungen: Mac mit **Xcode 16 oder neuer** (für ein iPhone mit iOS 26: Xc
 
 1. Projekt auf den Mac holen (GitHub Desktop, `git clone` oder Ordner kopieren).
 2. `GymApp.xcodeproj` doppelklicken.
-3. Links das Projekt **GymApp** wählen → Target **GymApp** → **Signing & Capabilities** → bei **Team** deine Apple-ID auswählen (kostenlos reicht zum Testen).
+3. Links das Projekt **GymApp** wählen → **Signing & Capabilities** → bei **Team** deine Apple-ID auswählen (kostenlos reicht zum Testen). Das für **beide Targets** machen: **GymApp** und **RestTimerWidget**.
    Falls Xcode meckert, dass die Bundle-ID vergeben ist: `de.joshi.gymapp` ändern, z. B. in `de.deinname.gymapp`.
 4. Oben als Ziel einen iPhone-Simulator oder dein per Kabel verbundenes iPhone wählen → **▶ Run** (⌘R).
 5. Beim ersten Start auf dem echten iPhone: **Einstellungen → Allgemein → VPN & Geräteverwaltung** → Entwickler-App vertrauen. Bei iOS 16+ zusätzlich **Datenschutz & Sicherheit → Entwicklermodus** einschalten.
@@ -41,6 +42,8 @@ xcodegen
 ## Ordnerstruktur
 
 ```
+Shared/             Daten der Live Activity (App + Widget)
+RestTimerWidget/    Widget-Erweiterung: Pausentimer auf Sperrbildschirm & Dynamic Island
 GymApp/
 ├── App/            Einstieg, Tab-Navigation, Workout-Koordinator
 ├── Design/         Farben (Light/Dark), Schrift, Glas-Karte, 3D-Button, Ringe, Haptik
@@ -69,8 +72,6 @@ Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht di
 
 ## Nächste Schritte
 
-- Pausentimer als Live Activity (Sperrbildschirm & Dynamic Island)
-- Liquid-Glass-Effekte von iOS 26 (`glassEffect`) statt Material
 - Drag & Drop zum Umsortieren
 - Vorlagen bearbeiten, Comeback-Modus, Streak-Freeze
 - Apple Watch & Apple Health

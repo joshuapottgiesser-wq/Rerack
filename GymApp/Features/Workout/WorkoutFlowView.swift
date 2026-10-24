@@ -62,6 +62,7 @@ struct WorkoutFlowView: View {
 
         workout.finishedAt = .now
         try? context.save()
+        RestTimerService.stop()
 
         let after = ProgressEngine(workouts: others + [workout], weeklyGoal: weeklyGoal)
         path = []
@@ -70,6 +71,7 @@ struct WorkoutFlowView: View {
     }
 
     private func discard() {
+        RestTimerService.stop()
         context.delete(workout)
         try? context.save()
         coordinator.close()

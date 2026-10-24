@@ -177,8 +177,7 @@ struct WorkoutOverviewView: View {
                                 .foregroundStyle(Theme.fg)
                                 .padding(.horizontal, 14)
                                 .frame(height: 40)
-                                .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Theme.glassTint)))
-                                .overlay(Capsule().strokeBorder(Theme.glassStroke, lineWidth: 1))
+                                .liquidGlass(in: Capsule(), interactive: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -251,14 +250,11 @@ struct WorkoutOverviewView: View {
         .padding(.leading, 12)
         .padding(.trailing, 10)
         .frame(minHeight: 64)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.glassTint))
-        )
+        .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(isActive ? Theme.ember : Theme.glassStroke, lineWidth: isActive ? 2 : 1)
+                .strokeBorder(Theme.ember, lineWidth: 2)
+                .opacity(isActive ? 1 : 0)
         )
     }
 

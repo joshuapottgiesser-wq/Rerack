@@ -101,8 +101,22 @@ struct LiftView: View {
             if !Task.isCancelled && restEnd == end {
                 Haptics.success()
                 restEnd = nil
+                RestTimerService.stop()
             }
         }
+        .onAppear {
+            RestTimerService.requestNotificationPermission()
+        }
+    }
+
+    private func nextUpText() -> String {
+        if let set = activeSet {
+            return "Nächster Satz: \(Fmt.kg(set.weight)) kg × \(set.reps)"
+        }
+        if let item = nextItem {
+            return "Nächste Übung: \(item.name)"
+        }
+        return "Danach: Training abschließen"
     }
 
     private func subtitle(position: Int, total: Int) -> String {
@@ -129,8 +143,7 @@ struct LiftView: View {
                     .foregroundStyle(Theme.fg)
                     .padding(.horizontal, 12)
                     .frame(height: 44)
-                    .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Theme.glassTint)))
-                    .overlay(Capsule().strokeBorder(Theme.glassStroke, lineWidth: 1))
+                    .liquidGlass(in: Capsule(), interactive: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Übersicht: Übungen hinzufügen oder verschieben")
@@ -375,8 +388,10 @@ struct LiftView: View {
                 Spacer()
 
                 Button("+15 s") {
-                    restEnd = (restEnd ?? .now).addingTimeInterval(15)
+                    let newEnd = (restEnd ?? .now).addingTimeInterval(15)
+                    restEnd = newEnd
                     restTotal += 15
+                    RestTimerService.update(end: newEnd, exercise: current.name, nextUp: nextUpText())
                 }
                 .font(.system(size: 13, weight: .bold))
                 .buttonStyle(.bordered)
@@ -384,6 +399,7 @@ struct LiftView: View {
 
                 Button("Weiter") {
                     restEnd = nil
+                    RestTimerService.stop()
                 }
                 .font(.system(size: 13, weight: .bold))
                 .buttonStyle(.bordered)
@@ -453,9 +469,11 @@ struct LiftView: View {
             weight = next.weight
             reps = next.reps
         }
+        let end = Date.now.addingTimeInterval(Double(restSeconds))
         restTotal = Double(restSeconds)
-        restEnd = Date.now.addingTimeInterval(Double(restSeconds))
+        restEnd = end
         try? context.save()
+        RestTimerService.start(workoutTitle: workout.title, exercise: current.name, end: end, nextUp: nextUpText())
     }
 
     private func switchTo(_ item: WorkoutExercise) {

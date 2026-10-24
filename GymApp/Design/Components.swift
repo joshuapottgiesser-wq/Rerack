@@ -39,13 +39,7 @@ struct GlassCard: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return content
             .padding(padding)
-            .background(
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Theme.glassTint))
-            )
-            .overlay(shape.strokeBorder(Theme.glassStroke, lineWidth: 1))
-            .shadow(color: Theme.cardShadow, radius: 16, x: 0, y: 10)
+            .liquidGlass(in: shape)
     }
 }
 
@@ -103,9 +97,9 @@ struct IconCircleButtonStyle: ButtonStyle {
             .font(.system(size: 16, weight: .bold))
             .foregroundStyle(Theme.fg)
             .frame(width: size, height: size)
-            .background(Circle().fill(.ultraThinMaterial).overlay(Circle().fill(Theme.glassTint)))
-            .overlay(Circle().strokeBorder(Theme.glassStroke, lineWidth: 1))
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .liquidGlass(in: Circle(), interactive: true)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
