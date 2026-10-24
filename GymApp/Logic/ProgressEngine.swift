@@ -1,0 +1,313 @@
+import Foundation
+
+/// Merkt sich Bestwerte pro Übung und erkennt neue Rekorde.
+/// Rekord = mehr Wiederholungen bei gleichem Gewicht oder ein neues Maximalgewicht.
+struct RecordBook {
+    private var maxWeights: [String: Double] = [:]
+    private var repsTable: [String: [Double: Int]] = [:]
+
+    init() {}
+
+    init(workouts: [Workout], excluding excluded: Workout? = nil) {
+        let sorted = workouts
+            .filter { $0.finishedAt != nil && $0 !== excluded }
+            .sorted { $0.startedAt < $1.startedAt }
+        for workout in sorted {
+            for item in workout.items {
+                for set in item.doneSets {
+                    register(name: item.name, weight: set.weight, reps: set.reps)
+                }
+            }
+        }
+    }
+
+    func isRecord(name: String, weight: Double, reps: Int) -> Bool {
+        guard let currentMax = maxWeights[name], reps > 0 else { return false }
+        if weight > currentMax { return true }
+        if let best = repsTable[name]?[weight] { return reps > best }
+        return false
+    }
+
+    func bestReps(name: String, weight: Double) -> Int? {
+        repsTable[name]?[weight]
+    }
+
+    func maxWeight(name: String) -> Double? {
+        maxWeights[name]
+    }
+
+    mutating func register(name: String, weight: Double, reps: Int) {
+        maxWeights[name] = max(maxWeights[name] ?? 0, weight)
+        repsTable[name, default: [:]][weight] = max(repsTable[name]?[weight] ?? 0, reps)
+    }
+}
+
+struct WeekValue: Identifiable {
+    let weekStart: Date
+    let value: Double
+    var id: Date { weekStart }
+}
+
+struct Quest: Identifiable {
+    let id: String
+    let title: String
+    let xp: Int
+    let done: Bool
+}
+
+struct Plateau {
+    let exercise: String
+    let weeks: Int
+    let value: Double
+}
+
+/// XP-Regeln. Absichtlich so, dass Erscheinen mehr zählt als Stärke.
+enum XP {
+    static let perSet = 10
+    static let perWorkout = 50
+    static let perRecord = 100
+    static let weeklyGoal = 200
+
+    /// XP, die ein Level kostet.
+    static func cost(ofLevel level: Int) -> Int {
+        800 + 200 * (level - 1)
+    }
+
+    static func level(for totalXP: Int) -> (level: Int, into: Int, needed: Int) {
+        var level = 1
+        var rest = totalXP
+        while rest >= cost(ofLevel: level) {
+            rest -= cost(ofLevel: level)
+            level += 1
+        }
+        return (level, rest, cost(ofLevel: level))
+    }
+}
+
+/// Berechnet alle Kennzahlen aus den abgeschlossenen Trainings.
+struct ProgressEngine {
+    let workouts: [Workout]
+    let weeklyGoal: Int
+    let now: Date
+    let calendar: Calendar
+
+    init(workouts: [Workout], weeklyGoal: Int, now: Date = .now) {
+        self.workouts = workouts
+            .filter { $0.finishedAt != nil }
+            .sorted { $0.startedAt < $1.startedAt }
+        self.weeklyGoal = max(1, weeklyGoal)
+        self.now = now
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        cal.minimumDaysInFirstWeek = 4
+        cal.locale = Locale(identifier: "de_DE")
+        self.calendar = cal
+    }
+
+    // MARK: Wochen
+
+    func weekStart(_ date: Date) -> Date {
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+    }
+
+    var currentWeekStart: Date { weekStart(now) }
+
+    func sessions(inWeekOf start: Date) -> [Workout] {
+        workouts.filter { weekStart($0.startedAt) == start }
+    }
+
+    var workoutsThisWeek: [Workout] { sessions(inWeekOf: currentWeekStart) }
+
+    func weeksBack(_ count: Int) -> [Date] {
+        (0..<count).reversed().compactMap {
+            calendar.date(byAdding: .weekOfYear, value: -$0, to: currentWeekStart)
+        }
+    }
+
+    /// Wochentage (0 = Montag) mit Training in dieser Woche.
+    var trainedWeekdaysThisWeek: Set<Int> {
+        Set(workoutsThisWeek.map { weekdayIndex($0.startedAt) })
+    }
+
+    func weekdayIndex(_ date: Date) -> Int {
+        (calendar.component(.weekday, from: date) + 5) % 7
+    }
+
+    var todayIndex: Int { weekdayIndex(now) }
+
+    // MARK: Volumen
+
+    func volume(inWeekOf start: Date) -> Double {
+        sessions(inWeekOf: start).reduce(0) { $0 + $1.volume }
+    }
+
+    func weeklyVolumes(weeks: Int = 8) -> [WeekValue] {
+        weeksBack(weeks).map { WeekValue(weekStart: $0, value: volume(inWeekOf: $0)) }
+    }
+
+    var volumeThisWeek: Double { volume(inWeekOf: currentWeekStart) }
+
+    /// Wochenziel fürs Volumen: Schnitt der letzten 4 Wochen + 5 %.
+    var volumeTarget: Double {
+        let past = weeksBack(5).dropLast().map { volume(inWeekOf: $0) }.filter { $0 > 0 }
+        guard !past.isEmpty else { return 10_000 }
+        return past.reduce(0, +) / Double(past.count) * 1.05
+    }
+
+    /// Veränderung der Vorwoche gegenüber der Woche davor.
+    var volumeTrend: Double? {
+        let weeks = weeksBack(3)
+        let last = volume(inWeekOf: weeks[1])
+        let before = volume(inWeekOf: weeks[0])
+        guard before > 0 else { return nil }
+        return last / before - 1
+    }
+
+    // MARK: Streak
+
+    func goalReached(inWeekOf start: Date) -> Bool {
+        sessions(inWeekOf: start).count >= weeklyGoal
+    }
+
+    /// Wochen in Folge mit erreichtem Ziel. Die laufende Woche bricht die Serie nicht.
+    var streakWeeks: Int {
+        var streak = goalReached(inWeekOf: currentWeekStart) ? 1 : 0
+        var week = currentWeekStart
+        while true {
+            guard let previous = calendar.date(byAdding: .weekOfYear, value: -1, to: week) else { break }
+            if goalReached(inWeekOf: previous) {
+                streak += 1
+                week = previous
+            } else {
+                break
+            }
+        }
+        return streak
+    }
+
+    // MARK: Rekorde
+
+    /// Alle Rekord-Sätze mit Datum (chronologisch berechnet).
+    var recordDates: [(name: String, date: Date)] {
+        var book = RecordBook()
+        var result: [(name: String, date: Date)] = []
+        for workout in workouts {
+            for item in workout.orderedItems {
+                for set in item.orderedSets where set.done {
+                    if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
+                        result.append((item.name, set.completedAt ?? workout.startedAt))
+                    }
+                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                }
+            }
+        }
+        return result
+    }
+
+    var recordsThisWeek: Int {
+        recordDates.filter { weekStart($0.date) == currentWeekStart }.count
+    }
+
+    var recordsThisMonth: Int {
+        recordDates.filter { calendar.isDate($0.date, equalTo: now, toGranularity: .month) }.count
+    }
+
+    // MARK: XP & Level
+
+    var totalXP: Int {
+        let sets = workouts.reduce(0) { $0 + $1.doneSetCount } * XP.perSet
+        let sessions = workouts.count * XP.perWorkout
+        let records = recordDates.count * XP.perRecord
+        let weeks = Set(workouts.map { weekStart($0.startedAt) })
+        let goals = weeks.filter { goalReached(inWeekOf: $0) }.count * XP.weeklyGoal
+        return sets + sessions + records + goals
+    }
+
+    var level: (level: Int, into: Int, needed: Int) { XP.level(for: totalXP) }
+
+    // MARK: Quests
+
+    var quests: [Quest] {
+        let legSets = muscleSetsThisWeek["Beine"] ?? 0
+        return [
+            Quest(id: "goal", title: "Trainiere \(weeklyGoal)× diese Woche", xp: XP.weeklyGoal, done: workoutsThisWeek.count >= weeklyGoal),
+            Quest(id: "record", title: "Stelle einen Rekord auf", xp: XP.perRecord, done: recordsThisWeek > 0),
+            Quest(id: "legs", title: "Mach mindestens 6 Sätze Beine", xp: 150, done: legSets >= 6)
+        ]
+    }
+
+    // MARK: Muskeln
+
+    var muscleSetsThisWeek: [String: Int] {
+        var result: [String: Int] = [:]
+        for workout in workoutsThisWeek {
+            for item in workout.items {
+                result[item.muscle, default: 0] += item.doneSets.count
+            }
+        }
+        return result
+    }
+
+    // MARK: Kraftkurve
+
+    /// Bestes geschätztes Maximum pro Woche für eine Übung.
+    func e1RMSeries(exercise: String, weeks: Int) -> [WeekValue] {
+        weeksBack(weeks).compactMap { start in
+            let best = sessions(inWeekOf: start)
+                .flatMap { $0.items.filter { $0.name == exercise } }
+                .flatMap { $0.doneSets }
+                .map(\.e1RM)
+                .max()
+            guard let best, best > 0 else { return nil }
+            return WeekValue(weekStart: start, value: (best * 10).rounded() / 10)
+        }
+    }
+
+    /// Übungen sortiert nach Häufigkeit (nur mit Gewicht).
+    var trackedExercises: [String] {
+        var counts: [String: Int] = [:]
+        for workout in workouts {
+            for item in workout.items where item.doneSets.contains(where: { $0.weight > 0 }) {
+                counts[item.name, default: 0] += 1
+            }
+        }
+        return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
+    }
+
+    /// Übung, deren Kraftkurve seit mindestens 3 Wochen nicht mehr steigt.
+    var plateau: Plateau? {
+        for name in trackedExercises {
+            let series = e1RMSeries(exercise: name, weeks: 5)
+            guard series.count >= 4 else { continue }
+            let recent = series.suffix(3).map(\.value)
+            let reference = series[series.count - 4].value
+            if let top = recent.max(), top <= reference + 0.5 {
+                return Plateau(exercise: name, weeks: 3, value: reference)
+            }
+        }
+        return nil
+    }
+
+    // MARK: Kalender
+
+    /// Trainingsintensität pro Tag (0 = kein Training, 1–3 = Volumen-Stufe).
+    func dayLevels(weeks: Int) -> [[Int]] {
+        let starts = weeksBack(weeks)
+        let allVolumes = workouts.map(\.volume).filter { $0 > 0 }.sorted()
+        let low = allVolumes.isEmpty ? 0 : allVolumes[allVolumes.count / 3]
+        let high = allVolumes.isEmpty ? 0 : allVolumes[(allVolumes.count * 2) / 3]
+        return starts.map { start in
+            (0..<7).map { day in
+                guard let date = calendar.date(byAdding: .day, value: day, to: start) else { return 0 }
+                let sessions = workouts.filter { calendar.isDate($0.startedAt, inSameDayAs: date) }
+                guard !sessions.isEmpty else { return 0 }
+                let volume = sessions.reduce(0) { $0 + $1.volume }
+                if volume >= high { return 3 }
+                if volume >= low { return 2 }
+                return 1
+            }
+        }
+    }
+
+    var totalVolume: Double { workouts.reduce(0) { $0 + $1.volume } }
+}

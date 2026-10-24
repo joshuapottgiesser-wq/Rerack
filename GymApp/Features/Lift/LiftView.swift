@@ -1,0 +1,498 @@
+import SwiftUI
+import SwiftData
+
+/// Das Lift-Fenster: Sätze eintragen, abhaken, Pause, Rekorde.
+struct LiftView: View {
+    @Bindable var workout: Workout
+    let history: [Workout]
+    var onFinish: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @AppStorage("restSeconds") private var restSeconds = 90
+
+    @State private var current: WorkoutExercise
+    @State private var weight: Double = 0
+    @State private var reps: Int = 8
+    @State private var restEnd: Date?
+    @State private var restTotal: Double = 90
+    @State private var justRecord: String?
+
+    init(workout: Workout, startItem: WorkoutExercise, history: [Workout], onFinish: @escaping () -> Void) {
+        _workout = Bindable(workout)
+        self.history = history
+        self.onFinish = onFinish
+        _current = State(initialValue: startItem)
+        let first = startItem.orderedSets.first { !$0.done }
+        _weight = State(initialValue: first?.weight ?? SeedData.startWeight(for: startItem.name))
+        _reps = State(initialValue: first?.reps ?? 8)
+    }
+
+    private var activeSet: SetEntry? {
+        current.orderedSets.first { !$0.done }
+    }
+
+    private var nextItem: WorkoutExercise? {
+        workout.orderedItems.first { !$0.isComplete && $0 !== current }
+    }
+
+    /// Bestwerte aus allen früheren Trainings plus den heute schon erledigten Sätzen.
+    private func recordBook() -> RecordBook {
+        var book = RecordBook(workouts: history, excluding: workout)
+        for item in workout.orderedItems {
+            for set in item.orderedSets where set.done {
+                book.register(name: item.name, weight: set.weight, reps: set.reps)
+            }
+        }
+        return book
+    }
+
+    var body: some View {
+        let items = workout.orderedItems
+        let position = (items.firstIndex { $0 === current } ?? 0) + 1
+
+        ZStack {
+            GlowBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    topBar(items: items)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(current.name)
+                            .font(AppFont.title(32))
+                            .foregroundStyle(Theme.fg)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Text(subtitle(position: position, total: items.count))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
+
+                    banner
+
+                    setsCard
+
+                    if activeSet != nil {
+                        steppers
+                    }
+
+                    if restEnd != nil {
+                        restCard
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .safeAreaInset(edge: .bottom) {
+            primaryAction
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .task(id: restEnd) {
+            guard let end = restEnd else { return }
+            let wait = end.timeIntervalSinceNow
+            if wait > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            }
+            if !Task.isCancelled && restEnd == end {
+                Haptics.success()
+                restEnd = nil
+            }
+        }
+    }
+
+    private func subtitle(position: Int, total: Int) -> String {
+        let setsTotal = current.sets.count
+        if let active = activeSet, let index = current.orderedSets.firstIndex(where: { $0 === active }) {
+            return "Übung \(position) von \(total) · Satz \(index + 1) von \(setsTotal)"
+        }
+        return "Übung \(position) von \(total) · alle Sätze geschafft"
+    }
+
+    // MARK: Kopfzeile
+
+    private func topBar(items: [WorkoutExercise]) -> some View {
+        let sessionSets = workout.doneSetCount
+        let sessionRecords = workout.items.flatMap(\.sets).filter(\.isRecord).count
+        let xp = sessionSets * XP.perSet + sessionRecords * XP.perRecord
+
+        return HStack(spacing: 10) {
+            Button {
+                dismiss()
+            } label: {
+                Label("Übungen", systemImage: "list.bullet")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .background(Capsule().fill(.ultraThinMaterial).overlay(Capsule().fill(Theme.glassTint)))
+                    .overlay(Capsule().strokeBorder(Theme.glassStroke, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Übersicht: Übungen hinzufügen oder verschieben")
+
+            HStack(spacing: 4) {
+                ForEach(items) { item in
+                    Capsule()
+                        .fill(item.isComplete ? Theme.ember : Theme.track)
+                        .overlay(alignment: .leading) {
+                            if item === current && !item.isComplete {
+                                GeometryReader { geo in
+                                    Capsule()
+                                        .fill(Theme.ember)
+                                        .frame(width: geo.size.width * Double(item.doneSets.count) / Double(max(item.sets.count, 1)))
+                                }
+                            }
+                        }
+                        .frame(height: 8)
+                        .frame(maxWidth: item === current ? CGFloat.infinity : 18)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+
+            Pill(text: "+\(xp) XP", background: Theme.violetSoft)
+        }
+    }
+
+    // MARK: Hinweis-Banner
+
+    @ViewBuilder
+    private var banner: some View {
+        if let justRecord {
+            HStack(spacing: 10) {
+                Image(systemName: "trophy.fill")
+                Text("Neuer Rekord! \(justRecord) · +\(XP.perRecord) XP")
+                    .font(.system(size: 14, weight: .heavy))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Color(red: 0.16, green: 0.10, blue: 0))
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.gold))
+            .transition(.scale(scale: 0.9).combined(with: .opacity))
+        } else if activeSet != nil, let hint = recordHint() {
+            HStack(spacing: 10) {
+                Image(systemName: "trophy")
+                Text(hint)
+                    .font(.system(size: 14, weight: .bold))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Theme.goldInk)
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.goldSoft))
+        } else if let last = lastTimeText() {
+            Text(last)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.track))
+        }
+    }
+
+    private func recordHint() -> String? {
+        let book = recordBook()
+        guard book.isRecord(name: current.name, weight: weight, reps: reps) else { return nil }
+        if let best = book.bestReps(name: current.name, weight: weight) {
+            return "\(reps) Wdh. mit \(Fmt.kg(weight)) kg wären ein neuer Rekord (bisher \(best))"
+        }
+        return "\(Fmt.kg(weight)) kg wären dein neues Maximalgewicht"
+    }
+
+    private func lastTimeText() -> String? {
+        let sets = WorkoutBuilder.lastSets(for: current.name, history: history.filter { $0 !== workout })
+        guard !sets.isEmpty else { return nil }
+        let text = sets.prefix(4).map { "\(Fmt.kg($0.weight))×\($0.reps)" }.joined(separator: ", ")
+        return "Letztes Mal: \(text)"
+    }
+
+    // MARK: Sätze
+
+    private var setsCard: some View {
+        let sets = current.orderedSets
+        let active = activeSet
+        return VStack(spacing: 2) {
+            ForEach(Array(sets.enumerated()), id: \.element.id) { index, set in
+                let isActive = set === active
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle().fill(set.done ? Theme.ember : Theme.track)
+                        Text("\(index + 1)")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(set.done ? Color.white : Theme.muted)
+                    }
+                    .frame(width: 28, height: 28)
+
+                    Text(rowText(set: set, isActive: isActive))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(set.done || isActive ? Theme.fg : Theme.muted)
+                        .monospacedDigit()
+
+                    if set.isRecord {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.gold)
+                    }
+
+                    Spacer()
+
+                    if set.done {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 17, weight: .heavy))
+                            .foregroundStyle(Theme.ember)
+                    } else if isActive {
+                        Text("JETZT")
+                            .font(.system(size: 12, weight: .heavy))
+                            .foregroundStyle(Theme.ember)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 48)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(isActive ? Theme.emberSoft : Color.clear)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(isActive ? Theme.ember : Color.clear, lineWidth: 2)
+                )
+                .contextMenu {
+                    if !set.done {
+                        Button(role: .destructive) {
+                            deleteSet(set)
+                        } label: {
+                            Label("Satz löschen", systemImage: "trash")
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            Button {
+                addSet()
+            } label: {
+                Label("Satz hinzufügen", systemImage: "plus")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+        .glassCard(radius: 24, padding: 6)
+    }
+
+    private func rowText(set: SetEntry, isActive: Bool) -> String {
+        if isActive { return "\(Fmt.kg(weight)) kg × \(reps)" }
+        if set.done { return "\(Fmt.kg(set.weight)) kg × \(set.reps)" }
+        return "\(Fmt.kg(set.weight)) kg × …"
+    }
+
+    // MARK: Stepper
+
+    private var steppers: some View {
+        HStack(spacing: 12) {
+            stepperCard(title: "KILO", value: Fmt.kg(weight),
+                        minus: { weight = max(0, weight - 2.5) },
+                        plus: { weight += 2.5 },
+                        minusLabel: "2,5 kg weniger", plusLabel: "2,5 kg mehr")
+            stepperCard(title: "WIEDERHOLUNGEN", value: "\(reps)",
+                        minus: { reps = max(1, reps - 1) },
+                        plus: { reps += 1 },
+                        minusLabel: "Eine Wiederholung weniger", plusLabel: "Eine Wiederholung mehr")
+        }
+    }
+
+    private func stepperCard(title: String, value: String, minus: @escaping () -> Void, plus: @escaping () -> Void, minusLabel: String, plusLabel: String) -> some View {
+        VStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 12, weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(Theme.muted)
+            Text(value)
+                .font(AppFont.number(46))
+                .foregroundStyle(Theme.fg)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            HStack(spacing: 10) {
+                Button {
+                    Haptics.tap()
+                    withAnimation(.snappy) { minus() }
+                } label: {
+                    Text("−")
+                }
+                .buttonStyle(StepButtonStyle())
+                .accessibilityLabel(minusLabel)
+
+                Button {
+                    Haptics.tap()
+                    withAnimation(.snappy) { plus() }
+                } label: {
+                    Text("+")
+                }
+                .buttonStyle(StepButtonStyle())
+                .accessibilityLabel(plusLabel)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .glassCard(radius: 24, padding: 12)
+    }
+
+    // MARK: Pause
+
+    private var restCard: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { timeline in
+            restRow(remaining: max(0, (restEnd ?? timeline.date).timeIntervalSince(timeline.date)))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pausentimer")
+    }
+
+    private func restRow(remaining: Double) -> some View {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(Theme.track, lineWidth: 5)
+                    Circle()
+                        .trim(from: 0, to: restTotal > 0 ? remaining / restTotal : 0)
+                        .stroke(Theme.violet, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+                .frame(width: 46, height: 46)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(Fmt.duration(remaining.rounded(.up)))
+                        .font(AppFont.number(26))
+                        .foregroundStyle(Theme.fg)
+                        .monospacedDigit()
+                    Text("Pause")
+                        .font(AppFont.label)
+                        .foregroundStyle(Theme.muted)
+                }
+
+                Spacer()
+
+                Button("+15 s") {
+                    restEnd = (restEnd ?? .now).addingTimeInterval(15)
+                    restTotal += 15
+                }
+                .font(.system(size: 13, weight: .bold))
+                .buttonStyle(.bordered)
+                .tint(Theme.fg)
+
+                Button("Weiter") {
+                    restEnd = nil
+                }
+                .font(.system(size: 13, weight: .bold))
+                .buttonStyle(.bordered)
+                .tint(Theme.fg)
+            }
+            .glassCard(radius: 22, padding: 12)
+    }
+
+    // MARK: Hauptaktion
+
+    @ViewBuilder
+    private var primaryAction: some View {
+        if activeSet != nil {
+            Button {
+                completeSet()
+            } label: {
+                Label("Satz geschafft", systemImage: "checkmark")
+            }
+            .buttonStyle(ChunkyButtonStyle())
+        } else if let next = nextItem {
+            Button {
+                switchTo(next)
+            } label: {
+                HStack {
+                    Text("Weiter: \(next.name)").lineLimit(1)
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 18, weight: .heavy))
+                }
+                .padding(.horizontal, 22)
+            }
+            .buttonStyle(ChunkyButtonStyle())
+        } else {
+            Button {
+                onFinish()
+            } label: {
+                Label("Training abschließen", systemImage: "flag.checkered")
+            }
+            .buttonStyle(ChunkyButtonStyle())
+        }
+    }
+
+    // MARK: Aktionen
+
+    private func completeSet() {
+        guard let set = activeSet else { return }
+        let book = recordBook()
+        let record = book.isRecord(name: current.name, weight: weight, reps: reps)
+
+        withAnimation(.snappy) {
+            set.weight = weight
+            set.reps = reps
+            set.isRecord = record
+            set.done = true
+            set.completedAt = .now
+            justRecord = record ? "\(Fmt.kg(weight)) kg × \(reps)" : nil
+        }
+
+        if record {
+            Haptics.success()
+        } else {
+            Haptics.medium()
+        }
+
+        if let next = activeSet {
+            // Nächster Satz übernimmt das gerade benutzte Gewicht, wenn er gleich geplant war.
+            weight = next.weight
+            reps = next.reps
+        }
+        restTotal = Double(restSeconds)
+        restEnd = Date.now.addingTimeInterval(Double(restSeconds))
+        try? context.save()
+    }
+
+    private func switchTo(_ item: WorkoutExercise) {
+        Haptics.tap()
+        withAnimation(.snappy) {
+            current = item
+            justRecord = nil
+            let first = item.orderedSets.first { !$0.done }
+            weight = first?.weight ?? SeedData.startWeight(for: item.name)
+            reps = first?.reps ?? 8
+        }
+    }
+
+    private func addSet() {
+        let last = current.orderedSets.last
+        let set = SetEntry(index: (last?.index ?? -1) + 1, weight: last?.weight ?? weight, reps: last?.reps ?? reps)
+        withAnimation(.snappy) {
+            current.sets.append(set)
+            if activeSet === set {
+                weight = set.weight
+                reps = set.reps
+            }
+        }
+        Haptics.tap()
+    }
+
+    private func deleteSet(_ set: SetEntry) {
+        withAnimation(.snappy) {
+            current.sets.removeAll { $0 === set }
+            context.delete(set)
+            for (index, entry) in current.orderedSets.enumerated() {
+                entry.index = index
+            }
+            if let active = activeSet {
+                weight = active.weight
+                reps = active.reps
+            }
+        }
+    }
+}
