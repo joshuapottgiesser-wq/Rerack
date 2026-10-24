@@ -21,6 +21,8 @@ struct LiftView: View {
     @State private var justRecord: String?
     @State private var showRestDone = false
     @State private var entry: EntryKind?
+    @State private var showPicker = false
+    @State private var itemsBeforePicker: Set<PersistentIdentifier> = []
 
     private enum EntryKind: String, Identifiable {
         case weight, reps
@@ -133,6 +135,9 @@ struct LiftView: View {
         }
         .onAppear {
             RestTimerService.requestNotificationPermission()
+        }
+        .sheet(isPresented: $showPicker, onDismiss: afterPicker) {
+            ExercisePickerSheet(workout: workout, history: history)
         }
     }
 
@@ -524,26 +529,65 @@ struct LiftView: View {
             }
             .buttonStyle(ChunkyButtonStyle())
         } else if let next = nextItem {
-            Button {
-                switchTo(next)
-            } label: {
-                HStack {
-                    Text(L("Weiter: ", "Next: ") + Names.show(next.name)).lineLimit(1)
-                    Spacer()
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 18, weight: .heavy))
+            VStack(spacing: 6) {
+                Button {
+                    switchTo(next)
+                } label: {
+                    HStack {
+                        Text(L("Weiter: ", "Next: ") + Names.show(next.name)).lineLimit(1)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 18, weight: .heavy))
+                    }
+                    .padding(.horizontal, 22)
                 }
-                .padding(.horizontal, 22)
+                .buttonStyle(ChunkyButtonStyle())
+
+                secondaryButton(L("Andere Übung hinzufügen", "Add another exercise"), systemImage: "plus") {
+                    openPicker()
+                }
             }
-            .buttonStyle(ChunkyButtonStyle())
         } else {
-            Button {
-                onFinish()
-            } label: {
-                Label(L("Training abschließen", "Finish workout"), systemImage: "flag.checkered")
+            // Alles geschafft: Weitermachen ist der Hauptweg, Abschließen der zweite.
+            VStack(spacing: 8) {
+                Button {
+                    openPicker()
+                } label: {
+                    Label(L("Nächste Übung hinzufügen", "Add next exercise"), systemImage: "plus")
+                }
+                .buttonStyle(ChunkyButtonStyle())
+
+                secondaryButton(L("Training abschließen", "Finish workout"), systemImage: "flag.checkered") {
+                    onFinish()
+                }
             }
-            .buttonStyle(ChunkyButtonStyle())
         }
+    }
+
+    private func secondaryButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.fg)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .liquidGlass(in: Capsule(), interactive: true)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Übungsauswahl direkt aus dem Lift-Fenster öffnen; danach geht es mit der neuen Übung weiter.
+    private func openPicker() {
+        Haptics.tap()
+        itemsBeforePicker = Set(workout.items.map(\.persistentModelID))
+        showPicker = true
+    }
+
+    private func afterPicker() {
+        let added = workout.orderedItems.filter { !itemsBeforePicker.contains($0.persistentModelID) && !$0.isComplete }
+        if let first = added.first {
+            switchTo(first)
+        }
+        itemsBeforePicker = []
     }
 
     // MARK: Aktionen
