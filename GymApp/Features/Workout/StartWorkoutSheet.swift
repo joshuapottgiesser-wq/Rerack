@@ -27,9 +27,9 @@ struct StartWorkoutSheet: View {
                                     .frame(width: 48, height: 48)
                                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.22)))
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Freies Training")
+                                    Text(L("Freies Training", "Free workout"))
                                         .font(.system(size: 19, weight: .heavy))
-                                    Text("Leer starten, Übungen selbst wählen")
+                                    Text(L("Leer starten, Übungen selbst wählen", "Start empty, pick exercises yourself"))
                                         .font(.system(size: 14, weight: .semibold))
                                 }
                                 Spacer()
@@ -38,7 +38,7 @@ struct StartWorkoutSheet: View {
                         }
                         .buttonStyle(ChunkyButtonStyle(height: 80))
 
-                        SectionTitle(title: "Deine Vorlagen")
+                        SectionTitle(title: L("Deine Vorlagen", "Your templates"))
                             .padding(.top, 4)
 
                         ForEach(templates) { template in
@@ -59,10 +59,10 @@ struct StartWorkoutSheet: View {
                                         .font(.system(size: 20, weight: .bold))
                                         .foregroundStyle(Theme.teal)
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Letztes Training wiederholen")
+                                        Text(L("Letztes Training wiederholen", "Repeat last workout"))
                                             .font(.system(size: 15, weight: .heavy))
                                             .foregroundStyle(Theme.fg)
-                                        Text("\(last.title) · \(last.startedAt.formatted(.dateTime.weekday(.wide)))")
+                                        Text(Names.show(last.title) + " · " + Fmt.weekday(last.startedAt))
                                             .font(.system(size: 13, weight: .semibold))
                                             .foregroundStyle(Theme.muted)
                                     }
@@ -77,11 +77,11 @@ struct StartWorkoutSheet: View {
                     .padding(16)
                 }
             }
-            .navigationTitle("Training starten")
+            .navigationTitle(L("Training starten", "Start workout"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Abbrechen") { dismiss() }
+                    Button(L("Abbrechen", "Cancel")) { dismiss() }
                 }
             }
         }
@@ -93,16 +93,16 @@ struct StartWorkoutSheet: View {
             .map { SeedData.muscle(for: $0) }
             .filter { seen.insert($0).inserted }
         return HStack(spacing: 12) {
-            Text(String(template.name.prefix(1)))
+            Text(String(Names.show(template.name).prefix(1)))
                 .font(AppFont.number(22))
                 .foregroundStyle(Theme.fg)
                 .frame(width: 44, height: 44)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.emberSoft))
             VStack(alignment: .leading, spacing: 2) {
-                Text(template.name)
+                Text(Names.show(template.name))
                     .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(Theme.fg)
-                Text("\(template.exerciseNames.count) Übungen · \(muscles.joined(separator: ", "))")
+                Text(L("\(template.exerciseNames.count) Übungen", "\(template.exerciseNames.count) exercises") + " · " + muscles.map { Names.show($0) }.joined(separator: ", "))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)

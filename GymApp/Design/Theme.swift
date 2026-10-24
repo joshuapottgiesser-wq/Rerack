@@ -84,15 +84,19 @@ enum AppFont {
 
 enum Fmt {
     static func kg(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...1)))
+        value.formatted(.number.precision(.fractionLength(0...1)).locale(AppLanguage.locale))
     }
 
     static func tons(_ kilos: Double) -> String {
-        (kilos / 1000).formatted(.number.precision(.fractionLength(1))) + " t"
+        (kilos / 1000).formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale)) + " t"
     }
 
     static func int(_ value: Int) -> String {
-        value.formatted(.number)
+        value.formatted(.number.locale(AppLanguage.locale))
+    }
+
+    static func decimal(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.locale))
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
@@ -104,7 +108,25 @@ enum Fmt {
     }
 
     static func percent(_ fraction: Double) -> String {
-        (fraction * 100).formatted(.number.precision(.fractionLength(0))) + " %"
+        (fraction * 100).formatted(.number.precision(.fractionLength(0)).locale(AppLanguage.locale)) + " %"
+    }
+
+    /// z. B. „Samstag, 24. Oktober“ / „Saturday, October 24“
+    static func longDay(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.locale))
+    }
+
+    /// z. B. „Sa., 24. Okt.“
+    static func shortDay(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(AppLanguage.locale))
+    }
+
+    static func weekday(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide).locale(AppLanguage.locale))
+    }
+
+    static func time(_ date: Date) -> String {
+        date.formatted(.dateTime.hour().minute().locale(AppLanguage.locale))
     }
 }
 

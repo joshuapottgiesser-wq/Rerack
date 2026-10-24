@@ -230,9 +230,9 @@ struct ProgressEngine {
     var quests: [Quest] {
         let legSets = muscleSetsThisWeek["Beine"] ?? 0
         return [
-            Quest(id: "goal", title: "Trainiere \(weeklyGoal)× diese Woche", xp: XP.weeklyGoal, done: workoutsThisWeek.count >= weeklyGoal),
-            Quest(id: "record", title: "Stelle einen Rekord auf", xp: XP.perRecord, done: recordsThisWeek > 0),
-            Quest(id: "legs", title: "Mach mindestens 6 Sätze Beine", xp: 150, done: legSets >= 6)
+            Quest(id: "goal", title: L("Trainiere \(weeklyGoal)× diese Woche", "Train \(weeklyGoal)× this week"), xp: XP.weeklyGoal, done: workoutsThisWeek.count >= weeklyGoal),
+            Quest(id: "record", title: L("Stelle einen Rekord auf", "Set a new record"), xp: XP.perRecord, done: recordsThisWeek > 0),
+            Quest(id: "legs", title: L("Mach mindestens 6 Sätze Beine", "Do at least 6 leg sets"), xp: 150, done: legSets >= 6)
         ]
     }
 
@@ -310,4 +310,25 @@ struct ProgressEngine {
     }
 
     var totalVolume: Double { workouts.reduce(0) { $0 + $1.volume } }
+}
+
+/// Setzt die Rekord-Markierung aller Sätze neu, z. B. nachdem ein vergangenes Training bearbeitet wurde.
+enum RecordRecalculator {
+    static func recompute(_ workouts: [Workout]) {
+        var book = RecordBook()
+        let finished = workouts
+            .filter { $0.finishedAt != nil }
+            .sorted { $0.startedAt < $1.startedAt }
+        for workout in finished {
+            for item in workout.orderedItems {
+                for set in item.orderedSets where set.done {
+                    let record = book.isRecord(name: item.name, weight: set.weight, reps: set.reps)
+                    if set.isRecord != record {
+                        set.isRecord = record
+                    }
+                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                }
+            }
+        }
+    }
 }

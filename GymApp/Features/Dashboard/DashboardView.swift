@@ -29,7 +29,7 @@ struct DashboardView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                            Text(Fmt.longDay(.now))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Theme.muted)
                             Text(headline(remaining: remaining))
@@ -59,7 +59,7 @@ struct DashboardView: View {
                             coordinator.showStart = true
                         } label: {
                             HStack {
-                                Text("Training starten")
+                                Text(L("Training starten", "Start workout"))
                                 Spacer()
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 18, weight: .heavy))
@@ -84,9 +84,9 @@ struct DashboardView: View {
 
     private func headline(remaining: Int) -> String {
         switch remaining {
-        case 0: return "Wochenziel geschafft. Stark!"
-        case 1: return "Noch 1 Training bis zu deinem Wochenziel"
-        default: return "Noch \(remaining) Trainings bis zu deinem Wochenziel"
+        case 0: return L("Wochenziel geschafft. Stark!", "Weekly goal done. Strong!")
+        case 1: return L("Noch 1 Training bis zu deinem Wochenziel", "1 more workout to reach your weekly goal")
+        default: return L("Noch \(remaining) Trainings bis zu deinem Wochenziel", "\(remaining) more workouts to reach your weekly goal")
         }
     }
 
@@ -103,18 +103,18 @@ struct DashboardView: View {
                     .frame(width: 40, height: 40)
                     .background(Circle().fill(Theme.ember))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Training läuft: \(workout.title)")
+                    Text(L("Training läuft: ", "Workout running: ") + Names.show(workout.title))
                         .font(.system(size: 15, weight: .heavy))
                         .foregroundStyle(Theme.fg)
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text("Seit \(Fmt.duration(context.date.timeIntervalSince(workout.startedAt))) · \(workout.doneSetCount) Sätze")
+                        Text(L("Seit ", "For ") + Fmt.duration(context.date.timeIntervalSince(workout.startedAt)) + " · " + L("\(workout.doneSetCount) Sätze", "\(workout.doneSetCount) sets"))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                             .monospacedDigit()
                     }
                 }
                 Spacer()
-                Text("Fortsetzen")
+                Text(L("Fortsetzen", "Resume"))
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(Theme.ember)
             }
@@ -126,9 +126,10 @@ struct DashboardView: View {
 
     private func header(streak: Int, level: Int) -> some View {
         HStack(spacing: 8) {
-            Pill(text: streak == 1 ? "1 Woche" : "\(streak) Wochen", systemImage: "flame.fill", iconColor: Theme.ember, background: Theme.emberSoft)
+            Pill(text: streak == 1 ? L("1 Woche", "1 week") : L("\(streak) Wochen", "\(streak) weeks"), systemImage: "flame.fill", iconColor: Theme.ember, background: Theme.emberSoft)
             Pill(text: "Level \(level)", background: Theme.violetSoft)
             Spacer()
+            SettingsButton()
         }
     }
 
@@ -142,12 +143,12 @@ struct DashboardView: View {
             ])
             .frame(width: 124, height: 124)
             .accessibilityElement()
-            .accessibilityLabel("Wochenringe")
-            .accessibilityValue("Trainings \(trainingsLabel), Volumen \(Fmt.percent(volume)), Quests \(questsDone) von \(quests.count)")
+            .accessibilityLabel(L("Wochenringe", "Weekly rings"))
+            .accessibilityValue(L("Trainings \(trainingsLabel), Volumen \(Fmt.percent(volume)), Quests \(questsDone) von \(quests.count)", "Workouts \(trainingsLabel), volume \(Fmt.percent(volume)), quests \(questsDone) of \(quests.count)"))
 
             VStack(spacing: 8) {
-                ringLegend(color: Theme.ember, label: "Trainings", value: trainingsLabel)
-                ringLegend(color: Theme.violet, label: "Volumen", value: Fmt.percent(min(volume, 9.99)))
+                ringLegend(color: Theme.ember, label: L("Trainings", "Workouts"), value: trainingsLabel)
+                ringLegend(color: Theme.violet, label: L("Volumen", "Volume"), value: Fmt.percent(min(volume, 9.99)))
                 ringLegend(color: Theme.teal, label: "Quests", value: "\(questsDone)/\(quests.count)")
             }
         }
@@ -172,14 +173,14 @@ struct DashboardView: View {
     private func streakCard(engine: ProgressEngine) -> some View {
         let trained = engine.trainedWeekdaysThisWeek
         let today = engine.todayIndex
-        let letters = ["M", "D", "M", "D", "F", "S", "S"]
+        let letters = AppLanguage.isEnglish ? ["M", "T", "W", "T", "F", "S", "S"] : ["M", "D", "M", "D", "F", "S", "S"]
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 30))
                     .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(engine.streakWeeks) Wo.")
+                    Text(L("\(engine.streakWeeks) Wo.", "\(engine.streakWeeks) wk"))
                         .font(AppFont.number(30))
                         .foregroundStyle(Theme.fg)
                     Text("Streak")
@@ -199,7 +200,7 @@ struct DashboardView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(trained.count) Trainings diese Woche")
+            .accessibilityLabel(L("\(trained.count) Trainings diese Woche", "\(trained.count) workouts this week"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
@@ -225,7 +226,7 @@ struct DashboardView: View {
                 .font(AppFont.number(30))
                 .foregroundStyle(Theme.fg)
             ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.violet)
-            Text("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)")
+            Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)", "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
                 .font(AppFont.label)
                 .foregroundStyle(Theme.muted)
         }
@@ -239,7 +240,7 @@ struct DashboardView: View {
         let trend = engine.volumeTrend
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Volumen · 8 Wochen")
+                Text(L("Volumen · 8 Wochen", "Volume · 8 weeks"))
                     .font(.system(size: 14, weight: .bold))
                 Spacer()
                 Text(Fmt.tons(current))
@@ -264,9 +265,9 @@ struct DashboardView: View {
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
             .frame(height: 64)
-            .accessibilityLabel("Wochenvolumen der letzten 8 Wochen")
+            .accessibilityLabel(L("Wochenvolumen der letzten 8 Wochen", "Weekly volume, last 8 weeks"))
 
-            Text("Tonnen pro Woche · Vorwoche im Vergleich zur Woche davor")
+            Text(L("Tonnen pro Woche · Vorwoche im Vergleich zur Woche davor", "Tonnes per week · last week vs. the week before"))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.muted)
         }
@@ -275,7 +276,7 @@ struct DashboardView: View {
 
     private func questCard(quests: [Quest]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Wochen-Quests", detail: "\(quests.filter(\.done).count) von \(quests.count)")
+            SectionTitle(title: L("Wochen-Quests", "Weekly quests"), detail: L("\(quests.filter(\.done).count) von \(quests.count)", "\(quests.filter(\.done).count) of \(quests.count)"))
             ForEach(quests) { quest in
                 HStack(spacing: 10) {
                     ZStack {

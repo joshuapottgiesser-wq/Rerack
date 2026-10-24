@@ -1,0 +1,194 @@
+import SwiftUI
+import SwiftData
+
+/// Einstellungen: Erscheinungsbild, Sprache, Training, Daten.
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage("weeklyGoal") private var weeklyGoal = 3
+    @AppStorage("restSeconds") private var restSeconds = 90
+
+    @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
+    @State private var confirmDeleteDemo = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                GlowBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle(title: L("Erscheinungsbild", "Appearance"))
+                        HStack(spacing: 8) {
+                            ForEach(AppAppearance.allCases) { option in
+                                appearanceTile(option)
+                            }
+                        }
+
+                        SectionTitle(title: L("Sprache", "Language"))
+                            .padding(.top, 8)
+                        VStack(spacing: 0) {
+                            ForEach(AppLanguage.allCases) { option in
+                                languageRow(option)
+                                if option != AppLanguage.allCases.last {
+                                    Divider()
+                                }
+                            }
+                        }
+                        .glassCard(padding: 6)
+
+                        SectionTitle(title: L("Training", "Training"))
+                            .padding(.top, 8)
+                        VStack(spacing: 0) {
+                            Stepper(value: $weeklyGoal, in: 1...7) {
+                                settingLabel(
+                                    L("Wochenziel", "Weekly goal"),
+                                    value: weeklyGoal == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(weeklyGoal) Trainings pro Woche", "\(weeklyGoal) workouts per week")
+                                )
+                            }
+                            .padding(.vertical, 8)
+                            Divider()
+                            Stepper(value: $restSeconds, in: 30...300, step: 15) {
+                                settingLabel(L("Standard-Pause", "Default rest"), value: Fmt.duration(Double(restSeconds)) + " min")
+                            }
+                            .padding(.vertical, 8)
+                        }
+                        .glassCard(padding: 14)
+
+                        if !demoWorkouts.isEmpty {
+                            SectionTitle(title: L("Daten", "Data"))
+                                .padding(.top, 8)
+                            Button(role: .destructive) {
+                                confirmDeleteDemo = true
+                            } label: {
+                                Label(L("Beispieldaten löschen", "Delete sample data"), systemImage: "trash")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .glassCard(padding: 16)
+                        }
+
+                        Text("GymApp 0.2")
+                            .font(AppFont.label)
+                            .foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 16)
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle(L("Einstellungen", "Settings"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Fertig", "Done")) { dismiss() }
+                        .fontWeight(.heavy)
+                }
+            }
+            .confirmationDialog(L("Beispieldaten löschen?", "Delete sample data?"), isPresented: $confirmDeleteDemo, titleVisibility: .visible) {
+                Button(L("Löschen", "Delete"), role: .destructive) { deleteDemo() }
+                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(L("Die mitgelieferten Beispiel-Trainings werden entfernt. Deine eigenen Trainings bleiben erhalten.",
+                       "The included sample workouts will be removed. Your own workouts stay."))
+            }
+        }
+    }
+
+    // MARK: Bausteine
+
+    private func appearanceTile(_ option: AppAppearance) -> some View {
+        let selected = appearance == option.rawValue
+        return Button {
+            Haptics.tap()
+            appearance = option.rawValue
+        } label: {
+            VStack(spacing: 8) {
+                Image(systemName: option.symbol)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(selected ? Theme.ember : Theme.muted)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(selected ? Theme.emberSoft : Theme.track))
+                Text(option.title)
+                    .font(.system(size: 14, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+            }
+            .frame(maxWidth: .infinity)
+            .glassCard(radius: 20, padding: 14)
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Theme.ember, lineWidth: 2)
+                    .opacity(selected ? 1 : 0)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private func languageRow(_ option: AppLanguage) -> some View {
+        let selected = language == option.rawValue
+        return Button {
+            Haptics.tap()
+            language = option.rawValue
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.title)
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(Theme.fg)
+                    if option == .system {
+                        Text(L("Folgt der iPhone-Sprache", "Follows your iPhone language"))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
+                }
+                Spacer()
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Theme.ember)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private func settingLabel(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.fg)
+            Text(value)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private func deleteDemo() {
+        for workout in demoWorkouts {
+            context.delete(workout)
+        }
+        try? context.save()
+    }
+}
+
+/// Zahnrad-Knopf, der die Einstellungen öffnet.
+struct SettingsButton: View {
+    @Environment(WorkoutCoordinator.self) private var coordinator
+
+    var body: some View {
+        Button {
+            coordinator.showSettings = true
+        } label: {
+            Image(systemName: "gearshape.fill")
+        }
+        .buttonStyle(IconCircleButtonStyle())
+        .accessibilityLabel(L("Einstellungen", "Settings"))
+    }
+}

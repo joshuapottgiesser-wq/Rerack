@@ -49,7 +49,7 @@ struct WorkoutSummaryView: View {
                             HStack {
                                 Text("Level \(level) · \(Fmt.int(into)) / \(Fmt.int(needed)) XP")
                                 Spacer()
-                                Text("\(Fmt.int(needed - into)) bis Level \(level + 1)")
+                                Text(L("\(Fmt.int(needed - into)) bis Level \(level + 1)", "\(Fmt.int(needed - into)) to level \(level + 1)"))
                             }
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.muted)
@@ -68,7 +68,7 @@ struct WorkoutSummaryView: View {
                                 .frame(width: 40, height: 40)
                                 .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Theme.gold))
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Neuer Rekord")
+                                Text(L("Neuer Rekord", "New record"))
                                     .font(.system(size: 15, weight: .heavy))
                                     .foregroundStyle(Theme.fg)
                                 Text(record)
@@ -83,10 +83,10 @@ struct WorkoutSummaryView: View {
 
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(summary.streak == 1 ? "1 Woche Streak" : "\(summary.streak) Wochen Streak")
+                            Text(summary.streak == 1 ? L("1 Woche Streak", "1-week streak") : L("\(summary.streak) Wochen Streak", "\(summary.streak)-week streak"))
                                 .font(AppFont.number(30))
                                 .foregroundStyle(Theme.fg)
-                            Text(summary.goalReachedNow ? "Diese Woche ist gesichert." : "Weiter so, jedes Training zählt.")
+                            Text(summary.goalReachedNow ? L("Diese Woche ist gesichert.", "This week is locked in.") : L("Weiter so, jedes Training zählt.", "Keep going, every workout counts."))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Theme.muted)
                         }
@@ -104,7 +104,7 @@ struct WorkoutSummaryView: View {
             .scrollIndicators(.hidden)
         }
         .safeAreaInset(edge: .bottom) {
-            Button("Weiter") { onClose() }
+            Button(L("Weiter", "Continue")) { onClose() }
                 .buttonStyle(ChunkyButtonStyle())
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
@@ -123,11 +123,11 @@ struct WorkoutSummaryView: View {
                 .background(Circle().fill(Theme.emberSoft))
                 .padding(10)
                 .background(Circle().fill(Theme.emberSoft.opacity(0.5)))
-            Text(summary.goalReachedNow ? "Wochenziel geschafft!" : "Training geschafft!")
+            Text(summary.goalReachedNow ? L("Wochenziel geschafft!", "Weekly goal done!") : L("Training geschafft!", "Workout done!"))
                 .font(AppFont.title(30))
                 .foregroundStyle(Theme.fg)
                 .multilineTextAlignment(.center)
-            Text("\(summary.title) · \(Int(summary.duration / 60)) min · \(Fmt.int(Int(summary.volume))) kg · \(summary.setCount) Sätze")
+            Text("\(summary.title) · \(Int(summary.duration / 60)) min · \(Fmt.int(Int(summary.volume))) kg · " + L("\(summary.setCount) Sätze", "\(summary.setCount) sets"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)

@@ -1,0 +1,138 @@
+import Foundation
+import SwiftUI
+
+// MARK: - Sprache
+
+/// App-Sprache. „System“ folgt der iPhone-Sprache (Deutsch, sonst Englisch).
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system, de, en
+
+    var id: String { rawValue }
+
+    static let storageKey = "appLanguage"
+
+    static var current: AppLanguage {
+        AppLanguage(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .system
+    }
+
+    /// Tatsächlich verwendete Sprache (system aufgelöst).
+    var resolved: AppLanguage {
+        switch self {
+        case .de, .en:
+            return self
+        case .system:
+            let preferred = Locale.preferredLanguages.first ?? "de"
+            return preferred.hasPrefix("de") ? .de : .en
+        }
+    }
+
+    static var isEnglish: Bool { current.resolved == .en }
+
+    static var locale: Locale {
+        switch current {
+        case .system: return Locale.autoupdatingCurrent
+        case .de: return Locale(identifier: "de_DE")
+        case .en: return Locale(identifier: "en_US")
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .system: return L("System", "System")
+        case .de: return "Deutsch"
+        case .en: return "English"
+        }
+    }
+}
+
+/// Text in der aktuellen App-Sprache.
+func L(_ german: String, _ english: String) -> String {
+    AppLanguage.isEnglish ? english : german
+}
+
+// MARK: - Erscheinungsbild
+
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+
+    static let storageKey = "appAppearance"
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .system: return L("System", "System")
+        case .light: return L("Hell", "Light")
+        case .dark: return L("Dunkel", "Dark")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .system: return "circle.lefthalf.filled"
+        case .light: return "sun.max.fill"
+        case .dark: return "moon.fill"
+        }
+    }
+}
+
+// MARK: - Namen von Übungen, Muskeln, Geräten und Trainings
+
+/// Gespeichert wird immer der deutsche Name, angezeigt in der App-Sprache.
+enum Names {
+    private static let english: [String: String] = [
+        // Übungen
+        "Bankdrücken": "Bench Press",
+        "Schrägbankdrücken": "Incline Dumbbell Press",
+        "Butterfly": "Chest Fly",
+        "Dips": "Dips",
+        "Klimmzüge": "Pull-ups",
+        "Langhantelrudern": "Barbell Row",
+        "Latzug": "Lat Pulldown",
+        "Face Pulls": "Face Pulls",
+        "Kniebeuge": "Squat",
+        "Beinpresse": "Leg Press",
+        "Rumänisches Kreuzheben": "Romanian Deadlift",
+        "Kreuzheben": "Deadlift",
+        "Wadenheben": "Calf Raise",
+        "Schulterdrücken": "Shoulder Press",
+        "Seitheben": "Lateral Raise",
+        "Bizepscurls": "Biceps Curl",
+        "Trizepsdrücken": "Triceps Pushdown",
+        "Plank": "Plank",
+        // Muskelgruppen
+        "Alle": "All",
+        "Brust": "Chest",
+        "Rücken": "Back",
+        "Beine": "Legs",
+        "Schultern": "Shoulders",
+        "Arme": "Arms",
+        "Rumpf": "Core",
+        "Sonstiges": "Other",
+        // Geräte
+        "Langhantel": "Barbell",
+        "Kurzhantel": "Dumbbell",
+        "Maschine": "Machine",
+        "Körpergewicht": "Bodyweight",
+        "Kabelzug": "Cable",
+        "Eigene Übung": "Custom exercise",
+        // Trainings
+        "Freies Training": "Free Workout",
+        "Push": "Push",
+        "Pull": "Pull"
+    ]
+
+    /// Anzeigename für einen gespeicherten (deutschen) Namen. Eigene Namen bleiben unverändert.
+    static func show(_ stored: String) -> String {
+        guard AppLanguage.isEnglish else { return stored }
+        return english[stored] ?? stored
+    }
+}

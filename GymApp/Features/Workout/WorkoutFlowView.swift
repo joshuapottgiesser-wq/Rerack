@@ -104,22 +104,22 @@ struct WorkoutSummary {
         let goalNow = after.goalReached(inWeekOf: after.currentWeekStart) && !before.goalReached(inWeekOf: before.currentWeekStart)
 
         var lines = [
-            XPLine(title: "\(sets) Sätze", xp: sets * XP.perSet),
-            XPLine(title: "Training abgeschlossen", xp: XP.perWorkout)
+            XPLine(title: L("\(sets) Sätze", "\(sets) sets"), xp: sets * XP.perSet),
+            XPLine(title: L("Training abgeschlossen", "Workout finished"), xp: XP.perWorkout)
         ]
-        if goalNow { lines.append(XPLine(title: "Wochenziel erreicht", xp: XP.weeklyGoal)) }
-        if recordCount > 0 { lines.append(XPLine(title: recordCount == 1 ? "Rekord-Bonus" : "\(recordCount) Rekorde", xp: recordCount * XP.perRecord)) }
+        if goalNow { lines.append(XPLine(title: L("Wochenziel erreicht", "Weekly goal reached"), xp: XP.weeklyGoal)) }
+        if recordCount > 0 { lines.append(XPLine(title: recordCount == 1 ? L("Rekord-Bonus", "Record bonus") : L("\(recordCount) Rekorde", "\(recordCount) records"), xp: recordCount * XP.perRecord)) }
 
         var records: [String] = []
         for item in workout.orderedItems {
             for set in item.orderedSets where set.isRecord {
-                records.append("\(item.name) · \(Fmt.kg(set.weight)) kg × \(set.reps)")
+                records.append("\(Names.show(item.name)) · \(Fmt.kg(set.weight)) kg × \(set.reps)")
             }
         }
 
         let levelBefore = before.level
         return WorkoutSummary(
-            title: workout.title,
+            title: Names.show(workout.title),
             duration: (workout.finishedAt ?? .now).timeIntervalSince(workout.startedAt),
             volume: workout.volume,
             setCount: sets,

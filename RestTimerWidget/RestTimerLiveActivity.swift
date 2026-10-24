@@ -19,7 +19,7 @@ struct RestTimerLiveActivity: Widget {
                     HStack(spacing: 6) {
                         Image(systemName: "flame.fill")
                             .foregroundStyle(LinearGradient(colors: [gold, ember], startPoint: .top, endPoint: .bottom))
-                        Text("Pause")
+                        Text(context.attributes.pauseLabel)
                             .font(.system(size: 15, weight: .heavy))
                     }
                     .padding(.leading, 4)
@@ -77,7 +77,7 @@ struct RestTimerLiveActivity: Widget {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Pause · \(context.attributes.exerciseName)")
+                    Text("\(context.attributes.pauseLabel) · \(context.attributes.exerciseName)")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Color.white.opacity(0.85))
                         .lineLimit(1)

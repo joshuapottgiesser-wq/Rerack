@@ -24,14 +24,14 @@ struct StatsView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("Statistik")
+                            Text(L("Statistik", "Stats"))
                                 .font(AppFont.title(32))
                                 .foregroundStyle(Theme.fg)
                             Spacer()
-                            Picker("Zeitraum", selection: $rangeWeeks) {
+                            Picker(L("Zeitraum", "Range"), selection: $rangeWeeks) {
                                 Text("4 W").tag(4)
                                 Text("12 W").tag(12)
-                                Text("1 J").tag(52)
+                                Text(L("1 J", "1 Y")).tag(52)
                             }
                             .pickerStyle(.segmented)
                             .frame(width: 168)
@@ -68,10 +68,10 @@ struct StatsView: View {
             Image(systemName: "chart.line.uptrend.xyaxis")
                 .font(.system(size: 30, weight: .bold))
                 .foregroundStyle(Theme.teal)
-            Text("Noch keine Daten")
+            Text(L("Noch keine Daten", "No data yet"))
                 .font(.system(size: 18, weight: .heavy))
                 .foregroundStyle(Theme.fg)
-            Text("Nach deinem ersten Training siehst du hier Kraftkurven, Kalender und Muskelbalance.")
+            Text(L("Nach deinem ersten Training siehst du hier Kraftkurven, Kalender und Muskelbalance.", "After your first workout you will see strength curves, calendar and muscle balance here."))
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
@@ -86,9 +86,9 @@ struct StatsView: View {
         let pastWeeks = engine.weeksBack(5).dropLast()
         let avgTrainings = Double(pastWeeks.map { engine.sessions(inWeekOf: $0).count }.reduce(0, +)) / Double(max(pastWeeks.count, 1))
         return HStack(spacing: 8) {
-            kpi(title: "Volumen / Woche", value: Fmt.tons(engine.volumeThisWeek), note: engine.volumeTrend.map { ($0 >= 0 ? "▲ " : "▼ ") + Fmt.percent(abs($0)) }, good: (engine.volumeTrend ?? 0) >= 0)
-            kpi(title: "Trainings / Woche", value: avgTrainings.formatted(.number.precision(.fractionLength(1))), note: "Ø 4 Wochen", good: true)
-            kpi(title: "Rekorde im Monat", value: "\(engine.recordsThisMonth)", note: "\(engine.recordsThisWeek) diese Woche", good: true)
+            kpi(title: L("Volumen / Woche", "Volume / week"), value: Fmt.tons(engine.volumeThisWeek), note: engine.volumeTrend.map { ($0 >= 0 ? "▲ " : "▼ ") + Fmt.percent(abs($0)) }, good: (engine.volumeTrend ?? 0) >= 0)
+            kpi(title: L("Trainings / Woche", "Workouts / week"), value: Fmt.decimal(avgTrainings), note: L("Ø 4 Wochen", "avg. 4 weeks"), good: true)
+            kpi(title: L("Rekorde im Monat", "Records this month"), value: "\(engine.recordsThisMonth)", note: L("\(engine.recordsThisWeek) diese Woche", "\(engine.recordsThisWeek) this week"), good: true)
         }
     }
 
@@ -129,7 +129,7 @@ struct StatsView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(tracked.prefix(8), id: \.self) { name in
-                        FilterChip(title: name, selected: name == exercise, selectedFill: Theme.teal) {
+                        FilterChip(title: Names.show(name), selected: name == exercise, selectedFill: Theme.teal) {
                             selectedExercise = name
                         }
                     }
@@ -139,7 +139,7 @@ struct StatsView: View {
 
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Geschätztes Maximum (e1RM)")
+                    Text(L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"))
                         .font(AppFont.label)
                         .foregroundStyle(Theme.muted)
                     Text("\(Fmt.kg(last)) kg")
@@ -158,7 +158,7 @@ struct StatsView: View {
             }
 
             if series.isEmpty {
-                Text("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.")
+                Text(L("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.", "No weighted sets in this range yet."))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -188,7 +188,7 @@ struct StatsView: View {
                     }
                 }
                 .frame(height: 170)
-                .accessibilityLabel("Kraftkurve \(exercise), aktuell \(Fmt.kg(last)) Kilogramm")
+                .accessibilityLabel(L("Kraftkurve \(Names.show(exercise)), aktuell \(Fmt.kg(last)) Kilogramm", "Strength curve \(Names.show(exercise)), currently \(Fmt.kg(last)) kilograms"))
             }
         }
         .glassCard(padding: 14)
@@ -203,7 +203,7 @@ struct StatsView: View {
         let colors: [Color] = [Theme.track, Theme.ember.opacity(0.32), Theme.ember.opacity(0.62), Theme.ember]
 
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Trainingstage · 12 Wochen", detail: "\(trainedDays) Tage")
+            SectionTitle(title: L("Trainingstage · 12 Wochen", "Training days · 12 weeks"), detail: L("\(trainedDays) Tage", "\(trainedDays) days"))
             HStack(spacing: 4) {
                 ForEach(0..<levels.count, id: \.self) { week in
                     VStack(spacing: 4) {
@@ -217,13 +217,13 @@ struct StatsView: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel("Trainingskalender: \(trainedDays) Trainingstage in 12 Wochen")
+            .accessibilityLabel(L("Trainingskalender: \(trainedDays) Trainingstage in 12 Wochen", "Training calendar: \(trainedDays) training days in 12 weeks"))
             HStack(spacing: 4) {
-                Text("weniger")
+                Text(L("weniger", "less"))
                 ForEach(0..<4, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 3).fill(colors[i]).frame(width: 12, height: 12)
                 }
-                Text("mehr")
+                Text(L("mehr", "more"))
             }
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(Theme.muted)
@@ -239,12 +239,12 @@ struct StatsView: View {
         let maxScale = Double(max(16, sets.values.max() ?? 0))
 
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Muskelbalance", detail: "Sätze diese Woche · Ziel \(muscleTarget)")
+            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Sätze diese Woche · Ziel \(muscleTarget)", "Sets this week · goal \(muscleTarget)"))
             ForEach(SeedData.muscles, id: \.self) { muscle in
                 let count = sets[muscle] ?? 0
                 let status = muscleStatus(count)
                 HStack(spacing: 8) {
-                    Text(muscle)
+                    Text(Names.show(muscle))
                         .font(.system(size: 14, weight: .semibold))
                         .frame(width: 78, alignment: .leading)
                     GeometryReader { geo in
@@ -280,9 +280,9 @@ struct StatsView: View {
     }
 
     private func muscleStatus(_ count: Int) -> (label: String, color: Color, soft: Color, ink: Color) {
-        if count >= muscleTarget { return ("im Ziel", Theme.teal, Theme.goodSoft, Theme.good) }
-        if count >= muscleTarget - 2 { return ("knapp", Theme.violet, Theme.track, Theme.fg) }
-        return ("zu wenig", Theme.gold, Theme.goldSoft, Theme.goldInk)
+        if count >= muscleTarget { return (L("im Ziel", "on target"), Theme.teal, Theme.goodSoft, Theme.good) }
+        if count >= muscleTarget - 2 { return (L("knapp", "close"), Theme.violet, Theme.track, Theme.fg) }
+        return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
     }
 
     // MARK: Plateau
@@ -295,10 +295,10 @@ struct StatsView: View {
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.gold))
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(plateau.exercise) stagniert seit \(plateau.weeks) Wochen")
+                Text(L("\(Names.show(plateau.exercise)) stagniert seit \(plateau.weeks) Wochen", "\(Names.show(plateau.exercise)) has stalled for \(plateau.weeks) weeks"))
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(Theme.fg)
-                Text("Dein e1RM liegt konstant bei \(Fmt.kg(plateau.value)) kg. Eine leichtere Woche mit 10 % weniger Gewicht hilft oft beim nächsten Sprung.")
+                Text(L("Dein e1RM liegt konstant bei \(Fmt.kg(plateau.value)) kg. Eine leichtere Woche mit 10 % weniger Gewicht hilft oft beim nächsten Sprung.", "Your e1RM is stuck at \(Fmt.kg(plateau.value)) kg. A lighter week with 10 % less weight often helps with the next jump."))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.goldInk)
             }

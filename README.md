@@ -4,7 +4,7 @@ Gamifizierte Fitness-Tracking-App für iPhone (SwiftUI + SwiftData). Ziel: Leute
 
 Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, darunter Material-Glas) mit Farblicht, 3D-Buttons, Flammen-Streak, XP & Level, Statistik-Tab. Light und Dark Mode.
 
-## Was die App kann (v0.1)
+## Was die App kann (v0.2)
 
 | Bereich | Inhalt |
 |---|---|
@@ -12,13 +12,14 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche, Muskel-Filter und eigenen Übungen; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken, große Stepper, Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP |
-| **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, +15 s / Weiter |
+| **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, −15 s / +15 s / Überspringen, Animation wenn die Pause abläuft |
 | **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak |
 | **Statistik** | Kennzahlen, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J, Trainingskalender, Muskelbalance, Plateau-Hinweis |
-| **Verlauf** | Alle Trainings, Wischen zum Löschen |
-| **Erfolge** | Level, Abzeichen, Wochenziel, Pausenzeit, Beispieldaten löschen |
+| **Verlauf** | Alle Trainings, Wischen zum Löschen, Tippen zum Bearbeiten (Name, Beginn, Dauer, Übungen, Sätze) |
+| **Erfolge** | Level und Abzeichen |
+| **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Beispieldaten löschen |
 
-Beim ersten Start legt die App **Beispiel-Trainings der letzten 10 Wochen** an, damit Dashboard und Statistik direkt etwas zeigen. Unter **Erfolge → Beispieldaten löschen** sind sie mit einem Tap weg.
+Beim ersten Start legt die App **Beispiel-Trainings der letzten 10 Wochen** an, damit Dashboard und Statistik direkt etwas zeigen. Unter **Einstellungen → Beispieldaten löschen** sind sie mit einem Tap weg.
 
 ## Auf dem Mac starten
 

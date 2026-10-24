@@ -14,7 +14,7 @@ enum RestTimerService {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let state = RestTimerAttributes.ContentState(startDate: .now, endDate: end, nextUp: nextUp)
         let content = ActivityContent(state: state, staleDate: end.addingTimeInterval(120))
-        let attributes = RestTimerAttributes(workoutTitle: workoutTitle, exerciseName: exercise)
+        let attributes = RestTimerAttributes(workoutTitle: workoutTitle, exerciseName: exercise, pauseLabel: L("Pause", "Rest"))
 
         let running = Activity<RestTimerAttributes>.activities
         Task {
@@ -71,7 +71,7 @@ enum RestTimerService {
         guard seconds > 1 else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Pause vorbei"
+        content.title = L("Pause vorbei", "Rest is over")
         content.body = "\(exercise) · \(nextUp)"
         content.sound = .default
 

@@ -41,7 +41,7 @@ struct WorkoutOverviewView: View {
                     Button {
                         showPicker = true
                     } label: {
-                        Label("Übung hinzufügen", systemImage: "plus")
+                        Label(L("Übung hinzufügen", "Add exercise"), systemImage: "plus")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Theme.fg)
                             .frame(maxWidth: .infinity, minHeight: 56)
@@ -67,24 +67,24 @@ struct WorkoutOverviewView: View {
         .sheet(isPresented: $showPicker) {
             ExercisePickerSheet(workout: workout, history: history)
         }
-        .confirmationDialog("Training beenden?", isPresented: $confirmFinish, titleVisibility: .visible) {
-            Button("Training abschließen") { onFinish() }
-            Button("Weiter trainieren", role: .cancel) {}
+        .confirmationDialog(L("Training beenden?", "Finish workout?"), isPresented: $confirmFinish, titleVisibility: .visible) {
+            Button(L("Training abschließen", "Finish workout")) { onFinish() }
+            Button(L("Weiter trainieren", "Keep training"), role: .cancel) {}
         } message: {
-            Text("Offene Sätze werden nicht gespeichert.")
+            Text(L("Offene Sätze werden nicht gespeichert.", "Open sets will not be saved."))
         }
-        .confirmationDialog("Training verwerfen?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("Verwerfen", role: .destructive) { onDiscard() }
-            Button("Abbrechen", role: .cancel) {}
+        .confirmationDialog(L("Training verwerfen?", "Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button(L("Verwerfen", "Discard"), role: .destructive) { onDiscard() }
+            Button(L("Abbrechen", "Cancel"), role: .cancel) {}
         } message: {
-            Text("Alle Sätze dieses Trainings werden gelöscht.")
+            Text(L("Alle Sätze dieses Trainings werden gelöscht.", "All sets of this workout will be deleted."))
         }
-        .alert("Als Vorlage speichern", isPresented: $showSaveTemplate) {
-            TextField("Name", text: $templateName)
-            Button("Speichern") { saveTemplate() }
-            Button("Abbrechen", role: .cancel) {}
+        .alert(L("Als Vorlage speichern", "Save as template"), isPresented: $showSaveTemplate) {
+            TextField(L("Name", "Name"), text: $templateName)
+            Button(L("Speichern", "Save")) { saveTemplate() }
+            Button(L("Abbrechen", "Cancel"), role: .cancel) {}
         } message: {
-            Text("Die aktuelle Reihenfolge der Übungen wird gespeichert.")
+            Text(L("Die aktuelle Reihenfolge der Übungen wird gespeichert.", "The current exercise order will be saved."))
         }
     }
 
@@ -98,16 +98,16 @@ struct WorkoutOverviewView: View {
                 Image(systemName: "chevron.down")
             }
             .buttonStyle(IconCircleButtonStyle())
-            .accessibilityLabel("Minimieren, Training läuft weiter")
+            .accessibilityLabel(L("Minimieren, Training läuft weiter", "Minimize, workout keeps running"))
 
             VStack(alignment: .leading, spacing: 0) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text("Läuft seit \(Fmt.duration(context.date.timeIntervalSince(workout.startedAt)))")
+                    Text(L("Läuft seit ", "Running for ") + Fmt.duration(context.date.timeIntervalSince(workout.startedAt)))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(Theme.muted)
                         .monospacedDigit()
                 }
-                Text(workout.title)
+                Text(Names.show(workout.title))
                     .font(AppFont.title(26))
                     .foregroundStyle(Theme.fg)
                     .lineLimit(1)
@@ -117,27 +117,27 @@ struct WorkoutOverviewView: View {
 
             Menu {
                 Button {
-                    templateName = workout.title == "Freies Training" ? "" : workout.title
+                    templateName = workout.title == "Freies Training" ? "" : Names.show(workout.title)
                     showSaveTemplate = true
                 } label: {
-                    Label("Als Vorlage speichern", systemImage: "square.and.arrow.down")
+                    Label(L("Als Vorlage speichern", "Save as template"), systemImage: "square.and.arrow.down")
                 }
                 .disabled(count == 0)
                 Button {
                     confirmFinish = true
                 } label: {
-                    Label("Training abschließen", systemImage: "flag.checkered")
+                    Label(L("Training abschließen", "Finish workout"), systemImage: "flag.checkered")
                 }
                 Button(role: .destructive) {
                     confirmDiscard = true
                 } label: {
-                    Label("Training verwerfen", systemImage: "trash")
+                    Label(L("Training verwerfen", "Discard workout"), systemImage: "trash")
                 }
             } label: {
                 Image(systemName: "ellipsis")
             }
             .buttonStyle(IconCircleButtonStyle())
-            .accessibilityLabel("Mehr")
+            .accessibilityLabel(L("Mehr", "More"))
         }
     }
 
@@ -152,10 +152,10 @@ struct WorkoutOverviewView: View {
                     .foregroundStyle(Theme.ember)
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.emberSoft))
-                Text("Was trainierst du heute?")
+                Text(L("Was trainierst du heute?", "What are you training today?"))
                     .font(.system(size: 19, weight: .heavy))
                     .foregroundStyle(Theme.fg)
-                Text("Füge Übungen in beliebiger Reihenfolge hinzu. Du kannst sie jederzeit verschieben.")
+                Text(L("Füge Übungen in beliebiger Reihenfolge hinzu. Du kannst sie jederzeit verschieben.", "Add exercises in any order. You can move them anytime."))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -164,7 +164,7 @@ struct WorkoutOverviewView: View {
             .glassCard(radius: 24, padding: 20)
 
             if !recent.isEmpty {
-                Text("Zuletzt trainiert")
+                Text(L("Zuletzt trainiert", "Recently trained"))
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(Theme.muted)
                 FlowLayout(spacing: 8) {
@@ -172,7 +172,7 @@ struct WorkoutOverviewView: View {
                         Button {
                             add(name: name)
                         } label: {
-                            Label(name, systemImage: "plus")
+                            Label(Names.show(name), systemImage: "plus")
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(Theme.fg)
                                 .padding(.horizontal, 14)
@@ -192,11 +192,11 @@ struct WorkoutOverviewView: View {
         let doneCount = item.doneSets.count
         let meta: String
         if item.isComplete {
-            meta = "\(item.muscle) · fertig"
+            meta = Names.show(item.muscle) + " · " + L("fertig", "done")
         } else if item.isStarted {
-            meta = "\(item.muscle) · \(doneCount) von \(item.sets.count) Sätzen"
+            meta = Names.show(item.muscle) + " · " + L("\(doneCount) von \(item.sets.count) Sätzen", "\(doneCount) of \(item.sets.count) sets")
         } else {
-            meta = "\(item.muscle) · \(item.sets.count) Sätze geplant"
+            meta = Names.show(item.muscle) + " · " + L("\(item.sets.count) Sätze geplant", "\(item.sets.count) sets planned")
         }
 
         return HStack(spacing: 8) {
@@ -219,7 +219,7 @@ struct WorkoutOverviewView: View {
                     .frame(width: 28, height: 28)
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(item.name)
+                        Text(Names.show(item.name))
                             .font(.system(size: 16, weight: .heavy))
                             .foregroundStyle(Theme.fg)
                             .lineLimit(1)
@@ -234,14 +234,14 @@ struct WorkoutOverviewView: View {
             }
             .buttonStyle(.plain)
 
-            smallButton(systemImage: "chevron.up", label: "\(item.name) nach oben", disabled: index == 0) {
+            smallButton(systemImage: "chevron.up", label: L("\(Names.show(item.name)) nach oben", "Move \(Names.show(item.name)) up"), disabled: index == 0) {
                 move(item, by: -1)
             }
-            smallButton(systemImage: "chevron.down", label: "\(item.name) nach unten", disabled: index == total - 1) {
+            smallButton(systemImage: "chevron.down", label: L("\(Names.show(item.name)) nach unten", "Move \(Names.show(item.name)) down"), disabled: index == total - 1) {
                 move(item, by: 1)
             }
             if !item.isStarted {
-                smallButton(systemImage: "trash", label: "\(item.name) entfernen", disabled: false, tint: Theme.muted) {
+                smallButton(systemImage: "trash", label: L("\(Names.show(item.name)) entfernen", "Remove \(Names.show(item.name))"), disabled: false, tint: Theme.muted) {
                     remove(item)
                 }
             }
@@ -281,7 +281,7 @@ struct WorkoutOverviewView: View {
                 onOpen(next)
             } label: {
                 HStack {
-                    Text((next.isStarted ? "Weiter: " : "Starten: ") + next.name)
+                    Text((next.isStarted ? L("Weiter: ", "Continue: ") : L("Starten: ", "Start: ")) + Names.show(next.name))
                         .lineLimit(1)
                     Spacer()
                     Image(systemName: "arrow.right")
@@ -294,7 +294,7 @@ struct WorkoutOverviewView: View {
             }
             .buttonStyle(ChunkyButtonStyle())
         } else if hasItems {
-            Button("Training abschließen") { onFinish() }
+            Button(L("Training abschließen", "Finish workout")) { onFinish() }
                 .buttonStyle(ChunkyButtonStyle())
         }
     }

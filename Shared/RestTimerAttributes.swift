@@ -14,4 +14,6 @@ struct RestTimerAttributes: ActivityAttributes {
 
     var workoutTitle: String
     var exerciseName: String
+    /// „Pause“ bzw. „Rest“, je nach App-Sprache.
+    var pauseLabel: String
 }

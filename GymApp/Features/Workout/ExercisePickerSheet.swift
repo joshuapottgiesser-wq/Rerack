@@ -5,6 +5,8 @@ import SwiftData
 struct ExercisePickerSheet: View {
     @Bindable var workout: Workout
     let history: [Workout]
+    /// Beim Bearbeiten vergangener Trainings werden neue Sätze direkt als erledigt angelegt.
+    var newSetsDone: Bool = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -17,8 +19,11 @@ struct ExercisePickerSheet: View {
         let text = query.trimmingCharacters(in: .whitespaces)
         return library.filter { exercise in
             (muscle == "Alle" || exercise.muscle == muscle)
-                && (text.isEmpty || exercise.name.localizedCaseInsensitiveContains(text))
+                && (text.isEmpty
+                    || exercise.name.localizedCaseInsensitiveContains(text)
+                    || Names.show(exercise.name).localizedCaseInsensitiveContains(text))
         }
+        .sorted { Names.show($0.name) < Names.show($1.name) }
     }
 
     var body: some View {
@@ -29,7 +34,7 @@ struct ExercisePickerSheet: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(["Alle"] + SeedData.muscles, id: \.self) { name in
-                            FilterChip(title: name, selected: muscle == name) {
+                            FilterChip(title: Names.show(name), selected: muscle == name) {
                                 muscle = name
                             }
                         }
@@ -44,10 +49,10 @@ struct ExercisePickerSheet: View {
                         let added = workout.items.contains { $0.name == exercise.name }
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(exercise.name)
+                                Text(Names.show(exercise.name))
                                     .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(Theme.fg)
-                                Text("\(exercise.muscle) · \(exercise.equipment)")
+                                Text(Names.show(exercise.muscle) + " · " + Names.show(exercise.equipment))
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(Theme.muted)
                             }
@@ -62,14 +67,16 @@ struct ExercisePickerSheet: View {
                                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(added ? Theme.ember : Theme.track))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(added ? "\(exercise.name) ist im Training" : "\(exercise.name) hinzufügen")
+                            .accessibilityLabel(added
+                                ? L("\(Names.show(exercise.name)) ist im Training", "\(Names.show(exercise.name)) is in the workout")
+                                : L("\(Names.show(exercise.name)) hinzufügen", "Add \(Names.show(exercise.name))"))
                         }
                         .padding(.vertical, 4)
                         .listRowBackground(Color.clear)
                     }
 
                     if filtered.isEmpty {
-                        Text("Keine Übung gefunden. Leg sie einfach als eigene Übung an.")
+                        Text(L("Keine Übung gefunden. Leg sie einfach als eigene Übung an.", "No exercise found. Just add it as a custom exercise."))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                             .listRowBackground(Color.clear)
@@ -78,7 +85,10 @@ struct ExercisePickerSheet: View {
                     Button {
                         addCustom(name: trimmed)
                     } label: {
-                        Label(trimmed.isEmpty ? "Eigene Übung anlegen" : "„\(trimmed)“ als eigene Übung anlegen", systemImage: "plus.circle")
+                        Label(trimmed.isEmpty
+                              ? L("Eigene Übung anlegen", "Create custom exercise")
+                              : L("„\(trimmed)“ als eigene Übung anlegen", "Create “\(trimmed)” as custom exercise"),
+                              systemImage: "plus.circle")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Theme.ember)
                     }
@@ -89,12 +99,12 @@ struct ExercisePickerSheet: View {
                 .scrollContentBackground(.hidden)
             }
             .background(Theme.bg)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Übung suchen")
-            .navigationTitle("Übung hinzufügen")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Übung suchen", "Search exercise"))
+            .navigationTitle(L("Übung hinzufügen", "Add exercise"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button(L("Fertig", "Done")) { dismiss() }
                         .fontWeight(.heavy)
                 }
             }
@@ -104,28 +114,38 @@ struct ExercisePickerSheet: View {
 
     private func toggle(_ exercise: Exercise) {
         if let existing = workout.items.first(where: { $0.name == exercise.name }) {
-            guard !existing.isStarted else { return }
+            guard !existing.isStarted || newSetsDone else { return }
             workout.items.removeAll { $0 === existing }
             context.delete(existing)
             workout.renumber(workout.orderedItems)
         } else {
-            let item = WorkoutBuilder.makeItem(order: workout.items.count, name: exercise.name, muscle: exercise.muscle, history: history)
-            workout.items.append(item)
+            append(name: exercise.name, muscle: exercise.muscle)
         }
         Haptics.tap()
     }
 
     private func addCustom(name: String) {
         guard !name.isEmpty else { return }
+        let muscleName = muscle == "Alle" ? "Sonstiges" : muscle
         let exists = library.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
         if !exists {
-            context.insert(Exercise(name: name, muscle: muscle == "Alle" ? "Sonstiges" : muscle, equipment: "Eigene Übung", isCustom: true))
+            context.insert(Exercise(name: name, muscle: muscleName, equipment: "Eigene Übung", isCustom: true))
         }
         if !workout.items.contains(where: { $0.name == name }) {
-            let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle == "Alle" ? "Sonstiges" : muscle, history: history)
-            workout.items.append(item)
+            append(name: name, muscle: muscleName)
         }
         query = ""
         Haptics.success()
+    }
+
+    private func append(name: String, muscle: String) {
+        let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle, history: history.filter { $0 !== workout })
+        if newSetsDone {
+            for set in item.sets {
+                set.done = true
+                set.completedAt = workout.startedAt
+            }
+        }
+        workout.items.append(item)
     }
 }

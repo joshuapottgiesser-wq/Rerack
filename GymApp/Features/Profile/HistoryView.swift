@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Verlauf aller abgeschlossenen Trainings.
+/// Verlauf aller abgeschlossenen Trainings. Tippen öffnet die Bearbeitung.
 struct HistoryView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt, order: .reverse)
@@ -16,20 +16,29 @@ struct HistoryView: View {
                         Image(systemName: "clock")
                             .font(.system(size: 30, weight: .bold))
                             .foregroundStyle(Theme.muted)
-                        Text("Noch keine Trainings")
+                        Text(L("Noch keine Trainings", "No workouts yet"))
                             .font(.system(size: 18, weight: .heavy))
                             .foregroundStyle(Theme.fg)
-                        Text("Abgeschlossene Trainings erscheinen hier.")
+                        Text(L("Abgeschlossene Trainings erscheinen hier.", "Finished workouts show up here."))
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.muted)
                     }
                 } else {
                     List {
+                        Text(L("Tippe auf ein Training, um es zu bearbeiten. Wische nach links zum Löschen.",
+                               "Tap a workout to edit it. Swipe left to delete."))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+
                         ForEach(workouts) { workout in
-                            row(workout)
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            NavigationLink(value: workout) {
+                                row(workout)
+                            }
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         }
                         .onDelete(perform: delete)
                     }
@@ -37,7 +46,10 @@ struct HistoryView: View {
                     .scrollContentBackground(.hidden)
                 }
             }
-            .navigationTitle("Verlauf")
+            .navigationTitle(L("Verlauf", "History"))
+            .navigationDestination(for: Workout.self) { workout in
+                WorkoutEditView(workout: workout)
+            }
         }
     }
 
@@ -46,18 +58,18 @@ struct HistoryView: View {
         let records = workout.items.flatMap(\.sets).filter(\.isRecord).count
         return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text(workout.title)
+                Text(Names.show(workout.title))
                     .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(Theme.fg)
                 Spacer()
-                Text(workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+                Text(Fmt.shortDay(workout.startedAt))
                     .font(AppFont.label)
                     .foregroundStyle(Theme.muted)
             }
             HStack(spacing: 14) {
                 Label("\(minutes) min", systemImage: "timer")
                 Label(Fmt.tons(workout.volume), systemImage: "scalemass")
-                Label("\(workout.doneSetCount) Sätze", systemImage: "checkmark.circle")
+                Label(L("\(workout.doneSetCount) Sätze", "\(workout.doneSetCount) sets"), systemImage: "checkmark.circle")
                 if records > 0 {
                     Label("\(records)", systemImage: "trophy.fill")
                         .foregroundStyle(Theme.goldInk)
@@ -65,11 +77,12 @@ struct HistoryView: View {
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.muted)
-            Text(workout.orderedItems.map(\.name).joined(separator: " · "))
+            Text(workout.orderedItems.map { Names.show($0.name) }.joined(separator: " · "))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(2)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(radius: 20, padding: 14)
     }
 
@@ -77,6 +90,8 @@ struct HistoryView: View {
         for index in offsets {
             context.delete(workouts[index])
         }
+        try? context.save()
+        RecordRecalculator.recompute(workouts.filter { !$0.isDeleted })
         try? context.save()
     }
 }

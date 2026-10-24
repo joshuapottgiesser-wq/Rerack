@@ -17,6 +17,7 @@ struct LiftView: View {
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
     @State private var justRecord: String?
+    @State private var showRestDone = false
 
     init(workout: Workout, startItem: WorkoutExercise, history: [Workout], onFinish: @escaping () -> Void) {
         _workout = Bindable(workout)
@@ -58,7 +59,7 @@ struct LiftView: View {
                     topBar(items: items)
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(current.name)
+                        Text(Names.show(current.name))
                             .font(AppFont.title(32))
                             .foregroundStyle(Theme.fg)
                             .lineLimit(2)
@@ -85,6 +86,16 @@ struct LiftView: View {
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+
+            if showRestDone {
+                RestDoneOverlay(nextUp: nextUpText()) {
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        showRestDone = false
+                    }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 1.05)))
+                .zIndex(2)
+            }
         }
         .safeAreaInset(edge: .bottom) {
             primaryAction
@@ -102,6 +113,9 @@ struct LiftView: View {
                 Haptics.success()
                 restEnd = nil
                 RestTimerService.stop()
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
+                    showRestDone = true
+                }
             }
         }
         .onAppear {
@@ -111,20 +125,20 @@ struct LiftView: View {
 
     private func nextUpText() -> String {
         if let set = activeSet {
-            return "Nächster Satz: \(Fmt.kg(set.weight)) kg × \(set.reps)"
+            return L("Nächster Satz: ", "Next set: ") + "\(Fmt.kg(set.weight)) kg × \(set.reps)"
         }
         if let item = nextItem {
-            return "Nächste Übung: \(item.name)"
+            return L("Nächste Übung: ", "Next exercise: ") + Names.show(item.name)
         }
-        return "Danach: Training abschließen"
+        return L("Danach: Training abschließen", "Then: finish workout")
     }
 
     private func subtitle(position: Int, total: Int) -> String {
         let setsTotal = current.sets.count
         if let active = activeSet, let index = current.orderedSets.firstIndex(where: { $0 === active }) {
-            return "Übung \(position) von \(total) · Satz \(index + 1) von \(setsTotal)"
+            return L("Übung \(position) von \(total) · Satz \(index + 1) von \(setsTotal)", "Exercise \(position) of \(total) · set \(index + 1) of \(setsTotal)")
         }
-        return "Übung \(position) von \(total) · alle Sätze geschafft"
+        return L("Übung \(position) von \(total) · alle Sätze geschafft", "Exercise \(position) of \(total) · all sets done")
     }
 
     // MARK: Kopfzeile
@@ -138,7 +152,7 @@ struct LiftView: View {
             Button {
                 dismiss()
             } label: {
-                Label("Übungen", systemImage: "list.bullet")
+                Label(L("Übungen", "Exercises"), systemImage: "list.bullet")
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(Theme.fg)
                     .padding(.horizontal, 12)
@@ -146,7 +160,7 @@ struct LiftView: View {
                     .liquidGlass(in: Capsule(), interactive: true)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Übersicht: Übungen hinzufügen oder verschieben")
+            .accessibilityLabel(L("Übersicht: Übungen hinzufügen oder verschieben", "Overview: add or move exercises"))
 
             HStack(spacing: 4) {
                 ForEach(items) { item in
@@ -179,7 +193,7 @@ struct LiftView: View {
         if let justRecord {
             HStack(spacing: 10) {
                 Image(systemName: "trophy.fill")
-                Text("Neuer Rekord! \(justRecord) · +\(XP.perRecord) XP")
+                Text(L("Neuer Rekord! ", "New record! ") + "\(justRecord) · +\(XP.perRecord) XP")
                     .font(.system(size: 14, weight: .heavy))
                 Spacer(minLength: 0)
             }
@@ -211,16 +225,16 @@ struct LiftView: View {
         let book = recordBook()
         guard book.isRecord(name: current.name, weight: weight, reps: reps) else { return nil }
         if let best = book.bestReps(name: current.name, weight: weight) {
-            return "\(reps) Wdh. mit \(Fmt.kg(weight)) kg wären ein neuer Rekord (bisher \(best))"
+            return L("\(reps) Wdh. mit \(Fmt.kg(weight)) kg wären ein neuer Rekord (bisher \(best))", "\(reps) reps at \(Fmt.kg(weight)) kg would be a new record (so far \(best))")
         }
-        return "\(Fmt.kg(weight)) kg wären dein neues Maximalgewicht"
+        return L("\(Fmt.kg(weight)) kg wären dein neues Maximalgewicht", "\(Fmt.kg(weight)) kg would be your new max weight")
     }
 
     private func lastTimeText() -> String? {
         let sets = WorkoutBuilder.lastSets(for: current.name, history: history.filter { $0 !== workout })
         guard !sets.isEmpty else { return nil }
         let text = sets.prefix(4).map { "\(Fmt.kg($0.weight))×\($0.reps)" }.joined(separator: ", ")
-        return "Letztes Mal: \(text)"
+        return L("Letztes Mal: ", "Last time: ") + text
     }
 
     // MARK: Sätze
@@ -258,7 +272,7 @@ struct LiftView: View {
                             .font(.system(size: 17, weight: .heavy))
                             .foregroundStyle(Theme.ember)
                     } else if isActive {
-                        Text("JETZT")
+                        Text(L("JETZT", "NOW"))
                             .font(.system(size: 12, weight: .heavy))
                             .foregroundStyle(Theme.ember)
                     }
@@ -278,7 +292,7 @@ struct LiftView: View {
                         Button(role: .destructive) {
                             deleteSet(set)
                         } label: {
-                            Label("Satz löschen", systemImage: "trash")
+                            Label(L("Satz löschen", "Delete set"), systemImage: "trash")
                         }
                     }
                 }
@@ -288,7 +302,7 @@ struct LiftView: View {
             Button {
                 addSet()
             } label: {
-                Label("Satz hinzufügen", systemImage: "plus")
+                Label(L("Satz hinzufügen", "Add set"), systemImage: "plus")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -308,14 +322,14 @@ struct LiftView: View {
 
     private var steppers: some View {
         HStack(spacing: 12) {
-            stepperCard(title: "KILO", value: Fmt.kg(weight),
+            stepperCard(title: L("KILO", "KG"), value: Fmt.kg(weight),
                         minus: { weight = max(0, weight - 2.5) },
                         plus: { weight += 2.5 },
-                        minusLabel: "2,5 kg weniger", plusLabel: "2,5 kg mehr")
-            stepperCard(title: "WIEDERHOLUNGEN", value: "\(reps)",
+                        minusLabel: L("2,5 kg weniger", "2.5 kg less"), plusLabel: L("2,5 kg mehr", "2.5 kg more"))
+            stepperCard(title: L("WIEDERHOLUNGEN", "REPS"), value: "\(reps)",
                         minus: { reps = max(1, reps - 1) },
                         plus: { reps += 1 },
-                        minusLabel: "Eine Wiederholung weniger", plusLabel: "Eine Wiederholung mehr")
+                        minusLabel: L("Eine Wiederholung weniger", "One rep less"), plusLabel: L("Eine Wiederholung mehr", "One rep more"))
         }
     }
 
@@ -361,10 +375,11 @@ struct LiftView: View {
             restRow(remaining: max(0, (restEnd ?? timeline.date).timeIntervalSince(timeline.date)))
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pausentimer")
+        .accessibilityLabel(L("Pausentimer", "Rest timer"))
     }
 
     private func restRow(remaining: Double) -> some View {
+        VStack(spacing: 10) {
             HStack(spacing: 12) {
                 ZStack {
                     Circle().stroke(Theme.track, lineWidth: 5)
@@ -377,35 +392,64 @@ struct LiftView: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Fmt.duration(remaining.rounded(.up)))
-                        .font(AppFont.number(26))
+                        .font(AppFont.number(30))
                         .foregroundStyle(Theme.fg)
                         .monospacedDigit()
-                    Text("Pause")
+                        .contentTransition(.numericText(countsDown: true))
+                    Text(L("Pause", "Rest"))
                         .font(AppFont.label)
                         .foregroundStyle(Theme.muted)
                 }
 
                 Spacer()
 
-                Button("+15 s") {
-                    let newEnd = (restEnd ?? .now).addingTimeInterval(15)
-                    restEnd = newEnd
-                    restTotal += 15
-                    RestTimerService.update(end: newEnd, exercise: current.name, nextUp: nextUpText())
+                Button(L("Überspringen", "Skip")) {
+                    skipRest()
                 }
-                .font(.system(size: 13, weight: .bold))
-                .buttonStyle(.bordered)
-                .tint(Theme.fg)
-
-                Button("Weiter") {
-                    restEnd = nil
-                    RestTimerService.stop()
-                }
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 14, weight: .bold))
                 .buttonStyle(.bordered)
                 .tint(Theme.fg)
             }
-            .glassCard(radius: 22, padding: 12)
+
+            HStack(spacing: 8) {
+                restAdjustButton(seconds: -15, title: "− 15 s", label: L("Pause um 15 Sekunden verkürzen", "Shorten rest by 15 seconds"))
+                restAdjustButton(seconds: 15, title: "+ 15 s", label: L("Pause um 15 Sekunden verlängern", "Extend rest by 15 seconds"))
+            }
+        }
+        .glassCard(radius: 22, padding: 12)
+    }
+
+    private func restAdjustButton(seconds: Double, title: String, label: String) -> some View {
+        Button {
+            adjustRest(by: seconds)
+        } label: {
+            Text(title)
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(Theme.fg)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.track))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// Pause verlängern (+) oder verkürzen (−). Fällt sie auf 0, ist sie vorbei.
+    private func adjustRest(by seconds: Double) {
+        guard let end = restEnd else { return }
+        Haptics.tap()
+        let newEnd = end.addingTimeInterval(seconds)
+        if newEnd.timeIntervalSinceNow <= 1 {
+            skipRest()
+            return
+        }
+        restEnd = newEnd
+        restTotal = max(restTotal + seconds, newEnd.timeIntervalSinceNow)
+        RestTimerService.update(end: newEnd, exercise: Names.show(current.name), nextUp: nextUpText())
+    }
+
+    private func skipRest() {
+        restEnd = nil
+        RestTimerService.stop()
     }
 
     // MARK: Hauptaktion
@@ -416,7 +460,7 @@ struct LiftView: View {
             Button {
                 completeSet()
             } label: {
-                Label("Satz geschafft", systemImage: "checkmark")
+                Label(L("Satz geschafft", "Set done"), systemImage: "checkmark")
             }
             .buttonStyle(ChunkyButtonStyle())
         } else if let next = nextItem {
@@ -424,7 +468,7 @@ struct LiftView: View {
                 switchTo(next)
             } label: {
                 HStack {
-                    Text("Weiter: \(next.name)").lineLimit(1)
+                    Text(L("Weiter: ", "Next: ") + Names.show(next.name)).lineLimit(1)
                     Spacer()
                     Image(systemName: "arrow.right")
                         .font(.system(size: 18, weight: .heavy))
@@ -436,7 +480,7 @@ struct LiftView: View {
             Button {
                 onFinish()
             } label: {
-                Label("Training abschließen", systemImage: "flag.checkered")
+                Label(L("Training abschließen", "Finish workout"), systemImage: "flag.checkered")
             }
             .buttonStyle(ChunkyButtonStyle())
         }
@@ -446,6 +490,7 @@ struct LiftView: View {
 
     private func completeSet() {
         guard let set = activeSet else { return }
+        showRestDone = false
         let book = recordBook()
         let record = book.isRecord(name: current.name, weight: weight, reps: reps)
 
@@ -473,7 +518,7 @@ struct LiftView: View {
         restTotal = Double(restSeconds)
         restEnd = end
         try? context.save()
-        RestTimerService.start(workoutTitle: workout.title, exercise: current.name, end: end, nextUp: nextUpText())
+        RestTimerService.start(workoutTitle: Names.show(workout.title), exercise: Names.show(current.name), end: end, nextUp: nextUpText())
     }
 
     private func switchTo(_ item: WorkoutExercise) {
