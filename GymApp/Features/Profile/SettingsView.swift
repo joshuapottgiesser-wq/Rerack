@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
+    @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -53,6 +54,17 @@ struct SettingsView: View {
                             Stepper(value: $restSeconds, in: 30...300, step: 15) {
                                 settingLabel(L("Standard-Pause", "Default rest"), value: Fmt.duration(Double(restSeconds)) + " min")
                             }
+                            .padding(.vertical, 8)
+                            Divider()
+                            Toggle(isOn: $fineSteps) {
+                                settingLabel(
+                                    L("Feine Gewichtsschritte", "Fine weight steps"),
+                                    value: fineSteps
+                                        ? L("Immer 1,25 kg pro Tipp", "Always 1.25 kg per tap")
+                                        : L("Je nach Gerät: Langhantel 2,5 · Kurzhantel 2 · Maschine 5 kg", "By equipment: barbell 2.5 · dumbbell 2 · machine 5 kg")
+                                )
+                            }
+                            .tint(Theme.ember)
                             .padding(.vertical, 8)
                         }
                         .glassCard(padding: 14)

@@ -10,6 +10,8 @@ struct LiftView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @AppStorage("restSeconds") private var restSeconds = 90
+    @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
+    @Query private var library: [Exercise]
 
     @State private var current: WorkoutExercise
     @State private var weight: Double = 0
@@ -18,6 +20,17 @@ struct LiftView: View {
     @State private var restTotal: Double = 90
     @State private var justRecord: String?
     @State private var showRestDone = false
+    @State private var entry: EntryKind?
+
+    private enum EntryKind: String, Identifiable {
+        case weight, reps
+        var id: String { rawValue }
+    }
+
+    /// Schrittweite für − / + passend zum Gerät der aktuellen Übung.
+    private var weightStep: Double {
+        WeightStep.step(equipment: library.first { $0.name == current.name }?.equipment, fine: fineSteps)
+    }
 
     init(workout: Workout, startItem: WorkoutExercise, history: [Workout], onFinish: @escaping () -> Void) {
         _workout = Bindable(workout)
@@ -338,47 +351,77 @@ struct LiftView: View {
     // MARK: Stepper
 
     private var steppers: some View {
-        HStack(spacing: 12) {
-            stepperCard(title: L("KILO", "KG"), value: Fmt.kg(weight),
-                        minus: { weight = max(0, weight - 2.5) },
-                        plus: { weight = InputLimits.weight(weight + 2.5) },
-                        minusLabel: L("2,5 kg weniger", "2.5 kg less"), plusLabel: L("2,5 kg mehr", "2.5 kg more"))
-            stepperCard(title: L("WIEDERHOLUNGEN", "REPS"), value: "\(reps)",
-                        minus: { reps = max(1, reps - 1) },
-                        plus: { reps = InputLimits.reps(reps + 1) },
-                        minusLabel: L("Eine Wiederholung weniger", "One rep less"), plusLabel: L("Eine Wiederholung mehr", "One rep more"))
+        let step = weightStep
+        return HStack(spacing: 12) {
+            stepperCard(
+                title: L("KILO", "KG"),
+                value: Fmt.kg(weight),
+                hint: "± " + Fmt.kg(step) + " kg",
+                minus: { weight = InputLimits.weight(weight - step) },
+                plus: { weight = InputLimits.weight(weight + step) },
+                minusLabel: L("\(Fmt.kg(step)) kg weniger", "\(Fmt.kg(step)) kg less"),
+                plusLabel: L("\(Fmt.kg(step)) kg mehr", "\(Fmt.kg(step)) kg more"),
+                editLabel: L("Gewicht eintippen", "Type weight"),
+                onEdit: { entry = .weight }
+            )
+            stepperCard(
+                title: L("WIEDERHOLUNGEN", "REPS"),
+                value: "\(reps)",
+                hint: L("tippen zum Eingeben", "tap to type"),
+                minus: { reps = InputLimits.reps(reps - 1) },
+                plus: { reps = InputLimits.reps(reps + 1) },
+                minusLabel: L("Eine Wiederholung weniger", "One rep less"),
+                plusLabel: L("Eine Wiederholung mehr", "One rep more"),
+                editLabel: L("Wiederholungen eintippen", "Type reps"),
+                onEdit: { entry = .reps }
+            )
+        }
+        .sheet(item: $entry) { kind in
+            switch kind {
+            case .weight:
+                NumberEntrySheet(title: L("Gewicht", "Weight"), unit: "kg", initialValue: Fmt.kg(weight), allowsDecimal: true) { value in
+                    weight = InputLimits.weight(value)
+                }
+            case .reps:
+                NumberEntrySheet(title: L("Wiederholungen", "Reps"), unit: L("Wdh.", "reps"), initialValue: "\(reps)", allowsDecimal: false) { value in
+                    reps = InputLimits.reps(Int(value.rounded()))
+                }
+            }
         }
     }
 
-    private func stepperCard(title: String, value: String, minus: @escaping () -> Void, plus: @escaping () -> Void, minusLabel: String, plusLabel: String) -> some View {
+    private func stepperCard(title: String, value: String, hint: String, minus: @escaping () -> Void, plus: @escaping () -> Void, minusLabel: String, plusLabel: String, editLabel: String, onEdit: @escaping () -> Void) -> some View {
         VStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 12, weight: .bold))
                 .tracking(0.6)
                 .foregroundStyle(Theme.muted)
-            Text(value)
-                .font(AppFont.number(46))
-                .foregroundStyle(Theme.fg)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-            HStack(spacing: 10) {
-                Button {
-                    Haptics.tap()
-                    withAnimation(.snappy) { minus() }
-                } label: {
-                    Text("−")
+            // Auf die Zahl tippen öffnet den Ziffernblock.
+            Button(action: onEdit) {
+                VStack(spacing: 0) {
+                    Text(value)
+                        .font(AppFont.number(46))
+                        .foregroundStyle(Theme.fg)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text(hint)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
                 }
-                .buttonStyle(StepButtonStyle())
-                .accessibilityLabel(minusLabel)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(editLabel)
+            .accessibilityValue(value)
 
-                Button {
-                    Haptics.tap()
-                    withAnimation(.snappy) { plus() }
-                } label: {
-                    Text("+")
+            HStack(spacing: 10) {
+                RepeatStepButton(symbol: "−", accessibilityText: minusLabel) {
+                    withAnimation(.snappy) { minus() }
                 }
-                .buttonStyle(StepButtonStyle())
-                .accessibilityLabel(plusLabel)
+                RepeatStepButton(symbol: "+", accessibilityText: plusLabel) {
+                    withAnimation(.snappy) { plus() }
+                }
             }
         }
         .frame(maxWidth: .infinity)
