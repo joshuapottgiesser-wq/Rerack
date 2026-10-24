@@ -299,15 +299,32 @@ struct LiftView: View {
                 .accessibilityElement(children: .combine)
             }
 
-            Button {
-                addSet()
-            } label: {
-                Label(L("Satz hinzufügen", "Add set"), systemImage: "plus")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+            HStack(spacing: 6) {
+                Button {
+                    removeLastOpenSet()
+                } label: {
+                    Label(L("Satz weniger", "Remove set"), systemImage: "minus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.fg)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.track))
+                }
+                .buttonStyle(.plain)
+                .disabled(!canRemoveSet)
+                .opacity(canRemoveSet ? 1 : 0.35)
+
+                Button {
+                    addSet()
+                } label: {
+                    Label(L("Satz mehr", "Add set"), systemImage: "plus")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Theme.fg)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.track))
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.top, 4)
         }
         .glassCard(radius: 24, padding: 6)
     }
@@ -542,6 +559,18 @@ struct LiftView: View {
                 reps = set.reps
             }
         }
+        Haptics.tap()
+    }
+
+    /// Ein Satz weniger geht nur bei noch offenen Sätzen, und mindestens einer bleibt übrig.
+    private var canRemoveSet: Bool {
+        current.sets.count > 1 && current.sets.contains { !$0.done }
+    }
+
+    /// Entfernt den letzten noch nicht erledigten Satz.
+    private func removeLastOpenSet() {
+        guard canRemoveSet, let last = current.orderedSets.last(where: { !$0.done }) else { return }
+        deleteSet(last)
         Haptics.tap()
     }
 
