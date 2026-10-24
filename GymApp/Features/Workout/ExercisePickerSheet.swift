@@ -14,6 +14,8 @@ struct ExercisePickerSheet: View {
 
     @State private var query = ""
     @State private var muscle = "Alle"
+    @State private var showCustom = false
+    @State private var customPrefill = ""
 
     private var filtered: [Exercise] {
         let text = query.trimmingCharacters(in: .whitespaces)
@@ -47,31 +49,43 @@ struct ExercisePickerSheet: View {
                 List {
                     ForEach(filtered) { exercise in
                         let added = workout.items.contains { $0.name == exercise.name }
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Names.show(exercise.name))
-                                    .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Text(Names.show(exercise.muscle) + " · " + Names.show(exercise.equipment))
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            Spacer()
-                            Button {
-                                toggle(exercise)
-                            } label: {
+                        // Die ganze Zeile ist tippbar, nicht nur das Plus.
+                        Button {
+                            toggle(exercise)
+                        } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(Names.show(exercise.name))
+                                            .font(.system(size: 16, weight: .bold))
+                                            .foregroundStyle(Theme.fg)
+                                        if exercise.isCustom {
+                                            Text(L("Eigene", "Custom"))
+                                                .font(.system(size: 10, weight: .heavy))
+                                                .foregroundStyle(Theme.ember)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Capsule().fill(Theme.emberSoft))
+                                        }
+                                    }
+                                    Text(Names.show(exercise.muscle) + " · " + Names.show(exercise.equipment))
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(Theme.muted)
+                                }
+                                Spacer()
                                 Image(systemName: added ? "checkmark" : "plus")
                                     .font(.system(size: 15, weight: .heavy))
                                     .foregroundStyle(added ? Color.white : Theme.fg)
                                     .frame(width: 40, height: 40)
                                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(added ? Theme.ember : Theme.track))
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(added
-                                ? L("\(Names.show(exercise.name)) ist im Training", "\(Names.show(exercise.name)) is in the workout")
-                                : L("\(Names.show(exercise.name)) hinzufügen", "Add \(Names.show(exercise.name))"))
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
                         }
-                        .padding(.vertical, 4)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(added
+                            ? L("\(Names.show(exercise.name)) ist im Training", "\(Names.show(exercise.name)) is in the workout")
+                            : L("\(Names.show(exercise.name)) hinzufügen", "Add \(Names.show(exercise.name))"))
                         .listRowBackground(Color.clear)
                     }
 
@@ -83,7 +97,8 @@ struct ExercisePickerSheet: View {
                     }
 
                     Button {
-                        addCustom(name: trimmed)
+                        customPrefill = trimmed
+                        showCustom = true
                     } label: {
                         Label(trimmed.isEmpty
                               ? L("Eigene Übung anlegen", "Create custom exercise")
@@ -92,7 +107,6 @@ struct ExercisePickerSheet: View {
                             .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(Theme.ember)
                     }
-                    .disabled(trimmed.isEmpty)
                     .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
@@ -103,6 +117,16 @@ struct ExercisePickerSheet: View {
             .navigationTitle(L("Übung hinzufügen", "Add exercise"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        customPrefill = ""
+                        showCustom = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .fontWeight(.bold)
+                    }
+                    .accessibilityLabel(L("Eigene Übung anlegen", "Create custom exercise"))
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Fertig", "Done")) { dismiss() }
                         .fontWeight(.heavy)
@@ -110,6 +134,15 @@ struct ExercisePickerSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheet(isPresented: $showCustom) {
+            CustomExerciseSheet(initialName: customPrefill) { exercise in
+                query = ""
+                muscle = "Alle"
+                if !workout.items.contains(where: { $0.name == exercise.name }) {
+                    append(name: exercise.name, muscle: exercise.muscle)
+                }
+            }
+        }
     }
 
     private func toggle(_ exercise: Exercise) {
@@ -122,20 +155,6 @@ struct ExercisePickerSheet: View {
             append(name: exercise.name, muscle: exercise.muscle)
         }
         Haptics.tap()
-    }
-
-    private func addCustom(name: String) {
-        guard !name.isEmpty else { return }
-        let muscleName = muscle == "Alle" ? "Sonstiges" : muscle
-        let exists = library.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-        if !exists {
-            context.insert(Exercise(name: name, muscle: muscleName, equipment: "Eigene Übung", isCustom: true))
-        }
-        if !workout.items.contains(where: { $0.name == name }) {
-            append(name: name, muscle: muscleName)
-        }
-        query = ""
-        Haptics.success()
     }
 
     private func append(name: String, muscle: String) {
