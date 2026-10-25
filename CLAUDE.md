@@ -108,6 +108,17 @@ Keine XP direkt für Ruhetage, sonst bekommt man XP fürs Nichtstun. Stattdessen
 3. Max. 1 volles Training pro Tag (siehe Tabelle).
 4. Optionale Quest „Gut erholt“: Muskelgruppe erst nach mind. einem Tag Pause wieder trainieren.
 
+### In-App-Feedback (festgelegt am 25.10.2026, noch nicht gebaut)
+
+Nutzer sollen selbst Feedback geben können, **ohne Mail** (Mail-Lösung hat Joshi abgelehnt). Umsetzung über **CloudKit**, sobald der Apple Developer Account da ist (kommt laut Joshi in den nächsten Tagen).
+- **Speicher:** öffentliche CloudKit-Datenbank im Container der App. Kein Drittanbieter, kein eigener Server, keine API-Schlüssel in der App. Schreiben geht nur mit iCloud-Anmeldung am iPhone (von Apple bestätigt). Ohne Anmeldung: klarer Hinweis statt stillem Fehler. Supabase wurde verworfen (Gratis-Projekte pausieren nach 7 Tagen Inaktivität, Drittanbieter, öffentlicher Schlüssel in der App).
+- **Einstieg:** „Feedback geben“ in den Einstellungen. In der Testphase optional ein einmaliger, wegklickbarer Hinweis im Abschluss nach dem 5. Training (noch nicht entschieden).
+- **Formular (ein Screen):** Typ (Fehler, Idee, Verwirrend, Lob), Bereich (optional, gleiche Liste wie im Feedback-Dashboard), Freitext. Die Leitfragen aus dem Dashboard stehen als antippbare Chips über dem Textfeld und setzen die Frage als Einstieg ein (optional). Darunter sichtbar, was mitgeschickt wird: App-Version, Build, iOS-Version, iPhone-Modell (abschaltbar). **Nie** Trainingsdaten, Gewichte, Verlauf oder eine Nutzer-ID. Button „Feedback senden“, danach Bestätigung in der App.
+- **Datensatz (CloudKit-Typ `Feedback`):** `kind`, `area`, `text`, `appVersion`, `build`, `osVersion`, `device`, `phase` (test/live), `createdAt`. Felder passend zum Feedback-Dashboard benennen, damit der Import 1:1 geht.
+- **Ins Dashboard:** Eine Admin-Ansicht in der App, nur in Joshis eigenen Builds sichtbar (z. B. per Build-Konfiguration), liest alle Feedback-Datensätze und exportiert sie als CSV. Das Feedback-Dashboard bekommt dafür „CSV importieren“ (Datei-Upload, Duplikate über die CloudKit-Record-ID erkennen). Direkt verbinden geht nicht, das Dashboard darf keine fremden Server abfragen.
+- **Voraussetzungen in Xcode (Joshi):** Team mit bezahltem Account wählen, Capability „iCloud“ mit CloudKit hinzufügen, Container anlegen. Danach im CloudKit Dashboard den Typ `Feedback` anlegen und Schreibrechte für angemeldete Nutzer, Leserechte nur für den Entwickler setzen. Vor dem App-Store-Start: Schema in Production deployen, Datenschutzerklärung und App-Datenschutzlabel ergänzen.
+- **Bauen:** Code so schreiben, dass der Feedback-Punkt nur erscheint, wenn CloudKit verfügbar ist. Wie immer ungetestet, bis Joshi auf dem Mac baut.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
@@ -120,4 +131,5 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 5. CSV-Export.
 6. Kurz-Vorlagen als mögliche nächste Idee.
 7. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
-8. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr). Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
+8. **In-App-Feedback über CloudKit bauen** (siehe Abschnitt oben), sobald der Developer Account da ist. Dazu „CSV importieren“ im Feedback-Dashboard.
+9. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr), kommt laut Joshi in den nächsten Tagen. Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
