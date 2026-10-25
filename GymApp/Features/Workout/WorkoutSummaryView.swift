@@ -25,7 +25,7 @@ struct WorkoutSummaryView: View {
                         HStack {
                             Text("+\(Fmt.int(shown)) XP")
                                 .font(AppFont.number(52))
-                                .foregroundStyle(Theme.violet)
+                                .foregroundStyle(summary.comeback == nil ? Theme.violet : Theme.goldInk)
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
                             Spacer()
@@ -33,6 +33,9 @@ struct WorkoutSummaryView: View {
                                 Pill(text: "Level \(level)!", background: Theme.violetSoft)
                                     .transition(.scale.combined(with: .opacity))
                             }
+                        }
+                        if let comeback = summary.comeback {
+                            muscleMemoryBadge(comeback.multiplier)
                         }
                         ForEach(summary.lines) { line in
                             HStack {
@@ -44,6 +47,27 @@ struct WorkoutSummaryView: View {
                                     .font(.system(size: 14, weight: .heavy))
                                     .foregroundStyle(Theme.fg)
                             }
+                        }
+                        if let comeback = summary.comeback {
+                            Rectangle()
+                                .fill(Theme.trackStrong)
+                                .frame(height: 1)
+                            HStack {
+                                Text(L("Zwischensumme", "Subtotal"))
+                                    .foregroundStyle(Theme.muted)
+                                Spacer()
+                                Text("\(comeback.subtotal)")
+                                    .font(.system(size: 14, weight: .heavy))
+                                    .foregroundStyle(Theme.fg)
+                            }
+                            .font(.system(size: 14, weight: .semibold))
+                            HStack {
+                                Text("Muscle Memory ×\(comeback.multiplier)")
+                                Spacer()
+                                Text("\(comeback.subtotal * comeback.multiplier)")
+                            }
+                            .font(.system(size: 15, weight: .heavy))
+                            .foregroundStyle(Theme.goldInk)
                         }
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
@@ -59,6 +83,10 @@ struct WorkoutSummaryView: View {
                     }
                     .glassCard(padding: 14)
                     .animation(.spring(response: 0.4, dampingFraction: 0.7), value: leveledUp)
+
+                    if let comeback = summary.comeback {
+                        comebackCard(comeback)
+                    }
 
                     ForEach(summary.records, id: \.self) { record in
                         HStack(spacing: 12) {
@@ -134,6 +162,96 @@ struct WorkoutSummaryView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 4)
+    }
+
+    // MARK: Comeback (Variante D)
+
+    private func muscleMemoryBadge(_ multiplier: Int) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "flame.fill")
+                .font(.system(size: 13, weight: .bold))
+            Text("Muscle Memory · \(multiplier)×")
+                .font(.system(size: 14, weight: .heavy))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background(Capsule().fill(Theme.ember))
+        .background(Capsule().fill(Theme.emberDeep).offset(y: 4))
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func comebackCard(_ comeback: SummaryComeback) -> some View {
+        let title: String
+        let detail: String
+        if comeback.reachedBest {
+            title = L("Bestmarke zurück: Level \(comeback.levelAfter)", "Best level back: level \(comeback.levelAfter)")
+            detail = L("Du bist wieder auf deinem alten Stand. Ab jetzt gibt es normale XP.", "You're back where you were. Normal XP from now on.")
+        } else {
+            let gap = comeback.bestLevel - comeback.levelAfter
+            title = comeback.levelAfter > comeback.levelBefore
+                ? L("Level \(comeback.levelAfter) zurückerobert", "Level \(comeback.levelAfter) reclaimed")
+                : L("Comeback läuft", "Comeback in progress")
+            detail = gap == 1
+                ? L("Nur noch ein Level bis zu deiner Bestmarke", "Just one level to your best")
+                : L("Noch \(gap) Level bis zu deiner Bestmarke", "\(gap) levels to your best")
+        }
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text("\(comeback.levelAfter)")
+                    .font(AppFont.number(32))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violet))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 17, weight: .heavy))
+                        .foregroundStyle(Theme.fg)
+                    Text(detail)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.track)
+                    Capsule()
+                        .fill(LinearGradient(colors: [Theme.violet, Theme.ember], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: max(12, geo.size.width * min(max(comeback.progress, 0), 1)))
+                }
+            }
+            .frame(height: 12)
+            .accessibilityElement()
+            .accessibilityLabel(L("Weg zu Level \(comeback.bestLevel)", "Way to level \(comeback.bestLevel)"))
+            .accessibilityValue(Fmt.percent(comeback.progress))
+
+            HStack {
+                if let left = comeback.trainingsLeft, !comeback.reachedBest {
+                    Text(left == 1 ? L("etwa 1 Training", "about 1 workout") : L("etwa \(left) Trainings", "about \(left) workouts"))
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                Text("Level \(comeback.bestLevel)")
+                    .foregroundStyle(Theme.goldInk)
+            }
+            .font(.system(size: 12, weight: .bold))
+
+            if !comeback.reachedBest {
+                Text(L("Doppelte XP gilt, bis du wieder Level \(comeback.bestLevel) erreichst.", "Double XP lasts until you're back at level \(comeback.bestLevel)."))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(LinearGradient(colors: [Theme.violet.opacity(0.30), Theme.ember.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.trackStrong, lineWidth: 1))
     }
 
     private func countUp() async {

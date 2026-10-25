@@ -32,7 +32,9 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 Dashboard, Training starten (frei, Vorlagen, Wiederholen), Workout-Übersicht (Übungen hinzufügen, verschieben, eigene Übungen), Lift-Fenster (Sätze, Gewicht eintippen, Schritte je Gerät, Gedrückthalten, Pausentimer mit Live Activity, Rekorde, Technik-Fotos mit Tipps), Abschluss mit XP, Statistik, Verlauf mit Ansicht und Bearbeiten, Erfolge, Einstellungen (Hell/Dunkel, Sprache, Wochenziel, Pause).
 Details stehen in `README.md`.
 
-**Ungetestet seit dem letzten Build:** Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Offene Frage dazu: Drückt die Foto-Karte den Bereich „Satz geschafft“ zu weit nach unten?
+**Ungetestet seit dem letzten Build:**
+- Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Offene Frage dazu: Drückt die Foto-Karte den Bereich „Satz geschafft“ zu weit nach unten?
+- Neues XP-System und Comeback (25.10.2026): `ProgressEngine.swift` (`XPLedger`, `Comeback`, `QuestPool`), `ComebackDashboard.swift` (Variante C), `WorkoutSummaryView.swift` + `WorkoutFlowView.swift` (Variante D), XP-Vorschau in `LiftView.swift`.
 
 ## Design
 
@@ -64,7 +66,9 @@ Auf dem Canvas in der Reihe „Muscle Memory · eingerostet, nicht verloren“:
 - **Abschluss = Variante D** (`ComebackXP`): XP-Aufschlüsselung mit „Muscle Memory ×2“, Banner „Level X zurückerobert“.
 - A (Glut) und B (Rost) wurden nicht gewählt.
 
-## XP-System (festgelegt am 25.10.2026, noch nicht in Swift umgesetzt)
+## XP-System (festgelegt am 25.10.2026, in Swift umgesetzt am 25.10.2026, ungetestet)
+
+Umsetzung: `XPLedger.build(...)` in `ProgressEngine.swift` geht alle Trainings chronologisch durch und rechnet XP, Pausen-Abzug, Bestmarke, Muscle Memory und Quests nach. Jedes Training bekommt eine eigene Aufschlüsselung (`WorkoutXP`), die der Abschluss direkt anzeigt.
 
 Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen aus Training + Wochenziel. Richtwert: normale Woche mit 3 Trainings ≈ 1.050 XP.
 
@@ -74,7 +78,7 @@ Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen
 | Satz | 5 | Max. 25 Sätze pro Training. Viele Sätze sollen sich nicht lohnen (auch schlecht fürs Muskelwachstum). |
 | PR | 25 | Max. 2 pro Training. Die eigentliche Belohnung ist die PR-Animation. |
 | Wochenziel | 250 | Einmal pro Woche. |
-| Wochen-Quests | 50–100 | 3 pro Woche, jede zählt einmal. Auswahl wird aus der Kalenderwoche abgeleitet (deterministisch), damit XP weiter aus dem Verlauf berechnet werden können. **Bug im alten Code:** Quest-XP (z. B. „6 Sätze Beine“) werden angezeigt, aber nie gutgeschrieben. **Welche Quests es gibt, ist noch offen.** |
+| Wochen-Quests | 50–100 | 3 pro Woche, jede zählt einmal. Auswahl wird aus der Kalenderwoche abgeleitet (deterministisch), damit XP weiter aus dem Verlauf berechnet werden können. Der alte Bug (Quest-XP angezeigt, aber nie gutgeschrieben) ist behoben. **Welche Quests es gibt, ist noch offen.** Bis dahin Platzhalter-Pool in `QuestPool.all`: Rekord (50), je 6 Sätze Beine / Rücken / Brust (75). Die frühere Quest „Trainiere X× diese Woche“ ist raus, weil das Wochenziel eigene XP gibt. |
 | Events | ca. 500 einmalig | Zeitlich begrenzt (4–6 Wochen, z. B. Winter Arc). Hauptbelohnung ist ein **dauerhaftes Abzeichen**, XP nur am Ende, keine XP zwischendurch. **Soll relativ früh rein.** |
 
 - **Level-Kurve:** vorerst unverändert `800 + 200 × (Level − 1)` XP pro Level.
@@ -82,9 +86,10 @@ Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen
 
 ### Pausen, Comeback, Muscle Memory
 - Die ersten 14 Tage ohne Training kosten nichts (Urlaubs-Puffer).
-- Danach −1 Level pro weitere 2 Wochen Pause, maximal −3 Level.
+- Danach −1 Level pro weitere 2 Wochen Pause, maximal −3 Level. Umgesetzt mit vollen 14 Tagen: ab 28 Tagen ohne Training −1, ab 42 −2, ab 56 −3. Der Fortschritt innerhalb des Levels bleibt erhalten. Das Level sinkt schon während der Pause, nicht erst beim nächsten Training.
 - Die Bestmarke (höchstes Level) bleibt immer gespeichert, das ist der goldene Schatten aus Comeback-Variante C.
-- Muscle Memory: doppelte XP, bis die alte Bestmarke wieder erreicht ist. Ausgelegt auf etwa 6 Trainings bzw. 2 Wochen.
+- Muscle Memory: doppelte XP, bis die alte Bestmarke wieder erreicht ist. Ausgelegt auf etwa 6 Trainings bzw. 2 Wochen. Kein Zeitlimit, sonst würde man nach langen Pausen bestraft.
+- **Achtung, nachgerechnet:** Die 2 Wochen passen bei −1 Level. Bei −2 / −3 Level dauert der Rückweg mit 3 Trainings pro Woche deutlich länger (z. B. Level 14, −3: etwa 15 Trainings ≈ 5 Wochen). Deshalb zeigt das Dashboard den festen Text „In zwei Wochen …“ nur, wenn die Schätzung bei höchstens 2 Wochen liegt, sonst „In etwa N Wochen …“. Statt Resttagen (Canvas: „noch 12 Tage“) zeigt die App geschätzte Rest-Trainings. Offene Entscheidung: so lassen oder Pausen-Abzug bzw. Faktor anpassen.
 
 ### Ruhetage
 Keine XP direkt für Ruhetage, sonst bekommt man XP fürs Nichtstun. Stattdessen:
@@ -98,10 +103,10 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 
 ## Offene Punkte
 
-1. **Wochen-Quests festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“).
-2. XP-System in `ProgressEngine.swift` umsetzen, inkl. Quest-Bug.
-3. Comeback C + D in Swift umsetzen (nach Punkt 2).
-4. Events (Winter Arc) mit Abzeichen, relativ früh.
+1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
+2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
+3. Entscheiden: Sollen Wochenziel und Streak auch nur volle Trainings zählen (ab 3 Sätzen, max. 1 pro Tag)? Aktuell zählt dort jedes abgeschlossene Training, d. h. zwei Mini-Trainings an einem Tag bringen das Wochenziel (250 XP) schneller.
+4. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
 5. PR-Animation nach dem Training.
 6. CSV-Export.
 7. Kurz-Vorlagen als mögliche nächste Idee.

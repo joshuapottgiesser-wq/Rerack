@@ -16,6 +16,7 @@ struct DashboardView: View {
         let doneThisWeek = engine.workoutsThisWeek.count
         let remaining = max(0, weeklyGoal - doneThisWeek)
         let quests = engine.quests
+        let comeback = engine.comeback
 
         NavigationStack {
             ZStack {
@@ -28,22 +29,26 @@ struct DashboardView: View {
                             resumeCard(active)
                         }
 
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(Fmt.longDay(.now))
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                            Text(headline(remaining: remaining))
-                                .font(AppFont.title(28))
-                                .foregroundStyle(Theme.fg)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        if let comeback {
+                            ComebackDashboard(status: comeback, engine: engine)
+                        } else {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Fmt.longDay(.now))
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(Theme.muted)
+                                Text(headline(remaining: remaining))
+                                    .font(AppFont.title(28))
+                                    .foregroundStyle(Theme.fg)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
 
-                        ringsCard(
-                            trainings: Double(doneThisWeek) / Double(max(weeklyGoal, 1)),
-                            trainingsLabel: "\(doneThisWeek)/\(weeklyGoal)",
-                            volume: engine.volumeThisWeek / max(engine.volumeTarget, 1),
-                            quests: quests
-                        )
+                            ringsCard(
+                                trainings: Double(doneThisWeek) / Double(max(weeklyGoal, 1)),
+                                trainingsLabel: "\(doneThisWeek)/\(weeklyGoal)",
+                                volume: engine.volumeThisWeek / max(engine.volumeTarget, 1),
+                                quests: quests
+                            )
+                        }
 
                         HStack(alignment: .top, spacing: 12) {
                             streakCard(engine: engine)
@@ -59,7 +64,7 @@ struct DashboardView: View {
                             coordinator.showStart = true
                         } label: {
                             HStack {
-                                Text(L("Training starten", "Start workout"))
+                                Text(comeback == nil ? L("Training starten", "Start workout") : L("Training starten · \(XP.muscleMemoryFactor)× XP", "Start workout · \(XP.muscleMemoryFactor)× XP"))
                                 Spacer()
                                 Image(systemName: "arrow.right")
                                     .font(.system(size: 18, weight: .heavy))

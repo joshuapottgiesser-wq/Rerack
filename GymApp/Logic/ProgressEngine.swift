@@ -61,16 +61,28 @@ struct Plateau {
     let value: Double
 }
 
-/// XP-Regeln. Absichtlich so, dass Erscheinen mehr zählt als Stärke.
+/// XP-Regeln (festgelegt am 25.10.2026). Erscheinen zählt mehr als Stärke oder Masse.
 enum XP {
-    static let perSet = 10
-    static let perWorkout = 50
-    static let perRecord = 100
-    static let weeklyGoal = 200
+    static let perSet = 5
+    static let maxSetsPerWorkout = 25
+    static let perWorkout = 100
+    /// Ab so vielen erledigten Sätzen zählt ein Training als volles Training.
+    static let minSetsForWorkout = 3
+    static let perRecord = 25
+    static let maxRecordsPerWorkout = 2
+    static let weeklyGoal = 250
+    /// Faktor für Muscle Memory nach einer längeren Pause.
+    static let muscleMemoryFactor = 2
 
     /// XP, die ein Level kostet.
     static func cost(ofLevel level: Int) -> Int {
         800 + 200 * (level - 1)
+    }
+
+    /// Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0 XP).
+    static func threshold(ofLevel level: Int) -> Int {
+        let n = max(level, 1) - 1
+        return 800 * n + 100 * n * (n - 1)
     }
 
     static func level(for totalXP: Int) -> (level: Int, into: Int, needed: Int) {
@@ -84,24 +96,277 @@ enum XP {
     }
 }
 
+/// Pausen-Regeln: Die ersten 14 Tage ohne Training kosten nichts, danach −1 Level
+/// pro weitere volle 14 Tage, höchstens −3 Level. Die Bestmarke bleibt immer erhalten.
+enum Comeback {
+    static let freeDays = 14
+    static let daysPerLevel = 14
+    static let maxLevelLoss = 3
+
+    /// Level-Verlust für eine Pause von `pauseDays` Tagen ohne Training.
+    static func levelLoss(pauseDays: Int) -> Int {
+        guard pauseDays > freeDays else { return 0 }
+        return min(maxLevelLoss, (pauseDays - freeDays) / daysPerLevel)
+    }
+
+    /// Zieht Level ab. Der Fortschritt innerhalb des Levels bleibt so weit wie möglich erhalten.
+    static func apply(loss: Int, to xp: Int) -> Int {
+        guard loss > 0 else { return xp }
+        let current = XP.level(for: xp)
+        let target = max(1, current.level - loss)
+        guard target < current.level else { return xp }
+        return XP.threshold(ofLevel: target) + min(current.into, XP.cost(ofLevel: target) - 1)
+    }
+}
+
+/// Eine Zeile in der XP-Aufschlüsselung eines Trainings.
+struct XPLine: Identifiable {
+    let id: String
+    let title: String
+    let xp: Int
+}
+
+/// XP, die ein einzelnes Training gebracht hat.
+struct WorkoutXP {
+    let lines: [XPLine]
+    /// Summe ohne Muscle Memory.
+    let subtotal: Int
+    let multiplier: Int
+    /// Level direkt vor dem Training (nach einem möglichen Pausen-Abzug).
+    let levelBefore: Int
+    let levelAfter: Int
+    /// Bestmarke vor dem Training.
+    let bestLevel: Int
+
+    var total: Int { subtotal * multiplier }
+}
+
+/// Was in einer Kalenderwoche bisher passiert ist (für Wochenziel und Quests).
+struct WeekProgress {
+    var sessions = 0
+    var records = 0
+    var muscleSets: [String: Int] = [:]
+}
+
+/// Wochen-Quests. Pro Kalenderwoche werden `perWeek` Quests deterministisch ausgewählt,
+/// damit XP weiter aus dem Verlauf berechnet werden können.
+enum QuestPool {
+    struct Definition {
+        let id: String
+        let xp: Int
+        let title: () -> String
+        let isDone: (WeekProgress) -> Bool
+    }
+
+    static let perWeek = 3
+
+    /// PLATZHALTER: Welche Quests es gibt, ist noch offen (CLAUDE.md, offener Punkt 1).
+    /// Bis dahin nur die bisherigen Quests (Rekord, Beine) und dieselbe Satz-Quest für Brust und Rücken.
+    static var all: [Definition] {
+        [
+            Definition(id: "record", xp: 50,
+                       title: { L("Stelle einen Rekord auf", "Set a new record") },
+                       isDone: { $0.records > 0 }),
+            muscleSets(id: "legs", muscle: "Beine", german: "Beine", english: "leg"),
+            muscleSets(id: "back", muscle: "Rücken", german: "Rücken", english: "back"),
+            muscleSets(id: "chest", muscle: "Brust", german: "Brust", english: "chest")
+        ]
+    }
+
+    private static func muscleSets(id: String, muscle: String, german: String, english: String, sets: Int = 6) -> Definition {
+        Definition(id: id, xp: 75,
+                   title: { L("Mach mindestens \(sets) Sätze \(german)", "Do at least \(sets) \(english) sets") },
+                   isDone: { ($0.muscleSets[muscle] ?? 0) >= sets })
+    }
+
+    /// Die Quests einer Kalenderwoche, immer dieselben für dieselbe Woche.
+    static func quests(forWeekStarting week: Date, calendar: Calendar) -> [Definition] {
+        let pool = all
+        guard !pool.isEmpty else { return [] }
+        let year = calendar.component(.yearForWeekOfYear, from: week)
+        let number = calendar.component(.weekOfYear, from: week)
+        let seed = (year * 53 + number) % pool.count
+        return (0..<min(perWeek, pool.count)).map { pool[(seed + $0) % pool.count] }
+    }
+}
+
+/// Stand des Comebacks nach einer Pause, für Dashboard und Abschluss.
+struct ComebackStatus {
+    let level: Int
+    let bestLevel: Int
+    /// Anteil des Rückwegs zur Bestmarke (0…1).
+    let progress: Double
+    /// Erstes Training nach der Pause. `nil`, solange noch keins stattgefunden hat.
+    let startedAt: Date?
+    let trainingsDone: Int
+    /// Grobe Schätzung, wie viele Trainings noch bis zur Bestmarke fehlen.
+    let trainingsLeft: Int
+}
+
+/// Rechnet alle XP chronologisch aus dem Verlauf nach. Es wird nichts gespeichert.
+struct XPLedger {
+    private(set) var totalXP = 0
+    private(set) var bestLevel = 1
+    private(set) var entries: [ObjectIdentifier: WorkoutXP] = [:]
+    private(set) var questsDone: [Date: Set<String>] = [:]
+    /// XP direkt nach dem letzten Level-Verlust, solange das Comeback läuft.
+    private(set) var comebackDropXP: Int?
+    private(set) var comebackStart: Date?
+
+    var level: Int { XP.level(for: totalXP).level }
+
+    static func build(workouts: [Workout], weeklyGoal: Int, calendar: Calendar, now: Date) -> XPLedger {
+        var ledger = XPLedger()
+        var book = RecordBook()
+        var lastDay: Date?
+        var fullTrainingDays = Set<Date>()
+        var weeks: [Date: WeekProgress] = [:]
+        var goalPaid = Set<Date>()
+
+        func weekStart(_ date: Date) -> Date {
+            calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+        }
+
+        for workout in workouts {
+            let day = calendar.startOfDay(for: workout.startedAt)
+            if let lastDay {
+                ledger.applyPause(from: lastDay, to: day, calendar: calendar, comebackStart: workout.startedAt)
+            }
+
+            let levelBefore = ledger.level
+            let bestBefore = ledger.bestLevel
+            let multiplier = levelBefore < bestBefore ? XP.muscleMemoryFactor : 1
+            var lines: [XPLine] = []
+
+            // Sätze
+            let sets = workout.doneSetCount
+            let countedSets = min(sets, XP.maxSetsPerWorkout)
+            if countedSets > 0 {
+                let title = sets > countedSets
+                    ? L("\(sets) Sätze (max. \(countedSets) zählen)", "\(sets) sets (max. \(countedSets) count)")
+                    : L("\(sets) Sätze", "\(sets) sets")
+                lines.append(XPLine(id: "sets", title: title, xp: countedSets * XP.perSet))
+            }
+
+            // Volles Training: ab 3 Sätzen, höchstens eins pro Tag.
+            if sets < XP.minSetsForWorkout {
+                lines.append(XPLine(id: "workout", title: L("Training zählt ab \(XP.minSetsForWorkout) Sätzen", "Workout counts from \(XP.minSetsForWorkout) sets"), xp: 0))
+            } else if fullTrainingDays.contains(day) {
+                lines.append(XPLine(id: "workout", title: L("Zweites Training heute: nur Satz-XP", "Second workout today: set XP only"), xp: 0))
+            } else {
+                fullTrainingDays.insert(day)
+                lines.append(XPLine(id: "workout", title: L("Training abgeschlossen", "Workout finished"), xp: XP.perWorkout))
+            }
+
+            // Rekorde
+            var records = 0
+            for item in workout.orderedItems {
+                for set in item.orderedSets where set.done {
+                    if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
+                        records += 1
+                    }
+                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                }
+            }
+            let paidRecords = min(records, XP.maxRecordsPerWorkout)
+            if paidRecords > 0 {
+                let title: String
+                if records == 1 {
+                    title = L("Rekord", "Record")
+                } else if records > paidRecords {
+                    title = L("\(records) Rekorde (max. \(paidRecords) zählen)", "\(records) records (max. \(paidRecords) count)")
+                } else {
+                    title = L("\(records) Rekorde", "\(records) records")
+                }
+                lines.append(XPLine(id: "records", title: title, xp: paidRecords * XP.perRecord))
+            }
+
+            // Woche: Wochenziel und Quests
+            let week = weekStart(workout.startedAt)
+            var progress = weeks[week] ?? WeekProgress()
+            progress.sessions += 1
+            progress.records += records
+            for item in workout.items {
+                progress.muscleSets[item.muscle, default: 0] += item.doneSets.count
+            }
+            weeks[week] = progress
+
+            if progress.sessions >= weeklyGoal && !goalPaid.contains(week) {
+                goalPaid.insert(week)
+                lines.append(XPLine(id: "goal", title: L("Wochenziel erreicht", "Weekly goal reached"), xp: XP.weeklyGoal))
+            }
+
+            var done = ledger.questsDone[week] ?? []
+            let weekQuests = QuestPool.quests(forWeekStarting: week, calendar: calendar)
+            for quest in weekQuests where !done.contains(quest.id) && quest.isDone(progress) {
+                done.insert(quest.id)
+                lines.append(XPLine(id: "quest-\(quest.id)", title: L("Quest: ", "Quest: ") + quest.title(), xp: quest.xp))
+            }
+            ledger.questsDone[week] = done
+
+            // Gutschreiben
+            let subtotal = lines.reduce(0) { $0 + $1.xp }
+            ledger.totalXP += subtotal * multiplier
+            let levelAfter = ledger.level
+            ledger.entries[ObjectIdentifier(workout)] = WorkoutXP(
+                lines: lines,
+                subtotal: subtotal,
+                multiplier: multiplier,
+                levelBefore: levelBefore,
+                levelAfter: levelAfter,
+                bestLevel: bestBefore
+            )
+            ledger.bestLevel = max(bestBefore, levelAfter)
+            if levelAfter >= bestBefore {
+                ledger.comebackDropXP = nil
+                ledger.comebackStart = nil
+            }
+            lastDay = day
+        }
+
+        // Laufende Pause bis heute: Das Level sinkt schon, bevor das nächste Training startet.
+        if let lastDay {
+            ledger.applyPause(from: lastDay, to: calendar.startOfDay(for: now), calendar: calendar, comebackStart: nil)
+        }
+        return ledger
+    }
+
+    private mutating func applyPause(from lastDay: Date, to day: Date, calendar: Calendar, comebackStart: Date?) {
+        let gap = calendar.dateComponents([.day], from: lastDay, to: day).day ?? 0
+        let loss = Comeback.levelLoss(pauseDays: gap - 1)
+        guard loss > 0 else { return }
+        let before = level
+        totalXP = Comeback.apply(loss: loss, to: totalXP)
+        if level < before {
+            comebackDropXP = totalXP
+            self.comebackStart = comebackStart
+        }
+    }
+}
+
 /// Berechnet alle Kennzahlen aus den abgeschlossenen Trainings.
 struct ProgressEngine {
     let workouts: [Workout]
     let weeklyGoal: Int
     let now: Date
     let calendar: Calendar
+    let ledger: XPLedger
 
     init(workouts: [Workout], weeklyGoal: Int, now: Date = .now) {
-        self.workouts = workouts
+        let finished = workouts
             .filter { $0.finishedAt != nil }
             .sorted { $0.startedAt < $1.startedAt }
-        self.weeklyGoal = max(1, weeklyGoal)
-        self.now = now
+        let goal = max(1, weeklyGoal)
         var cal = Calendar(identifier: .gregorian)
         cal.firstWeekday = 2
         cal.minimumDaysInFirstWeek = 4
         cal.locale = Locale(identifier: "de_DE")
+
+        self.workouts = finished
+        self.weeklyGoal = goal
+        self.now = now
         self.calendar = cal
+        self.ledger = XPLedger.build(workouts: finished, weeklyGoal: goal, calendar: cal, now: now)
     }
 
     // MARK: Wochen
@@ -214,26 +479,56 @@ struct ProgressEngine {
 
     // MARK: XP & Level
 
-    var totalXP: Int {
-        let sets = workouts.reduce(0) { $0 + $1.doneSetCount } * XP.perSet
-        let sessions = workouts.count * XP.perWorkout
-        let records = recordDates.count * XP.perRecord
-        let weeks = Set(workouts.map { weekStart($0.startedAt) })
-        let goals = weeks.filter { goalReached(inWeekOf: $0) }.count * XP.weeklyGoal
-        return sets + sessions + records + goals
-    }
+    /// Aktuelle XP, nach einem möglichen Pausen-Abzug.
+    var totalXP: Int { ledger.totalXP }
 
     var level: (level: Int, into: Int, needed: Int) { XP.level(for: totalXP) }
+
+    /// Höchstes Level, das je erreicht wurde (goldener Schatten im Comeback).
+    var bestLevel: Int { ledger.bestLevel }
+
+    /// XP-Aufschlüsselung eines abgeschlossenen Trainings.
+    func xp(for workout: Workout) -> WorkoutXP? {
+        ledger.entries[ObjectIdentifier(workout)]
+    }
+
+    // MARK: Comeback
+
+    /// Gesetzt, solange man nach einer Pause unter der eigenen Bestmarke liegt.
+    var comeback: ComebackStatus? {
+        let current = level.level
+        guard current < ledger.bestLevel, let dropXP = ledger.comebackDropXP else { return nil }
+        let goalXP = XP.threshold(ofLevel: ledger.bestLevel)
+        let span = max(goalXP - dropXP, 1)
+        let progress = min(max(Double(totalXP - dropXP) / Double(span), 0), 1)
+        let done = ledger.comebackStart.map { start in workouts.filter { $0.startedAt >= start }.count } ?? 0
+        let perTraining = max(estimatedXPPerTraining * XP.muscleMemoryFactor, 1)
+        let left = max(1, Int((Double(max(goalXP - totalXP, 0)) / Double(perTraining)).rounded(.up)))
+        return ComebackStatus(
+            level: current,
+            bestLevel: ledger.bestLevel,
+            progress: progress,
+            startedAt: ledger.comebackStart,
+            trainingsDone: done,
+            trainingsLeft: left
+        )
+    }
+
+    /// Grobe XP pro Training ohne Muscle Memory: Training + übliche Satzzahl + Anteil am Wochenziel.
+    /// Quests und Rekorde bleiben außen vor, damit die Schätzung eher vorsichtig ist.
+    private var estimatedXPPerTraining: Int {
+        let recent = workouts.suffix(10)
+        let avgSets = recent.isEmpty ? 15 : recent.reduce(0) { $0 + $1.doneSetCount } / recent.count
+        return XP.perWorkout + min(avgSets, XP.maxSetsPerWorkout) * XP.perSet + XP.weeklyGoal / weeklyGoal
+    }
 
     // MARK: Quests
 
     var quests: [Quest] {
-        let legSets = muscleSetsThisWeek["Beine"] ?? 0
-        return [
-            Quest(id: "goal", title: L("Trainiere \(weeklyGoal)× diese Woche", "Train \(weeklyGoal)× this week"), xp: XP.weeklyGoal, done: workoutsThisWeek.count >= weeklyGoal),
-            Quest(id: "record", title: L("Stelle einen Rekord auf", "Set a new record"), xp: XP.perRecord, done: recordsThisWeek > 0),
-            Quest(id: "legs", title: L("Mach mindestens 6 Sätze Beine", "Do at least 6 leg sets"), xp: 150, done: legSets >= 6)
-        ]
+        let done = ledger.questsDone[currentWeekStart] ?? []
+        return QuestPool.quests(forWeekStarting: currentWeekStart, calendar: calendar).map {
+            Quest(id: $0.id, title: $0.title(), xp: $0.xp, done: done.contains($0.id))
+        }
     }
 
     // MARK: Muskeln

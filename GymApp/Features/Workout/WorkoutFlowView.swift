@@ -78,10 +78,19 @@ struct WorkoutFlowView: View {
     }
 }
 
-struct XPLine: Identifiable {
-    let title: String
-    let xp: Int
-    var id: String { title }
+/// Comeback-Teil des Abschlusses (Variante D), nur wenn Muscle Memory gegriffen hat.
+struct SummaryComeback {
+    let subtotal: Int
+    let multiplier: Int
+    let levelBefore: Int
+    let levelAfter: Int
+    let bestLevel: Int
+    /// Anteil des Rückwegs zur Bestmarke nach diesem Training (0…1).
+    let progress: Double
+    /// `nil`, wenn die Bestmarke wieder erreicht ist.
+    let trainingsLeft: Int?
+
+    var reachedBest: Bool { levelAfter >= bestLevel }
 }
 
 struct WorkoutSummary {
@@ -97,18 +106,27 @@ struct WorkoutSummary {
     let records: [String]
     let streak: Int
     let goalReachedNow: Bool
+    let comeback: SummaryComeback?
 
     static func make(workout: Workout, before: ProgressEngine, after: ProgressEngine) -> WorkoutSummary {
         let sets = workout.doneSetCount
-        let recordCount = max(0, after.recordDates.count - before.recordDates.count)
         let goalNow = after.goalReached(inWeekOf: after.currentWeekStart) && !before.goalReached(inWeekOf: before.currentWeekStart)
+        let entry = after.xp(for: workout)
+        let lines = entry?.lines ?? []
 
-        var lines = [
-            XPLine(title: L("\(sets) Sätze", "\(sets) sets"), xp: sets * XP.perSet),
-            XPLine(title: L("Training abgeschlossen", "Workout finished"), xp: XP.perWorkout)
-        ]
-        if goalNow { lines.append(XPLine(title: L("Wochenziel erreicht", "Weekly goal reached"), xp: XP.weeklyGoal)) }
-        if recordCount > 0 { lines.append(XPLine(title: recordCount == 1 ? L("Rekord-Bonus", "Record bonus") : L("\(recordCount) Rekorde", "\(recordCount) records"), xp: recordCount * XP.perRecord)) }
+        var comeback: SummaryComeback?
+        if let entry, entry.multiplier > 1 {
+            let status = after.comeback
+            comeback = SummaryComeback(
+                subtotal: entry.subtotal,
+                multiplier: entry.multiplier,
+                levelBefore: entry.levelBefore,
+                levelAfter: entry.levelAfter,
+                bestLevel: entry.bestLevel,
+                progress: status?.progress ?? 1,
+                trainingsLeft: status?.trainingsLeft
+            )
+        }
 
         var records: [String] = []
         for item in workout.orderedItems {
@@ -124,13 +142,14 @@ struct WorkoutSummary {
             volume: workout.volume,
             setCount: sets,
             lines: lines,
-            xpGained: max(0, after.totalXP - before.totalXP),
+            xpGained: entry?.total ?? 0,
             levelBefore: levelBefore.level,
             levelAfter: after.level,
             xpIntoBefore: levelBefore.into,
             records: records,
             streak: after.streakWeeks,
-            goalReachedNow: goalNow
+            goalReachedNow: goalNow,
+            comeback: comeback
         )
     }
 }

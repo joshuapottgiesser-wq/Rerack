@@ -8,12 +8,12 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 
 | Bereich | Inhalt |
 |---|---|
-| **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests, „Training läuft“-Karte zum Fortsetzen |
+| **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests, „Training läuft“-Karte zum Fortsetzen; nach einer längeren Pause Comeback-Ansicht |
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Name direkt oben eintragen; Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken; Gewicht/Wdh. per Tipp auf die Zahl eintippen, − / + mit Schritten je Gerät (Langhantel 2,5 · Kurzhantel 2 · Maschine/Kabel 5 · Körpergewicht 1,25 kg, optional immer 1,25 kg), gedrückt halten zählt schnell weiter; Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP; Technik-Fotos (Start/Ende im Wechsel, einklappbar) mit „Tipps“ zu jeder Standard-Übung |
 | **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, −15 s / +15 s / Überspringen, Animation wenn die Pause abläuft |
-| **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak |
+| **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak; im Comeback mit Muscle Memory ×2 und „Level X zurückerobert“ |
 | **Statistik** | Kennzahlen, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J, Trainingskalender, Muskelbalance, Plateau-Hinweis |
 | **Verlauf** | Alle Trainings, Wischen zum Löschen; Tippen öffnet die Ansicht (Kennzahlen, Übungen, Sätze, Rekorde), „Bearbeiten“ öffnet das Bearbeiten-Fenster (Name, Übungen, Sätze; Beginn und Dauer fest) |
 | **Erfolge** | Level und Abzeichen |
@@ -62,20 +62,24 @@ GymApp/
 
 ## Spielregeln (XP)
 
-| Aktion | XP |
-|---|---|
-| Satz erledigt | 10 |
-| Training abgeschlossen | 50 |
-| Neuer Rekord | 100 |
-| Wochenziel erreicht | 200 |
-| Level-Kosten | 800 + 200 × (Level − 1) |
+| Aktion | XP | Regel |
+|---|---|---|
+| Satz erledigt | 5 | max. 25 Sätze pro Training |
+| Training abgeschlossen | 100 | ab 3 Sätzen, max. 1 volles Training pro Tag |
+| Neuer Rekord | 25 | max. 2 pro Training |
+| Wochenziel erreicht | 250 | einmal pro Woche |
+| Wochen-Quest | 50–75 | 3 pro Woche, deterministisch aus der Kalenderwoche (Quest-Liste noch vorläufig) |
+| Level-Kosten | 800 + 200 × (Level − 1) | |
 
+XP werden immer aus dem Verlauf berechnet (`XPLedger` in `ProgressEngine.swift`), nichts wird gespeichert.
 Rekord = mehr Wiederholungen bei gleichem Gewicht oder ein neues Maximalgewicht.
 Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht die Serie nicht.
+
+**Pausen und Comeback:** Die ersten 14 Tage ohne Training kosten nichts. Danach −1 Level pro weitere volle 14 Tage, höchstens −3 Level. Der Fortschritt im Level bleibt erhalten, die Bestmarke auch. Bis die Bestmarke wieder erreicht ist, gibt es doppelte XP (Muscle Memory). Das Dashboard zeigt dann die Comeback-Ansicht mit Schatten-Ring und 14-Tage-Leiste, der Abschluss die XP-Aufschlüsselung mit „Muscle Memory ×2“.
 
 ## Nächste Schritte
 
 - Drag & Drop zum Umsortieren
-- Vorlagen bearbeiten, Comeback-Modus, Streak-Freeze
+- Vorlagen bearbeiten, Streak-Freeze
 - Apple Watch & Apple Health
 - Später: Crew / Team-Ziele

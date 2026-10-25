@@ -170,7 +170,8 @@ struct LiftView: View {
     private func topBar(items: [WorkoutExercise]) -> some View {
         let sessionSets = workout.doneSetCount
         let sessionRecords = workout.items.flatMap(\.sets).filter(\.isRecord).count
-        let xp = sessionSets * XP.perSet + sessionRecords * XP.perRecord
+        // Vorschau ohne Trainings-Bonus, Wochenziel, Quests und Muscle Memory. Die genaue Rechnung kommt im Abschluss.
+        let xp = min(sessionSets, XP.maxSetsPerWorkout) * XP.perSet + min(sessionRecords, XP.maxRecordsPerWorkout) * XP.perRecord
 
         return HStack(spacing: 10) {
             Button {
@@ -217,7 +218,8 @@ struct LiftView: View {
         if let justRecord {
             HStack(spacing: 10) {
                 Image(systemName: "trophy.fill")
-                Text(L("Neuer Rekord! ", "New record! ") + "\(justRecord) · +\(XP.perRecord) XP")
+                let paid = workout.items.flatMap(\.sets).filter(\.isRecord).count <= XP.maxRecordsPerWorkout
+                Text(L("Neuer Rekord! ", "New record! ") + "\(justRecord)" + (paid ? " · +\(XP.perRecord) XP" : ""))
                     .font(.system(size: 14, weight: .heavy))
                 Spacer(minLength: 0)
             }
