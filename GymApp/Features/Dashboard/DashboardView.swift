@@ -13,7 +13,7 @@ struct DashboardView: View {
     var body: some View {
         let engine = ProgressEngine(workouts: workouts, weeklyGoal: weeklyGoal)
         let level = engine.level
-        let doneThisWeek = engine.workoutsThisWeek.count
+        let doneThisWeek = engine.fullTrainingsThisWeek
         let remaining = max(0, weeklyGoal - doneThisWeek)
         let quests = engine.quests
         let comeback = engine.comeback

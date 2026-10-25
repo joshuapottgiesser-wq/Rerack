@@ -67,7 +67,7 @@ GymApp/
 | Satz erledigt | 5 | max. 25 Sätze pro Training |
 | Training abgeschlossen | 100 | ab 3 Sätzen, max. 1 volles Training pro Tag |
 | Neuer Rekord | 25 | max. 2 pro Training |
-| Wochenziel erreicht | 250 | einmal pro Woche |
+| Wochenziel erreicht | 250 | einmal pro Woche; zählt nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag), ebenso die Streak |
 | Wochen-Quest | 50–75 | 3 pro Woche, deterministisch aus der Kalenderwoche (Quest-Liste noch vorläufig) |
 | Level-Kosten | 800 + 200 × (Level − 1) | |
 

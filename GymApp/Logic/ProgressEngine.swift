@@ -284,7 +284,10 @@ struct XPLedger {
             // Woche: Wochenziel und Quests
             let week = weekStart(workout.startedAt)
             var progress = weeks[week] ?? WeekProgress()
-            progress.sessions += 1
+            // Fürs Wochenziel zählen nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag).
+            if lines.contains(where: { $0.id == "workout" && $0.xp > 0 }) {
+                progress.sessions += 1
+            }
             progress.records += records
             for item in workout.items {
                 progress.muscleSets[item.muscle, default: 0] += item.doneSets.count
@@ -389,9 +392,23 @@ struct ProgressEngine {
         }
     }
 
-    /// Wochentage (0 = Montag) mit Training in dieser Woche.
+    /// Tage mit vollem Training (ab 3 Sätzen). Mehrere Trainings am selben Tag zählen einmal.
+    func fullTrainingDays(inWeekOf start: Date) -> Set<Date> {
+        Set(sessions(inWeekOf: start)
+            .filter { $0.doneSetCount >= XP.minSetsForWorkout }
+            .map { calendar.startOfDay(for: $0.startedAt) })
+    }
+
+    /// Volle Trainings einer Woche. Zählt für Wochenziel und Streak.
+    func fullTrainings(inWeekOf start: Date) -> Int {
+        fullTrainingDays(inWeekOf: start).count
+    }
+
+    var fullTrainingsThisWeek: Int { fullTrainings(inWeekOf: currentWeekStart) }
+
+    /// Wochentage (0 = Montag) mit vollem Training in dieser Woche.
     var trainedWeekdaysThisWeek: Set<Int> {
-        Set(workoutsThisWeek.map { weekdayIndex($0.startedAt) })
+        Set(fullTrainingDays(inWeekOf: currentWeekStart).map { weekdayIndex($0) })
     }
 
     func weekdayIndex(_ date: Date) -> Int {
@@ -431,7 +448,7 @@ struct ProgressEngine {
     // MARK: Streak
 
     func goalReached(inWeekOf start: Date) -> Bool {
-        sessions(inWeekOf: start).count >= weeklyGoal
+        fullTrainings(inWeekOf: start) >= weeklyGoal
     }
 
     /// Wochen in Folge mit erreichtem Ziel. Die laufende Woche bricht die Serie nicht.
@@ -501,7 +518,11 @@ struct ProgressEngine {
         let goalXP = XP.threshold(ofLevel: ledger.bestLevel)
         let span = max(goalXP - dropXP, 1)
         let progress = min(max(Double(totalXP - dropXP) / Double(span), 0), 1)
-        let done = ledger.comebackStart.map { start in workouts.filter { $0.startedAt >= start }.count } ?? 0
+        let done = ledger.comebackStart.map { start in
+            Set(workouts
+                .filter { $0.startedAt >= start && $0.doneSetCount >= XP.minSetsForWorkout }
+                .map { calendar.startOfDay(for: $0.startedAt) }).count
+        } ?? 0
         let perTraining = max(estimatedXPPerTraining * XP.muscleMemoryFactor, 1)
         let left = max(1, Int((Double(max(goalXP - totalXP, 0)) / Double(perTraining)).rounded(.up)))
         return ComebackStatus(

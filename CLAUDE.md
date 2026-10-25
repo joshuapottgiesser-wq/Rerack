@@ -77,7 +77,7 @@ Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen
 | Training | 100 | Nur ab mind. 3 erledigten Sätzen. **Max. 1 volles Training pro Tag**, ein zweites am selben Tag gibt nur Satz-XP. |
 | Satz | 5 | Max. 25 Sätze pro Training. Viele Sätze sollen sich nicht lohnen (auch schlecht fürs Muskelwachstum). |
 | PR | 25 | Max. 2 pro Training. Die eigentliche Belohnung ist die PR-Animation. |
-| Wochenziel | 250 | Einmal pro Woche. |
+| Wochenziel | 250 | Einmal pro Woche. Für Wochenziel, Streak, Wochen-Punkte im Dashboard und den Comeback-Rückweg zählen nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag). Statistik und Abzeichen zählen weiter alle Trainings. |
 | Wochen-Quests | 50–100 | 3 pro Woche, jede zählt einmal. Auswahl wird aus der Kalenderwoche abgeleitet (deterministisch), damit XP weiter aus dem Verlauf berechnet werden können. Der alte Bug (Quest-XP angezeigt, aber nie gutgeschrieben) ist behoben. **Welche Quests es gibt, ist noch offen.** Bis dahin Platzhalter-Pool in `QuestPool.all`: Rekord (50), je 6 Sätze Beine / Rücken / Brust (75). Die frühere Quest „Trainiere X× diese Woche“ ist raus, weil das Wochenziel eigene XP gibt. |
 | Events | ca. 500 einmalig | Zeitlich begrenzt (4–6 Wochen, z. B. Winter Arc). Hauptbelohnung ist ein **dauerhaftes Abzeichen**, XP nur am Ende, keine XP zwischendurch. **Soll relativ früh rein.** |
 
@@ -89,7 +89,7 @@ Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen
 - Danach −1 Level pro weitere 2 Wochen Pause, maximal −3 Level. Umgesetzt mit vollen 14 Tagen: ab 28 Tagen ohne Training −1, ab 42 −2, ab 56 −3. Der Fortschritt innerhalb des Levels bleibt erhalten. Das Level sinkt schon während der Pause, nicht erst beim nächsten Training.
 - Die Bestmarke (höchstes Level) bleibt immer gespeichert, das ist der goldene Schatten aus Comeback-Variante C.
 - Muscle Memory: doppelte XP, bis die alte Bestmarke wieder erreicht ist. Ausgelegt auf etwa 6 Trainings bzw. 2 Wochen. Kein Zeitlimit, sonst würde man nach langen Pausen bestraft.
-- **Achtung, nachgerechnet:** Die 2 Wochen passen bei −1 Level. Bei −2 / −3 Level dauert der Rückweg mit 3 Trainings pro Woche deutlich länger (z. B. Level 14, −3: etwa 15 Trainings ≈ 5 Wochen). Deshalb zeigt das Dashboard den festen Text „In zwei Wochen …“ nur, wenn die Schätzung bei höchstens 2 Wochen liegt, sonst „In etwa N Wochen …“. Statt Resttagen (Canvas: „noch 12 Tage“) zeigt die App geschätzte Rest-Trainings. Offene Entscheidung: so lassen oder Pausen-Abzug bzw. Faktor anpassen.
+- **Achtung, nachgerechnet:** Die 2 Wochen passen bei −1 Level. Bei −2 / −3 Level dauert der Rückweg mit 3 Trainings pro Woche deutlich länger (z. B. Level 14, −3: etwa 15 Trainings ≈ 5 Wochen). Deshalb zeigt das Dashboard den festen Text „In zwei Wochen …“ nur, wenn die Schätzung bei höchstens 2 Wochen liegt, sonst „In etwa N Wochen …“. Statt Resttagen (Canvas: „noch 12 Tage“) zeigt die App geschätzte Rest-Trainings. **Entschieden am 25.10.2026: so lassen.** Beispiele (3 Trainings/Woche à 15 Sätze, Wochenziel erreicht, ohne Quests): Level 10 → −1: 3 Trainings ≈ 1 Woche, −2: 7 ≈ 2,3 Wochen, −3: 11 ≈ 3,7 Wochen. Level 20 → −1: 5 ≈ 1,7 Wochen, −3: 21 ≈ 7 Wochen.
 
 ### Ruhetage
 Keine XP direkt für Ruhetage, sonst bekommt man XP fürs Nichtstun. Stattdessen:
@@ -105,10 +105,9 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
-3. Entscheiden: Sollen Wochenziel und Streak auch nur volle Trainings zählen (ab 3 Sätzen, max. 1 pro Tag)? Aktuell zählt dort jedes abgeschlossene Training, d. h. zwei Mini-Trainings an einem Tag bringen das Wochenziel (250 XP) schneller.
-4. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
-5. PR-Animation nach dem Training.
-6. CSV-Export.
-7. Kurz-Vorlagen als mögliche nächste Idee.
-8. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
-9. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr). Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
+3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
+4. PR-Animation nach dem Training.
+5. CSV-Export.
+6. Kurz-Vorlagen als mögliche nächste Idee.
+7. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
+8. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr). Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
