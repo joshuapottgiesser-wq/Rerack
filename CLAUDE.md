@@ -132,11 +132,19 @@ Snapshot: `.impeccable/critique/2026-10-25T21-51-52Z__gymapp-features-dashboard-
 - [P3] Schnellstart: Lange-Drücken auf „Training starten“ für „Letztes Training wiederholen“; später Widget oder App-Kurzbefehl.
 - [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests). Befehl: `/impeccable onboard`.
 
+### Dashboard-Raster (Stand 25.10.2026, Entscheidung offen)
+
+Joshi will unterschiedlich große Kacheln, teils Quadrate, statt gleich großer Karten. Entwürfe auf dem Design-Canvas:
+- Reihe „Dashboard-Raster · 4 Varianten zur Auswahl“: A Held + zwei Quadrate, **B Bento in drei Spalten** (Woche als großes 2×2-Quadrat, Streak und Level als kleine Quadrate, Volumen und Quests breit), C Quests hochkant, D alles auf einen Blick. **Joshi findet B sehr clean.**
+- Reihe „Raster B · andere Kennzahlen“: B1 Kraft und Rekorde (Streak, Rekorde, Kraftkurve), B2 Fleiß diese Woche (Sätze, Stunden, Muskelbalance), B3 Rückblick (Level, Ø Trainings/Woche, letztes Training). Claudes Empfehlung: B3 (passt zu „Erscheinen zählt mehr als Masse“); B2 doppelt sich mit den Bein-Quests, B1 belohnt Leistung.
+- **Nächster Schritt:** Joshi wählt die Variante (auch gemischt möglich), dann in SwiftUI umsetzen (`DashboardView.swift`, Raster mit `Grid`/`LazyVGrid`, Quadrate über `aspectRatio(1, contentMode: .fit)`). In allen Entwürfen zeigen Quests Fortschritt („4/6“) statt Kästchen, das braucht Fortschrittswerte aus `QuestPool`.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
 ## Offene Punkte
 
+0. **Dashboard-Raster auswählen und umsetzen** (siehe Abschnitt „Dashboard-Raster“, B gefällt, B1–B3 zur Wahl).
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
