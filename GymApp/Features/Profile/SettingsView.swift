@@ -89,6 +89,30 @@ struct SettingsView: View {
                             }
                         }
 
+                        #if DEBUG
+                        SectionTitle(title: L("Entwicklung", "Development"))
+                            .padding(.top, 8)
+                        NavigationLink {
+                            TestScenariosView()
+                        } label: {
+                            HStack {
+                                Label(L("Testszenarien", "Test scenarios"), systemImage: "flask.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
+                        Text(L("Nur in Builds aus Xcode sichtbar.", "Only visible in builds from Xcode."))
+                            .font(AppFont.label)
+                            .foregroundStyle(Theme.muted)
+                        #endif
+
                         Text("GymApp 0.2")
                             .font(AppFont.label)
                             .foregroundStyle(Theme.muted)

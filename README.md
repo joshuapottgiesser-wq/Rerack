@@ -21,6 +21,8 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 
 Beim ersten Start legt die App **Beispiel-Trainings der letzten 10 Wochen** an, damit Dashboard und Statistik direkt etwas zeigen. Unter **Einstellungen → Beispieldaten löschen** sind sie mit einem Tap weg.
 
+In Builds direkt aus Xcode gibt es zusätzlich **Einstellungen → Entwicklung → Testszenarien**: Beispieldaten für typische Fälle (Wochenziel fast geschafft, Comeback nach Pause, Veteran mit langer Pause, leerer Start). Eigene Trainings bleiben dabei erhalten. In TestFlight und im App Store ist der Punkt nicht sichtbar.
+
 ## Auf dem Mac starten
 
 Voraussetzungen: Mac mit **Xcode 16 oder neuer** (für ein iPhone mit iOS 26: Xcode 26).
