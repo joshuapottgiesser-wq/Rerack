@@ -109,13 +109,35 @@ enum Comeback {
         return min(maxLevelLoss, (pauseDays - freeDays) / daysPerLevel)
     }
 
+    /// Höchstens so viele Wochen soll der Rückweg zur Bestmarke dauern, wenn man das Wochenziel schafft
+    /// (Option B, entschieden am 25.10.2026).
+    static let maxWeeksBack = 8
+    /// Angenommene Sätze pro Training für den Deckel (übliches Training).
+    static let typicalSets = 15
+
+    /// XP einer normalen Woche mit erreichtem Wochenziel, ohne Rekorde und Quests.
+    static func typicalWeekXP(weeklyGoal: Int) -> Int {
+        max(1, weeklyGoal) * (XP.perWorkout + typicalSets * XP.perSet) + XP.weeklyGoal
+    }
+
+    /// Mehr XP darf eine Pause nie kosten. Mit Muscle Memory ist man dann nach höchstens
+    /// `maxWeeksBack` Wochen zurück. Bei Wochenziel 3: 8 × 2 × 775 = 12.400 XP.
+    /// Bis etwa Level 20 greift der Deckel nicht, darüber verliert man weniger Level.
+    static func maxXPLoss(weeklyGoal: Int) -> Int {
+        maxWeeksBack * XP.muscleMemoryFactor * typicalWeekXP(weeklyGoal: weeklyGoal)
+    }
+
     /// Zieht Level ab. Der Fortschritt innerhalb des Levels bleibt so weit wie möglich erhalten.
-    static func apply(loss: Int, to xp: Int) -> Int {
+    /// Der Verlust ist auf `maxXPLoss` gedeckelt.
+    static func apply(loss: Int, to xp: Int, maxXPLoss: Int) -> Int {
         guard loss > 0 else { return xp }
         let current = XP.level(for: xp)
         let target = max(1, current.level - loss)
         guard target < current.level else { return xp }
-        return XP.threshold(ofLevel: target) + min(current.into, XP.cost(ofLevel: target) - 1)
+        let dropped = XP.threshold(ofLevel: target) + min(current.into, XP.cost(ofLevel: target) - 1)
+        let result = max(dropped, xp - maxXPLoss)
+        // Kein XP-Verlust ohne Level-Verlust, sonst gäbe es keinen Comeback-Bonus dafür.
+        return XP.level(for: result).level < current.level ? result : xp
     }
 }
 
@@ -230,7 +252,7 @@ struct XPLedger {
         for workout in workouts {
             let day = calendar.startOfDay(for: workout.startedAt)
             if let lastDay {
-                ledger.applyPause(from: lastDay, to: day, calendar: calendar, comebackStart: workout.startedAt)
+                ledger.applyPause(from: lastDay, to: day, calendar: calendar, weeklyGoal: weeklyGoal, comebackStart: workout.startedAt)
             }
 
             let levelBefore = ledger.level
@@ -329,17 +351,17 @@ struct XPLedger {
 
         // Laufende Pause bis heute: Das Level sinkt schon, bevor das nächste Training startet.
         if let lastDay {
-            ledger.applyPause(from: lastDay, to: calendar.startOfDay(for: now), calendar: calendar, comebackStart: nil)
+            ledger.applyPause(from: lastDay, to: calendar.startOfDay(for: now), calendar: calendar, weeklyGoal: weeklyGoal, comebackStart: nil)
         }
         return ledger
     }
 
-    private mutating func applyPause(from lastDay: Date, to day: Date, calendar: Calendar, comebackStart: Date?) {
+    private mutating func applyPause(from lastDay: Date, to day: Date, calendar: Calendar, weeklyGoal: Int, comebackStart: Date?) {
         let gap = calendar.dateComponents([.day], from: lastDay, to: day).day ?? 0
         let loss = Comeback.levelLoss(pauseDays: gap - 1)
         guard loss > 0 else { return }
         let before = level
-        totalXP = Comeback.apply(loss: loss, to: totalXP)
+        totalXP = Comeback.apply(loss: loss, to: totalXP, maxXPLoss: Comeback.maxXPLoss(weeklyGoal: weeklyGoal))
         if level < before {
             comebackDropXP = totalXP
             self.comebackStart = comebackStart

@@ -75,7 +75,7 @@ XP werden immer aus dem Verlauf berechnet (`XPLedger` in `ProgressEngine.swift`)
 Rekord = mehr Wiederholungen bei gleichem Gewicht oder ein neues Maximalgewicht.
 Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht die Serie nicht.
 
-**Pausen und Comeback:** Die ersten 14 Tage ohne Training kosten nichts. Danach −1 Level pro weitere volle 14 Tage, höchstens −3 Level. Der Fortschritt im Level bleibt erhalten, die Bestmarke auch. Bis die Bestmarke wieder erreicht ist, gibt es doppelte XP (Muscle Memory). Das Dashboard zeigt dann die Comeback-Ansicht mit Schatten-Ring und 14-Tage-Leiste, der Abschluss die XP-Aufschlüsselung mit „Muscle Memory ×2“.
+**Pausen und Comeback:** Die ersten 14 Tage ohne Training kosten nichts. Danach −1 Level pro weitere volle 14 Tage, höchstens −3 Level. Der Verlust ist so gedeckelt, dass man mit Muscle Memory nach höchstens 8 Wochen wieder auf der Bestmarke ist (bei hohen Leveln also weniger als −3). Der Fortschritt im Level bleibt erhalten, die Bestmarke auch. Bis die Bestmarke wieder erreicht ist, gibt es doppelte XP (Muscle Memory). Das Dashboard zeigt dann die Comeback-Ansicht mit Schatten-Ring und 14-Tage-Leiste, der Abschluss die XP-Aufschlüsselung mit „Muscle Memory ×2“.
 
 ## Nächste Schritte
 
