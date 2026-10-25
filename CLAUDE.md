@@ -64,12 +64,46 @@ Auf dem Canvas in der Reihe „Muscle Memory · eingerostet, nicht verloren“:
 - **Abschluss = Variante D** (`ComebackXP`): XP-Aufschlüsselung mit „Muscle Memory ×2“, Banner „Level X zurückerobert“.
 - A (Glut) und B (Rost) wurden nicht gewählt.
 
+## XP-System (festgelegt am 25.10.2026, noch nicht in Swift umgesetzt)
+
+Grundsatz: Erscheinen zählt mehr als Stärke oder Masse. Ca. 80 % der XP kommen aus Training + Wochenziel. Richtwert: normale Woche mit 3 Trainings ≈ 1.050 XP.
+
+| Quelle | XP | Regel |
+|---|---|---|
+| Training | 100 | Nur ab mind. 3 erledigten Sätzen. **Max. 1 volles Training pro Tag**, ein zweites am selben Tag gibt nur Satz-XP. |
+| Satz | 5 | Max. 25 Sätze pro Training. Viele Sätze sollen sich nicht lohnen (auch schlecht fürs Muskelwachstum). |
+| PR | 25 | Max. 2 pro Training. Die eigentliche Belohnung ist die PR-Animation. |
+| Wochenziel | 250 | Einmal pro Woche. |
+| Wochen-Quests | 50–100 | 3 pro Woche, jede zählt einmal. Auswahl wird aus der Kalenderwoche abgeleitet (deterministisch), damit XP weiter aus dem Verlauf berechnet werden können. **Bug im alten Code:** Quest-XP (z. B. „6 Sätze Beine“) werden angezeigt, aber nie gutgeschrieben. **Welche Quests es gibt, ist noch offen.** |
+| Events | ca. 500 einmalig | Zeitlich begrenzt (4–6 Wochen, z. B. Winter Arc). Hauptbelohnung ist ein **dauerhaftes Abzeichen**, XP nur am Ende, keine XP zwischendurch. **Soll relativ früh rein.** |
+
+- **Level-Kurve:** vorerst unverändert `800 + 200 × (Level − 1)` XP pro Level.
+- **XP werden weiter aus dem Verlauf berechnet**, nicht gespeichert.
+
+### Pausen, Comeback, Muscle Memory
+- Die ersten 14 Tage ohne Training kosten nichts (Urlaubs-Puffer).
+- Danach −1 Level pro weitere 2 Wochen Pause, maximal −3 Level.
+- Die Bestmarke (höchstes Level) bleibt immer gespeichert, das ist der goldene Schatten aus Comeback-Variante C.
+- Muscle Memory: doppelte XP, bis die alte Bestmarke wieder erreicht ist. Ausgelegt auf etwa 6 Trainings bzw. 2 Wochen.
+
+### Ruhetage
+Keine XP direkt für Ruhetage, sonst bekommt man XP fürs Nichtstun. Stattdessen:
+1. Die Serie zählt in Wochen, nicht in Tagen. Ruhetage können nichts kaputtmachen (ist schon so gebaut).
+2. Ruhetag positiv anzeigen: Ist man beim Wochenziel im Plan, zeigt das Dashboard an trainingsfreien Tagen z. B. „Ruhetag. Deine Muskeln wachsen jetzt.“
+3. Max. 1 volles Training pro Tag (siehe Tabelle).
+4. Optionale Quest „Gut erholt“: Muskelgruppe erst nach mind. einem Tag Pause wieder trainieren.
+
+### Idee: Cardio-Challenges pro Woche
+Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
+
 ## Offene Punkte
 
-1. **XP-System komplett neu festlegen:** wofür es wie viel XP gibt, Level-Kurve, Levelverlust bei Pausen, Dauer von Muscle Memory. Ausdrücklich später, nicht vorher Comeback-Regeln bauen.
-2. Comeback C + D in Swift umsetzen (nach Punkt 1).
-3. PR-Animation nach dem Training.
-4. CSV-Export.
-5. Events (Winter Arc) und Kurz-Vorlagen als mögliche nächste Ideen.
-6. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
-7. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr). Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
+1. **Wochen-Quests festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“).
+2. XP-System in `ProgressEngine.swift` umsetzen, inkl. Quest-Bug.
+3. Comeback C + D in Swift umsetzen (nach Punkt 2).
+4. Events (Winter Arc) mit Abzeichen, relativ früh.
+5. PR-Animation nach dem Training.
+6. CSV-Export.
+7. Kurz-Vorlagen als mögliche nächste Idee.
+8. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
+9. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr). Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
