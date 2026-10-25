@@ -202,7 +202,8 @@ struct WorkoutSummaryView: View {
             HStack(spacing: 12) {
                 Text("\(comeback.levelAfter)")
                     .font(AppFont.number(32))
-                    .foregroundStyle(.white)
+                    // Weiß auf hellem Violett (Dark Mode) hätte nur 2,9:1 Kontrast, daher dunkle Schrift wie auf dem Canvas.
+                    .foregroundStyle(Color.adaptive(UIColor.white, UIColor(hex: 0x1B1640)))
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violet))
                 VStack(alignment: .leading, spacing: 2) {

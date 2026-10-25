@@ -6,6 +6,8 @@ struct ComebackDashboard: View {
     let status: ComebackStatus
     let engine: ProgressEngine
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -55,7 +57,7 @@ struct ComebackDashboard: View {
             }
             .frame(width: 160, height: 160)
             .padding(8)
-            .animation(.easeOut(duration: 0.8), value: status.progress)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.8), value: status.progress)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L("Level \(status.level), Bestmarke Level \(status.bestLevel)", "Level \(status.level), best level \(status.bestLevel)"))
             .accessibilityValue(L("\(Fmt.percent(status.progress)) des Rückwegs geschafft", "\(Fmt.percent(status.progress)) of the way back"))

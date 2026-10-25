@@ -38,6 +38,11 @@ Details stehen in `README.md`.
 
 ## Design
 
+**Skills für jede UI- und Design-Arbeit (Joshis Wunsch, immer nutzen):**
+- **ui-ux-pro-max** (MIT, liegt in `.claude/skills/ui-ux-pro-max`, Quelle: github.com/nextlevelbuilder/ui-ux-pro-max-skill). Vor UI-Änderungen passende Regeln suchen, immer mit `--stack swiftui`, z. B. `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "progress ring reduce motion" --stack swiftui` (vom Repo-Ordner aus; `${CLAUDE_PLUGIN_ROOT}` aus der SKILL.md ist hier nicht gesetzt). Vor der Abgabe die Checkliste in `references/pro-rules.md` durchgehen. Kein `--design-system --persist`, die Design-Richtung steht schon fest (siehe unten).
+- **frontend-design** (Anthropic, github.com/anthropics/claude-code, `plugins/frontend-design`). Nicht ins Repo kopiert, weil nicht frei lizenziert. In Claude-Code-Sessions über das Plugin laden, falls nicht schon eingebaut. Gilt vor allem für neue Screens und Design-Entwürfe auf dem Canvas.
+- Bei Widerspruch gewinnen die festgelegten Entscheidungen in dieser Datei (Ember × Pulse × Glas × Lab, Dark Mode als Favorit).
+
 - Richtung: **Ember × Pulse × Glas × Lab**. Ember für Streak, XP und Quests, Pulse für das Layout mit 3D-Buttons, Glas für den Liquid-Glass-Look, Lab für die Statistik. Light und Dark Mode, Dark ist Joshis Favorit.
 - Design-Canvas mit allen Screens: https://claude.ai/artifact/XBMocLq9iC2ZraomgnYNLh
 - Designkatalog (10 ursprüngliche Richtungen): https://claude.ai/artifact/1nKGymNCdttgrBC2h7edmi
