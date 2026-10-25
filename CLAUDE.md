@@ -36,6 +36,7 @@ Details stehen in `README.md`.
 **Ungetestet seit dem letzten Build:**
 - Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Layout passt laut Joshi (25.10.2026). Joshi überlegt, die Bilder langfristig rauszunehmen. Empfehlung: nach dem TestFlight-Test mit Freunden entscheiden (Bilder sind nur 2,1 MB und einklappbar).
 - Dashboard: „Training starten“ fest unten über der Tab-Leiste (`safeAreaInset`), läuft ein Training, wird daraus „Training fortsetzen“ mit Name, Dauer und Sätzen. Die alte Karte „Training läuft“ oben ist weg (25.10.2026).
+- Dashboard entschlackt (25.10.2026, nach Design-Kritik): Kopf nur Datum + Einstellungen (Streak-/Level-Pillen weg), Hauptelement Wochenkarte („1 / 3 Trainings diese Woche“, Balken, Wochentage, Streak-Zeile) statt drei Ringen und Streak-Karte, darunter Quests, dann schmale Level-Zeile (im Comeback ausgeblendet). Volumen-Ring und Volumenkarte sind weg, die Wochenkurve steht jetzt im Statistik-Tab und folgt dem Zeitraum-Schalter. `GoalRings`/`RingSpec` entfernt.
 - Neues XP-System und Comeback (25.10.2026): `ProgressEngine.swift` (`XPLedger`, `Comeback`, `QuestPool`), `ComebackDashboard.swift` (Variante C), `WorkoutSummaryView.swift` + `WorkoutFlowView.swift` (Variante D), XP-Vorschau in `LiftView.swift`.
 
 ## Design
@@ -119,6 +120,17 @@ Nutzer sollen selbst Feedback geben können, **ohne Mail** (Mail-Lösung hat Jos
 - **Voraussetzungen in Xcode (Joshi):** Team mit bezahltem Account wählen, Capability „iCloud“ mit CloudKit hinzufügen, Container anlegen. Danach im CloudKit Dashboard den Typ `Feedback` anlegen und Schreibrechte für angemeldete Nutzer, Leserechte nur für den Entwickler setzen. Vor dem App-Store-Start: Schema in Production deployen, Datenschutzerklärung und App-Datenschutzlabel ergänzen.
 - **Bauen:** Code so schreiben, dass der Feedback-Punkt nur erscheint, wenn CloudKit verfügbar ist. Wie immer ungetestet, bis Joshi auf dem Mac baut.
 
+### Design-Kritik Dashboard (25.10.2026, `/impeccable critique`)
+
+Snapshot: `.impeccable/critique/2026-10-25T21-51-52Z__gymapp-features-dashboard-dashboardview-swift.md`. Score 23/36 (Acceptable), nur Code-Review, kein Simulator. Entscheidungen von Joshi: Volumen ins Statistik-Tab, zuerst „Startscreen entschlacken“, alle Punkte notieren.
+- [P1] **Startscreen entschlacken** (Volumen raus, doppelte Werte weg, klare Reihenfolge): **erledigt am 25.10.2026**, ungetestet.
+- [P1] **Dynamic Type fehlt:** 165 feste Schriftgrößen. `AppFont` auf Textstile umstellen (`relativeTo:`), Zahlen und Ringe mit `@ScaledMetric`, bei Accessibility-Größen Karten untereinander. 11-pt-Untergrenze (Wochentags-Buchstaben im Dashboard schon auf 11 pt). Weiß auf Orange im Hauptbutton hat im Dark Mode nur 2,9:1 Kontrast. Befehl: `/impeccable typeset`, dann `/impeccable adapt`.
+- [P2] **Ruhetag-Zustand** fehlt: an trainingsfreien Tagen „Ruhetag. Deine Muskeln wachsen jetzt.“, wenn man im Plan ist (siehe auch offener Punkt 3). Befehl: `/impeccable clarify`.
+- [P2] **Quest-Kästchen** sehen wie Checkboxen aus, sind aber automatisch. Stattdessen Fortschritt zeigen („4/6 Sätze“ mit kleinem Balken), erledigt mit Häkchen ohne Rahmen. Braucht Fortschrittswerte aus `QuestPool`. Befehl: `/impeccable clarify`.
+- [P3] Liquid Glass liegt auf allen Inhaltskarten. Apple sieht Glas für die Bedienebene vor (Leisten, Buttons), nicht für Inhalt. Prüfen, ob Inhaltskarten auf iOS 26 lieber eine feste Fläche bekommen.
+- [P3] Schnellstart: Lange-Drücken auf „Training starten“ für „Letztes Training wiederholen“; später Widget oder App-Kurzbefehl.
+- [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests). Befehl: `/impeccable onboard`.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
@@ -127,6 +139,7 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
+3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Quest-Fortschritt, Glas auf Inhaltskarten, Schnellstart, leerer Zustand.
 4. PR-Animation nach dem Training.
 5. CSV-Export.
 6. Kurz-Vorlagen als mögliche nächste Idee.

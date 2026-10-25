@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import Charts
 
 struct DashboardView: View {
     @Environment(WorkoutCoordinator.self) private var coordinator
@@ -22,38 +21,29 @@ struct DashboardView: View {
             ZStack {
                 GlowBackground()
                 ScrollView {
+                    // Eine Frage zuerst: Bin ich diese Woche im Plan? Danach Quests, dann Level.
+                    // Volumen steht bewusst nicht hier (Statistik-Tab), weil Erscheinen mehr zählt als Masse.
                     VStack(alignment: .leading, spacing: 12) {
-                        header(streak: engine.streakWeeks, level: level.level)
+                        header
 
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
                         } else {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Fmt.longDay(.now))
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(Theme.muted)
-                                Text(headline(remaining: remaining))
-                                    .font(AppFont.title(28))
-                                    .foregroundStyle(Theme.fg)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                            Text(headline(remaining: remaining))
+                                .font(AppFont.title(28))
+                                .foregroundStyle(Theme.fg)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.bottom, 2)
 
-                            ringsCard(
-                                trainings: Double(doneThisWeek) / Double(max(weeklyGoal, 1)),
-                                trainingsLabel: "\(doneThisWeek)/\(weeklyGoal)",
-                                volume: engine.volumeThisWeek / max(engine.volumeTarget, 1),
-                                quests: quests
-                            )
+                            weekCard(engine: engine, done: doneThisWeek)
                         }
-
-                        HStack(alignment: .top, spacing: 12) {
-                            streakCard(engine: engine)
-                            xpCard(level: level)
-                        }
-
-                        volumeCard(engine: engine)
 
                         questCard(quests: quests)
+
+                        // Im Comeback zeigt der Ring das Level schon, die Zeile wäre doppelt.
+                        if comeback == nil {
+                            levelRow(level: level)
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -143,154 +133,110 @@ struct DashboardView: View {
             .accessibilityHidden(true)
     }
 
-    private func header(streak: Int, level: Int) -> some View {
+    private var header: some View {
         HStack(spacing: 8) {
-            Pill(text: streak == 1 ? L("1 Woche", "1 week") : L("\(streak) Wochen", "\(streak) weeks"), systemImage: "flame.fill", iconColor: Theme.ember, background: Theme.emberSoft)
-            Pill(text: "Level \(level)", background: Theme.violetSoft)
+            Text(Fmt.longDay(.now))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.muted)
             Spacer()
             SettingsButton()
         }
     }
 
-    private func ringsCard(trainings: Double, trainingsLabel: String, volume: Double, quests: [Quest]) -> some View {
-        let questsDone = quests.filter(\.done).count
-        return HStack(spacing: 18) {
-            GoalRings(rings: [
-                RingSpec(value: trainings, color: Theme.ember),
-                RingSpec(value: volume, color: Theme.violet),
-                RingSpec(value: Double(questsDone) / Double(max(quests.count, 1)), color: Theme.teal)
-            ])
-            .frame(width: 124, height: 124)
-            .accessibilityElement()
-            .accessibilityLabel(L("Wochenringe", "Weekly rings"))
-            .accessibilityValue(L("Trainings \(trainingsLabel), Volumen \(Fmt.percent(volume)), Quests \(questsDone) von \(quests.count)", "Workouts \(trainingsLabel), volume \(Fmt.percent(volume)), quests \(questsDone) of \(quests.count)"))
-
-            VStack(spacing: 8) {
-                ringLegend(color: Theme.ember, label: L("Trainings", "Workouts"), value: trainingsLabel)
-                ringLegend(color: Theme.violet, label: L("Volumen", "Volume"), value: Fmt.percent(min(volume, 9.99)))
-                ringLegend(color: Theme.teal, label: "Quests", value: "\(questsDone)/\(quests.count)")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
-    }
-
-    private func ringLegend(color: Color, label: String, value: String) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 10, height: 10)
-            Text(label)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-            Spacer()
-            Text(value)
-                .font(AppFont.number(26))
-                .foregroundStyle(Theme.fg)
-                .monospacedDigit()
-        }
-    }
-
-    private func streakCard(engine: ProgressEngine) -> some View {
+    /// Hauptelement: Trainings dieser Woche, Wochentage und Streak in einer Karte.
+    private func weekCard(engine: ProgressEngine, done: Int) -> some View {
         let trained = engine.trainedWeekdaysThisWeek
         let today = engine.todayIndex
+        let streak = engine.streakWeeks
         let letters = AppLanguage.isEnglish ? ["M", "T", "W", "T", "F", "S", "S"] : ["M", "D", "M", "D", "F", "S", "S"]
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "flame.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(L("\(engine.streakWeeks) Wo.", "\(engine.streakWeeks) wk"))
-                        .font(AppFont.number(30))
-                        .foregroundStyle(Theme.fg)
-                    Text("Streak")
-                        .font(AppFont.label)
-                        .foregroundStyle(Theme.muted)
-                }
+        let streakText: String = {
+            switch streak {
+            case 0: return L("Schaff dein Wochenziel, dann startet deine Streak", "Hit your weekly goal to start a streak")
+            case 1: return L("1 Woche Streak", "1-week streak")
+            default: return L("\(streak) Wochen Streak", "\(streak)-week streak")
             }
+        }()
+
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(done)")
+                        .font(AppFont.number(56))
+                        .foregroundStyle(Theme.fg)
+                    Text("/ \(weeklyGoal)")
+                        .font(AppFont.number(30))
+                        .foregroundStyle(Theme.muted)
+                    Text(L("Trainings diese Woche", "workouts this week"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .padding(.leading, 4)
+                    Spacer(minLength: 0)
+                }
+                .monospacedDigit()
+                ProgressBar(value: Double(done) / Double(max(weeklyGoal, 1)), color: Theme.ember, height: 12)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("\(done) von \(weeklyGoal) Trainings diese Woche", "\(done) of \(weeklyGoal) workouts this week"))
+
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { day in
-                    VStack(spacing: 3) {
+                    VStack(spacing: 4) {
                         dayDot(trained: trained.contains(day), isToday: day == today)
                         Text(letters[day])
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(Theme.muted)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(day == today ? Theme.fg : Theme.muted)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L("\(trained.count) Trainings diese Woche", "\(trained.count) workouts this week"))
+            .accessibilityLabel(L("Trainiert an \(trained.count) Tagen diese Woche", "Trained on \(trained.count) days this week"))
+
+            HStack(spacing: 8) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
+                    .accessibilityHidden(true)
+                Text(streakText)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(streak > 0 ? Theme.fg : Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(padding: 14)
+        .glassCard()
     }
 
     @ViewBuilder
     private func dayDot(trained: Bool, isToday: Bool) -> some View {
         if trained {
-            Circle().fill(Theme.ember).frame(width: 14, height: 14)
+            Circle().fill(Theme.ember).frame(width: 16, height: 16)
         } else if isToday {
-            Circle().strokeBorder(Theme.ember, style: StrokeStyle(lineWidth: 2, dash: [3, 2])).frame(width: 14, height: 14)
+            Circle().strokeBorder(Theme.ember, style: StrokeStyle(lineWidth: 2, dash: [3, 2])).frame(width: 16, height: 16)
         } else {
-            Circle().fill(Theme.track).frame(width: 14, height: 14)
+            Circle().fill(Theme.track).frame(width: 16, height: 16)
         }
     }
 
-    private func xpCard(level: (level: Int, into: Int, needed: Int)) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    /// Schmale Zeile statt eigener Karte: Level, Fortschritt, XP bis zum nächsten Level.
+    private func levelRow(level: (level: Int, into: Int, needed: Int)) -> some View {
+        HStack(spacing: 14) {
             Text("Level \(level.level)")
-                .font(AppFont.label)
-                .foregroundStyle(Theme.muted)
-            Text("\(Fmt.int(level.into)) XP")
-                .font(AppFont.number(30))
+                .font(AppFont.number(24))
                 .foregroundStyle(Theme.fg)
-            ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.violet)
-            Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)", "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
-                .font(AppFont.label)
-                .foregroundStyle(Theme.muted)
+                .fixedSize()
+            VStack(alignment: .leading, spacing: 6) {
+                ProgressBar(value: Double(level.into) / Double(max(level.needed, 1)), color: Theme.violet)
+                Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)", "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
+                    .font(AppFont.label)
+                    .foregroundStyle(Theme.muted)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
-    }
-
-    private func volumeCard(engine: ProgressEngine) -> some View {
-        let weeks = engine.weeklyVolumes(weeks: 8)
-        let current = engine.volumeThisWeek
-        let trend = engine.volumeTrend
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L("Volumen · 8 Wochen", "Volume · 8 weeks"))
-                    .font(.system(size: 14, weight: .bold))
-                Spacer()
-                Text(Fmt.tons(current))
-                    .font(AppFont.number(24))
-                if let trend {
-                    Text((trend >= 0 ? "+" : "") + Fmt.percent(trend))
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(trend >= 0 ? Theme.good : Theme.goldInk)
-                }
-            }
-            .foregroundStyle(Theme.fg)
-
-            Chart(weeks) { week in
-                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.28), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                    .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(Theme.teal)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.catmullRom)
-            }
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .frame(height: 64)
-            .accessibilityLabel(L("Wochenvolumen der letzten 8 Wochen", "Weekly volume, last 8 weeks"))
-
-            Text(L("Tonnen pro Woche · Vorwoche im Vergleich zur Woche davor", "Tonnes per week · last week vs. the week before"))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-        }
-        .glassCard(padding: 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Level \(level.level), noch \(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)", "Level \(level.level), \(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
     }
 
     private func questCard(quests: [Quest]) -> some View {

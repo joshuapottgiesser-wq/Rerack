@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import Charts
 
-/// Statistik-Tab (Lab-Stil): Kraftkurve, Kalender, Muskelbalance, Plateau-Hinweis.
+/// Statistik-Tab (Lab-Stil): Kennzahlen, Volumen, Kraftkurve, Kalender, Muskelbalance, Plateau-Hinweis.
 struct StatsView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var workouts: [Workout]
@@ -41,6 +41,7 @@ struct StatsView: View {
                             emptyState
                         } else {
                             kpiRow(engine: engine)
+                            volumeCard(engine: engine)
                             if let exercise {
                                 strengthCard(engine: engine, tracked: tracked, exercise: exercise)
                             }
@@ -114,6 +115,40 @@ struct StatsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(radius: 18, padding: 12)
+    }
+
+    // MARK: Volumen
+
+    /// Wochenvolumen über den gewählten Zeitraum. Vom Dashboard hierher verschoben,
+    /// weil Volumen eine Analyse ist und kein Wochenziel.
+    private func volumeCard(engine: ProgressEngine) -> some View {
+        let weeks = engine.weeklyVolumes(weeks: rangeWeeks)
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: L("Volumen pro Woche", "Volume per week"), detail: L("in Tonnen", "in tonnes"))
+            Chart(weeks) { week in
+                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.28), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .interpolationMethod(.catmullRom)
+                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(Theme.teal)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.catmullRom)
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
+                    AxisGridLine().foregroundStyle(Theme.track)
+                    AxisValueLabel().foregroundStyle(Theme.muted)
+                }
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                    AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(height: 140)
+            .accessibilityLabel(L("Wochenvolumen der letzten \(rangeWeeks) Wochen", "Weekly volume, last \(rangeWeeks) weeks"))
+        }
+        .glassCard(padding: 14)
     }
 
     // MARK: Kraftkurve

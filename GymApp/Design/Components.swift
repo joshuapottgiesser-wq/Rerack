@@ -170,37 +170,6 @@ struct ProgressBar: View {
     }
 }
 
-// MARK: - Ziel-Ringe
-
-struct RingSpec: Identifiable {
-    let id = UUID()
-    let value: Double
-    let color: Color
-}
-
-struct GoalRings: View {
-    var rings: [RingSpec]
-    var lineWidth: CGFloat = 12
-    var gap: CGFloat = 3
-
-    var body: some View {
-        ZStack {
-            ForEach(Array(rings.enumerated()), id: \.element.id) { index, ring in
-                ZStack {
-                    Circle()
-                        .stroke(Theme.track, lineWidth: lineWidth)
-                    Circle()
-                        .trim(from: 0, to: min(max(ring.value, 0.001), 1))
-                        .stroke(ring.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
-                .padding(CGFloat(index) * (lineWidth + gap) + lineWidth / 2)
-            }
-        }
-        .animation(.easeOut(duration: 0.8), value: rings.map(\.value))
-    }
-}
-
 // MARK: - Abschnitts-Überschrift
 
 struct SectionTitle: View {
