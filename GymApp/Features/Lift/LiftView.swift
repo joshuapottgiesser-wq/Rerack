@@ -11,6 +11,7 @@ struct LiftView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
+    @AppStorage("hideExerciseDemo") private var hideDemo = false
     @Query private var library: [Exercise]
 
     @State private var current: WorkoutExercise
@@ -82,6 +83,11 @@ struct LiftView: View {
                         Text(subtitle(position: position, total: items.count))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.muted)
+                    }
+
+                    if let guide = ExerciseGuide.forExercise(current.name) {
+                        ExerciseDemoCard(name: current.name, guide: guide, collapsed: $hideDemo)
+                            .id(current.name)
                     }
 
                     banner

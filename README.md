@@ -11,7 +11,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests, „Training läuft“-Karte zum Fortsetzen |
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Name direkt oben eintragen; Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
-| **Lift-Fenster** | Sätze mit Haptik abhaken; Gewicht/Wdh. per Tipp auf die Zahl eintippen, − / + mit Schritten je Gerät (Langhantel 2,5 · Kurzhantel 2 · Maschine/Kabel 5 · Körpergewicht 1,25 kg, optional immer 1,25 kg), gedrückt halten zählt schnell weiter; Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP |
+| **Lift-Fenster** | Sätze mit Haptik abhaken; Gewicht/Wdh. per Tipp auf die Zahl eintippen, − / + mit Schritten je Gerät (Langhantel 2,5 · Kurzhantel 2 · Maschine/Kabel 5 · Körpergewicht 1,25 kg, optional immer 1,25 kg), gedrückt halten zählt schnell weiter; Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP; Technik-Fotos (Start/Ende im Wechsel, einklappbar) mit „Tipps“ zu jeder Standard-Übung |
 | **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, −15 s / +15 s / Überspringen, Animation wenn die Pause abläuft |
 | **Abschluss** | XP zählen hoch, XP-Aufschlüsselung, Level-up, neue Rekorde, Streak |
 | **Statistik** | Kennzahlen, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J, Trainingskalender, Muskelbalance, Plateau-Hinweis |
@@ -39,6 +39,8 @@ Neue Swift-Dateien im Ordner `GymApp/` erkennt Xcode automatisch (synchronisiert
 brew install xcodegen
 xcodegen
 ```
+
+Fotos der Übungen: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), gemeinfrei (Unlicense), in `Assets.xcassets/Exercises`.
 
 ## Ordnerstruktur
 
