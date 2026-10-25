@@ -8,7 +8,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 
 | Bereich | Inhalt |
 |---|---|
-| **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests, „Training läuft“-Karte zum Fortsetzen; nach einer längeren Pause Comeback-Ansicht |
+| **Heute** (Dashboard) | Wochen-Ringe (Trainings, Volumen, Quests), Streak in Wochen, Level & XP, Volumen-Trend 8 Wochen, Wochen-Quests; Hauptbutton fest unten („Training starten“, bei laufendem Training „Training fortsetzen“); nach einer längeren Pause Comeback-Ansicht |
 | **Training starten** | Freies Training (leer), Vorlagen (Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Name direkt oben eintragen; Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen; Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken; Gewicht/Wdh. per Tipp auf die Zahl eintippen, − / + mit Schritten je Gerät (Langhantel 2,5 · Kurzhantel 2 · Maschine/Kabel 5 · Körpergewicht 1,25 kg, optional immer 1,25 kg), gedrückt halten zählt schnell weiter; Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), Pausentimer, Rekord-Erkennung mit Bonus-XP; Technik-Fotos (Start/Ende im Wechsel, einklappbar) mit „Tipps“ zu jeder Standard-Übung |

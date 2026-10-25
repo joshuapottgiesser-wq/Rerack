@@ -5,9 +5,14 @@ DerivedData/
 xcuserdata/
 *.xcscmblueprint
 *.xccheckout
+*.ipa
+*.dSYM.zip
 # macOS / Windows
 .DS_Store
 Thumbs.db
+desktop.ini
 # Python (Skill-Skripte)
 __pycache__/
 *.pyc
+# Claude Code: lokale, persönliche Einstellungen
+.claude/settings.local.json

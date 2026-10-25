@@ -25,10 +25,6 @@ struct DashboardView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         header(streak: engine.streakWeeks, level: level.level)
 
-                        if let active = running.first {
-                            resumeCard(active)
-                        }
-
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
                         } else {
@@ -58,30 +54,25 @@ struct DashboardView: View {
                         volumeCard(engine: engine)
 
                         questCard(quests: quests)
-
-                        Button {
-                            Haptics.medium()
-                            coordinator.showStart = true
-                        } label: {
-                            HStack {
-                                Text(comeback == nil ? L("Training starten", "Start workout") : L("Training starten · \(XP.muscleMemoryFactor)× XP", "Start workout · \(XP.muscleMemoryFactor)× XP"))
-                                Spacer()
-                                Image(systemName: "arrow.right")
-                                    .font(.system(size: 18, weight: .heavy))
-                                    .frame(width: 44, height: 44)
-                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
-                            }
-                            .padding(.leading, 22)
-                            .padding(.trailing, 8)
-                        }
-                        .buttonStyle(ChunkyButtonStyle())
-                        .padding(.top, 4)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                // Hauptaktion immer erreichbar, fest über der Tab-Leiste. Der Inhalt scrollt dahinter
+                // und bekommt automatisch genug Abstand, damit nichts verdeckt wird.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    primaryButton(running: running.first, comeback: comeback != nil)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 8)
+                        .background(alignment: .bottom) {
+                            LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg.opacity(0.92)], startPoint: .top, endPoint: .center)
+                                .ignoresSafeArea(edges: .bottom)
+                                .allowsHitTesting(false)
+                        }
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -97,36 +88,59 @@ struct DashboardView: View {
 
     // MARK: Teile
 
-    private func resumeCard(_ workout: Workout) -> some View {
-        Button {
-            coordinator.activeWorkout = workout
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 16, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(Theme.ember))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Training läuft: ", "Workout running: ") + Names.show(workout.title))
-                        .font(.system(size: 15, weight: .heavy))
-                        .foregroundStyle(Theme.fg)
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text(L("Seit ", "For ") + Fmt.duration(context.date.timeIntervalSince(workout.startedAt)) + " · " + L("\(workout.doneSetCount) Sätze", "\(workout.doneSetCount) sets"))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.muted)
-                            .monospacedDigit()
+    /// Die eine Hauptaktion des Dashboards. Läuft ein Training, wird daraus „Fortsetzen“,
+    /// damit es nie zwei konkurrierende Hauptbuttons gibt.
+    @ViewBuilder
+    private func primaryButton(running workout: Workout?, comeback: Bool) -> some View {
+        if let workout {
+            Button {
+                Haptics.medium()
+                coordinator.activeWorkout = workout
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L("Training fortsetzen", "Resume workout"))
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(Names.show(workout.title) + " · " + Fmt.duration(context.date.timeIntervalSince(workout.startedAt)) + " · " + L("\(workout.doneSetCount) Sätze", "\(workout.doneSetCount) sets"))
+                                .font(.system(size: 13, weight: .bold))
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .opacity(0.9)
+                        }
                     }
+                    Spacer(minLength: 8)
+                    buttonIcon("play.fill")
                 }
-                Spacer()
-                Text(L("Fortsetzen", "Resume"))
-                    .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(Theme.ember)
+                .padding(.leading, 22)
+                .padding(.trailing, 8)
             }
-            .glassCard(radius: 22, padding: 12)
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.ember, lineWidth: 2))
+            .buttonStyle(ChunkyButtonStyle(height: 64))
+            .accessibilityHint(L("Öffnet das laufende Training", "Opens the running workout"))
+        } else {
+            Button {
+                Haptics.medium()
+                coordinator.showStart = true
+            } label: {
+                HStack {
+                    Text(comeback ? L("Training starten · \(XP.muscleMemoryFactor)× XP", "Start workout · \(XP.muscleMemoryFactor)× XP") : L("Training starten", "Start workout"))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
+                    buttonIcon("arrow.right")
+                }
+                .padding(.leading, 22)
+                .padding(.trailing, 8)
+            }
+            .buttonStyle(ChunkyButtonStyle())
         }
-        .buttonStyle(.plain)
+    }
+
+    private func buttonIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 18, weight: .heavy))
+            .frame(width: 44, height: 44)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
+            .accessibilityHidden(true)
     }
 
     private func header(streak: Int, level: Int) -> some View {

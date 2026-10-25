@@ -17,6 +17,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Code liegt auf GitHub: `joshuapottgiesser-wq/FitnessTracker` (privat). Lokaler Ordner auf Windows: `C:\Users\joshu\Documents\claude\fitnessTracker`.
 - Claude arbeitet in einer Cloud-Umgebung, ohne Swift-Compiler. Builds sind deshalb **ungetestet**, das immer dazusagen. Joshi pullt auf dem Mac und meldet Fehler.
 - Nach Änderungen: committen (als Joshi, Name und E-Mail wie in `git log`), auf `main` pushen und, wenn sein Rechner verbunden ist, die geänderten Dateien zusätzlich in den Windows-Ordner kopieren.
+- Dateien, die nicht ins Repo gehören (Caches wie `__pycache__/`, Build-Ordner, lokale Einstellungen wie `.claude/settings.local.json`), nie committen, sondern **ohne Rückfrage** in die `.gitignore` eintragen und das kurz erwähnen. Vor jedem Commit `git status --untracked-files=all` prüfen, damit nichts liegen bleibt.
 - Neue Swift-Dateien im Ordner `GymApp/` erkennt Xcode automatisch (synchronisierter Ordner). Fallback: `project.yml` mit XcodeGen.
 
 ## Code-Konventionen
@@ -33,7 +34,8 @@ Dashboard, Training starten (frei, Vorlagen, Wiederholen), Workout-Übersicht (�
 Details stehen in `README.md`.
 
 **Ungetestet seit dem letzten Build:**
-- Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Offene Frage dazu: Drückt die Foto-Karte den Bereich „Satz geschafft“ zu weit nach unten?
+- Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Layout passt laut Joshi (25.10.2026). Joshi überlegt, die Bilder langfristig rauszunehmen. Empfehlung: nach dem TestFlight-Test mit Freunden entscheiden (Bilder sind nur 2,1 MB und einklappbar).
+- Dashboard: „Training starten“ fest unten über der Tab-Leiste (`safeAreaInset`), läuft ein Training, wird daraus „Training fortsetzen“ mit Name, Dauer und Sätzen. Die alte Karte „Training läuft“ oben ist weg (25.10.2026).
 - Neues XP-System und Comeback (25.10.2026): `ProgressEngine.swift` (`XPLedger`, `Comeback`, `QuestPool`), `ComebackDashboard.swift` (Variante C), `WorkoutSummaryView.swift` + `WorkoutFlowView.swift` (Variante D), XP-Vorschau in `LiftView.swift`.
 
 ## Design
