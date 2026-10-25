@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import Charts
 
 struct DashboardView: View {
     @Environment(WorkoutCoordinator.self) private var coordinator
@@ -21,8 +22,8 @@ struct DashboardView: View {
             ZStack {
                 GlowBackground()
                 ScrollView {
-                    // Eine Frage zuerst: Bin ich diese Woche im Plan? Danach Quests, dann Level.
-                    // Volumen steht bewusst nicht hier (Statistik-Tab), weil Erscheinen mehr zählt als Masse.
+                    // Eine Frage zuerst: Bin ich diese Woche im Plan? Danach Quests, Level und Volumen.
+                    // Volumen steht bewusst zuletzt und ohne Ziel, weil Erscheinen mehr zählt als Masse.
                     VStack(alignment: .leading, spacing: 12) {
                         header
 
@@ -44,6 +45,8 @@ struct DashboardView: View {
                         if comeback == nil {
                             levelRow(level: level)
                         }
+
+                        volumeCard(engine: engine)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -237,6 +240,42 @@ struct DashboardView: View {
         .glassCard(padding: 14)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("Level \(level.level), noch \(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)", "Level \(level.level), \(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
+    }
+
+    /// Volumen der letzten 8 Wochen als neutrale Kurve: kein Ziel, keine Bewertung.
+    private func volumeCard(engine: ProgressEngine) -> some View {
+        let weeks = engine.weeklyVolumes(weeks: 8)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(L("Volumen", "Volume"))
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Text(Fmt.tons(engine.volumeThisWeek))
+                    .font(AppFont.number(24))
+                    .foregroundStyle(Theme.fg)
+                Text(L("diese Woche", "this week"))
+                    .font(AppFont.label)
+                    .foregroundStyle(Theme.muted)
+            }
+            Chart(weeks) { week in
+                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.28), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .interpolationMethod(.catmullRom)
+                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(Theme.teal)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.catmullRom)
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 64)
+            .accessibilityLabel(L("Wochenvolumen der letzten 8 Wochen", "Weekly volume, last 8 weeks"))
+            Text(L("Tonnen pro Woche, letzte 8 Wochen. Details im Tab Statistik.", "Tonnes per week, last 8 weeks. Details in the Stats tab."))
+                .font(AppFont.label)
+                .foregroundStyle(Theme.muted)
+        }
+        .glassCard(padding: 14)
     }
 
     private func questCard(quests: [Quest]) -> some View {
