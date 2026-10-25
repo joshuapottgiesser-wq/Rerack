@@ -8,3 +8,6 @@ xcuserdata/
 # macOS / Windows
 .DS_Store
 Thumbs.db
+# Python (Skill-Skripte)
+__pycache__/
+*.pyc
