@@ -65,7 +65,7 @@ Konzeptseite mit Joshis Bewertungen: https://claude.ai/artifact/StDb8NgMqmosAaY8
 | Ghost-Duell | Raus | Stattdessen: PR-Animation nach dem Training, für das Erfolgsgefühl |
 | Frühe Beweise | Raus | Fortschritt gehört eher allgemein aufs Dashboard |
 | Glutkarte, Ankommen = Start | Raus | Ankommen = Start wirkt zu invasiv |
-| Analytics / Nutzungs-Tracking | Raus (vorerst) | Entschieden am 25.10.2026: kein Tracking in der Testphase, großes App-Tracking widerspricht „Fair & privat“. Joshi interessiert vor allem, welche Funktionen genutzt werden. Für die Testphase: Freunde fragen + TestFlight-Feedback. Falls später doch: nur Opt-in (standardmäßig aus), z. B. TelemetryDeck (EU-Server, anonymisiert), keine Gewichte, Übungsnamen oder Freitext. |
+| Analytics / Nutzungs-Tracking | Raus (vorerst) | Entschieden am 25.10.2026: kein Tracking in der Testphase, großes App-Tracking widerspricht „Fair & privat“. Joshi interessiert vor allem, welche Funktionen genutzt werden. Für die Testphase: Freunde fragen + TestFlight-Feedback, alles im **Feedback-Dashboard** sammeln: https://claude.ai/artifact/C3cG7bQQ4MDPB4ANMFTHMN (nur Joshi und Bearbeiter lesen/schreiben; Sammlungen `feedback` und `testers` in der Artifact-Datenbank, Claude kann Einträge per ArtifactData ergänzen). Falls später doch: nur Opt-in (standardmäßig aus), z. B. TelemetryDeck (EU-Server, anonymisiert), keine Gewichte, Übungsnamen oder Freitext. |
 
 ### Comeback-Design (festgelegt)
 
