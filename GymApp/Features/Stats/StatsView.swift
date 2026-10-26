@@ -15,6 +15,7 @@ struct StatsView: View {
     private var workouts: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
+    /// Zeitraum für Volumen und Kraftkurve in Wochen. 0 = alles seit dem ersten Training.
     @State private var rangeWeeks = 12
     @State private var selectedExercise: String?
 
@@ -39,9 +40,10 @@ struct StatsView: View {
                                 Text("4 W").tag(4)
                                 Text("12 W").tag(12)
                                 Text(L("1 J", "1 Y")).tag(52)
+                                Text(L("Alle", "All")).tag(0)
                             }
                             .pickerStyle(.segmented)
-                            .frame(width: 168)
+                            .frame(width: 204)
                         }
 
                         if workouts.isEmpty {
@@ -67,6 +69,20 @@ struct StatsView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
+    }
+
+    // MARK: Zeitraum
+
+    /// Wochen für Volumen und Kraftkurve. „Alle“ reicht bis zur Woche des ersten Trainings zurück.
+    private func weekCount(_ engine: ProgressEngine) -> Int {
+        rangeWeeks == 0 ? engine.weeksSinceFirstWorkout : rangeWeeks
+    }
+
+    /// Ab mehr als 12 Wochen Monat und Jahr an der Zeitachse, sonst Tag und Monat.
+    private var axisFormat: Date.FormatStyle {
+        rangeWeeks == 0 || rangeWeeks > 12
+            ? Date.FormatStyle().month(.abbreviated).year(.twoDigits)
+            : Date.FormatStyle().day().month(.abbreviated)
     }
 
     // MARK: Leer
@@ -129,7 +145,7 @@ struct StatsView: View {
     /// Wochenvolumen über den gewählten Zeitraum. Vom Dashboard hierher verschoben,
     /// weil Volumen eine Analyse ist und kein Wochenziel.
     private func volumeCard(engine: ProgressEngine) -> some View {
-        let weeks = engine.weeklyVolumes(weeks: rangeWeeks)
+        let weeks = engine.weeklyVolumes(weeks: weekCount(engine))
         return VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: L("Volumen pro Woche", "Volume per week"), detail: L("in Tonnen", "in tonnes"))
             Chart(weeks) { week in
@@ -149,11 +165,13 @@ struct StatsView: View {
             }
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                    AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.muted)
+                    AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
                 }
             }
             .frame(height: 140)
-            .accessibilityLabel(L("Wochenvolumen der letzten \(rangeWeeks) Wochen", "Weekly volume, last \(rangeWeeks) weeks"))
+            .accessibilityLabel(rangeWeeks == 0
+                ? L("Wochenvolumen seit dem ersten Training", "Weekly volume since your first workout")
+                : L("Wochenvolumen der letzten \(rangeWeeks) Wochen", "Weekly volume, last \(rangeWeeks) weeks"))
         }
         .glassCard(padding: 14)
     }
@@ -161,7 +179,7 @@ struct StatsView: View {
     // MARK: Kraftkurve
 
     private func strengthCard(engine: ProgressEngine, tracked: [String], exercise: String) -> some View {
-        let series = engine.e1RMSeries(exercise: exercise, weeks: rangeWeeks)
+        let series = engine.e1RMSeries(exercise: exercise, weeks: weekCount(engine))
         let last = series.last?.value ?? 0
         let first = series.first?.value ?? 0
         let diff = last - first
@@ -230,7 +248,7 @@ struct StatsView: View {
                 }
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated)).foregroundStyle(Theme.muted)
+                        AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
                     }
                 }
                 .frame(height: 170)

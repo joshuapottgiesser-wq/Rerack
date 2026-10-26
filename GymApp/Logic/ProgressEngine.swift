@@ -537,6 +537,13 @@ struct ProgressEngine {
 
     var workoutsThisWeek: [WorkoutSnapshot] { sessions(inWeekOf: currentWeekStart) }
 
+    /// Wochen von der Woche des ersten Trainings bis heute, inklusive beider. Für „Alle“ in der Statistik.
+    var weeksSinceFirstWorkout: Int {
+        guard let first = snapshots.first?.startedAt else { return 1 }
+        let weeks = calendar.dateComponents([.weekOfYear], from: weekStart(first), to: currentWeekStart).weekOfYear ?? 0
+        return max(weeks + 1, 1)
+    }
+
     func weeksBack(_ count: Int) -> [Date] {
         (0..<count).reversed().compactMap {
             calendar.date(byAdding: .weekOfYear, value: -$0, to: currentWeekStart)
