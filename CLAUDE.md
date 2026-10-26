@@ -38,7 +38,9 @@ Details stehen in `README.md`.
 
 **Build-Stand:** Der Stand vom 25.10.2026 baut laut Joshi am 26.10.2026 fehlerfrei. Er umfasst das XP-System mit Comeback C + D, das entschlackte Dashboard, „Training starten“ fest unten, die Testszenarien und die Technik-Fotos (Layout passt laut Joshi). Strong-Import und Dashboard-Raster B1 laufen laut Joshi („funktioniert super“). Im Detail getestet ist das meiste noch nicht (siehe offener Punkt 2).
 
-**Ungetestet seit dem letzten Build (alles vom 26.10.2026):**
+**Build vom 26.10.2026, Code-Stand 15:16:** baut laut Joshi fehlerfrei, die App startet mit der neuen Datenbank-Versionierung (`SchemaV1`, Einstellungen erreichbar). Alles darunter kompiliert also, ist aber inhaltlich noch nicht im Detail getestet.
+
+**Funktional noch ungetestet (alles vom 26.10.2026):**
 - **Aus Joshis Gym-Test (26.10.2026):**
   - „Pause vorbei!“-Vollbild (`RestDoneOverlay`) komplett entfernt. Am Pausenende in der App nur Vibration, die Pausen-Karte verschwindet. Live Activity und Mitteilung bleiben.
   - „Training abschließen“ lädt lange: `ProgressCache` merkt sich jetzt die Kopie jedes abgeschlossenen Trainings (`snapshots`, nach `persistentModelID`). Beim Abschluss wird nur das neue Training gelesen, und das Ergebnis landet direkt im Zwischenspeicher fürs Dashboard (vorher: ganzer Verlauf neu gelesen, danach durch `invalidate()` gleich noch einmal). `invalidate()` leert auch die Kopien, deshalb nach jedem Bearbeiten abgeschlossener Trainings weiter aufrufen. Debug-Ausgabe „Kopien holen“ zeigt die Lesezeit.
@@ -190,7 +192,7 @@ Joshi will: Ein einmal verdientes Abzeichen bleibt für immer, jedes Abzeichen g
 - **Entscheidung (Option 1):** Nur die Freischaltung speichern (Abzeichen-ID + Datum), als eigener Datentyp in der Datenbank über `SchemaV2` mit Migration. XP, Level und Streak bleiben aus dem Verlauf berechnet. Verworfen: alles speichern (XP als Buchungen; Fehler und Regeländerungen wären nicht mehr rückwirkend korrigierbar) und Wochen-Zwischenstände (nur Tempo, löst das Problem nicht).
 - **Regel 1:** Beispiel-Trainings (`isDemo`) zählen nie für Abzeichen. Sonst bekäme jeder neue Nutzer sofort Abzeichen aus den Beispieldaten.
 - **Regel 2:** Bei „Beispieldaten löschen“ und „Strong-Import entfernen“ werden die Abzeichen einmal neu geprüft: Was aus den verbliebenen echten Trainings verdient ist, bleibt, der Rest verschwindet. Bei jedem anderen Löschen, Bearbeiten oder höheren Wochenziel bleiben gespeicherte Abzeichen.
-- Erst bauen, wenn der erste Start mit `SchemaV1` auf Joshis iPhone geklappt hat.
+- Voraussetzung erfüllt: Der erste Start mit `SchemaV1` hat am 26.10.2026 geklappt. Kann jetzt gebaut werden.
 
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
