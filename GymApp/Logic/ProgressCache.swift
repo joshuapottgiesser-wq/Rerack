@@ -3,6 +3,9 @@
 //
 //  Zwischenspeicher für die `ProgressEngine`. Dashboard, Statistik, Erfolge und Abschluss teilen
 //  sich eine Berechnung, statt den ganzen Verlauf jeweils neu durchzurechnen.
+//  Zusätzlich merkt er sich die Kopie jedes abgeschlossenen Trainings (`WorkoutSnapshot`). Das Lesen
+//  aus der Datenbank war der teure Teil (489 von 508 ms bei 336 Trainings). Nach einem neuen Training
+//  wird deshalb nur dieses eine Training gelesen, nicht wieder der ganze Verlauf.
 //
 
 import Foundation
@@ -30,6 +33,9 @@ final class ProgressCache {
     @ObservationIgnored private var cached: ProgressEngine?
     @ObservationIgnored private var cachedKey: Key?
     @ObservationIgnored private var prefetched = false
+    /// Kopien abgeschlossener Trainings, nach Datenbank-ID. Abgeschlossene Trainings ändern sich nur
+    /// beim Bearbeiten, danach leert `invalidate()` diesen Speicher.
+    @ObservationIgnored private var snapshots: [PersistentIdentifier: WorkoutSnapshot] = [:]
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -58,7 +64,18 @@ final class ProgressCache {
         if !prefetched, let context = finished.first?.modelContext {
             prefetch(context)
         }
-        let engine = ProgressEngine(workouts: finished, weeklyGoal: weeklyGoal)
+        // Kopien vorab holen (neue Trainings werden dabei einmal gelesen). Die Engine bekommt danach
+        // nur eine einfache Nachschlage-Tabelle, die nichts mehr aus der Datenbank liest.
+        let table: [ObjectIdentifier: WorkoutSnapshot] = ProgressEngine.measure("Kopien holen") {
+            var result: [ObjectIdentifier: WorkoutSnapshot] = [:]
+            for workout in finished {
+                result[ObjectIdentifier(workout)] = snapshot(of: workout)
+            }
+            return result
+        }
+        let engine = ProgressEngine(workouts: finished, weeklyGoal: weeklyGoal) { workout in
+            table[ObjectIdentifier(workout)] ?? WorkoutSnapshot(workout)
+        }
         cached = engine
         cachedKey = key
         return engine
@@ -79,10 +96,26 @@ final class ProgressCache {
         }
     }
 
-    /// Zwischenspeicher sofort verwerfen, z. B. direkt nach dem Abschluss eines Trainings.
+    /// Kopie eines abgeschlossenen Trainings: aus dem Speicher, sonst einmal aus der Datenbank lesen.
+    private func snapshot(of workout: Workout) -> WorkoutSnapshot {
+        let key = workout.persistentModelID
+        if var known = snapshots[key] {
+            // Die Kopie gehört zum selben Training, das Objekt kann aber neu geladen worden sein.
+            known.id = ObjectIdentifier(workout)
+            return known
+        }
+        let fresh = WorkoutSnapshot(workout)
+        snapshots[key] = fresh
+        return fresh
+    }
+
+    /// Alles verwerfen, auch die Kopien. Nötig, wenn ein abgeschlossenes Training inhaltlich geändert
+    /// wurde (z. B. in `WorkoutEditView`). Nicht nötig nach einem neuen oder gelöschten Training,
+    /// das erkennt der Zwischenspeicher selbst an der geänderten Trainingsliste.
     func invalidate() {
         cached = nil
         cachedKey = nil
+        snapshots = [:]
         version += 1
     }
 }

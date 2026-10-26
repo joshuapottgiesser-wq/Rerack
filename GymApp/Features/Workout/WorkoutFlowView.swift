@@ -75,8 +75,12 @@ struct WorkoutFlowView: View {
         try? context.save()
         RestTimerService.stop()
 
-        let after = ProgressEngine(workouts: others + [workout], weeklyGoal: weeklyGoal)
-        ProgressCache.shared.invalidate()
+        // Stand NACH dem Training über den Zwischenspeicher: Liest nur dieses eine Training neu,
+        // alle anderen kommen als fertige Kopie. Vorher wurde hier der ganze Verlauf neu gelesen
+        // (~0,5 s bei 336 Trainings) und danach beim Dashboard gleich noch einmal, weil `invalidate()`
+        // den Speicher geleert hat. Das Ergebnis passt genau zur Trainingsliste, die das Dashboard
+        // danach anfragt, also wird dort nichts mehr neu gerechnet.
+        let after = ProgressCache.shared.engine(workouts: others + [workout], weeklyGoal: weeklyGoal)
         path = []
         summary = WorkoutSummary.make(workout: workout, before: before, after: after)
         Haptics.success()

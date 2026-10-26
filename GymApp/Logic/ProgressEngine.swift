@@ -79,7 +79,9 @@ struct ItemSnapshot {
 }
 
 struct WorkoutSnapshot {
-    let id: ObjectIdentifier
+    /// Speicheradresse des Trainings-Objekts, für `xp(for:)`. `var`, weil `ProgressCache` sie bei einer
+    /// wiederverwendeten Kopie auf das aktuelle Objekt setzt.
+    var id: ObjectIdentifier
     let startedAt: Date
     /// Übungen in Trainings-Reihenfolge.
     let items: [ItemSnapshot]
@@ -474,7 +476,10 @@ struct ProgressEngine {
     /// der ganze Verlauf durchsucht (Streak, Kraftkurve, Volumen), das wächst mit vielen Trainings.
     private let byWeek: [Date: [WorkoutSnapshot]]
 
-    init(workouts: [Workout], weeklyGoal: Int, now: Date = .now) {
+    /// `snapshot` liefert die Kopie eines Trainings. Standard: jedes Mal frisch aus der Datenbank lesen.
+    /// `ProgressCache` übergibt hier seinen Zwischenspeicher, dann wird nur gelesen, was neu ist.
+    init(workouts: [Workout], weeklyGoal: Int, now: Date = .now,
+         snapshot: (Workout) -> WorkoutSnapshot = WorkoutSnapshot.init) {
         #if DEBUG
         let measureStart = Date()
         #endif
@@ -494,7 +499,7 @@ struct ProgressEngine {
         #if DEBUG
         let readStart = Date()
         #endif
-        let snapshots = finished.map(WorkoutSnapshot.init)
+        let snapshots = finished.map(snapshot)
         #if DEBUG
         let readMs = Date().timeIntervalSince(readStart) * 1000
         #endif

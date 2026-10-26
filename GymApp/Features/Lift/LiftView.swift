@@ -3,6 +3,7 @@
 //
 //  Das Lift-Fenster für eine Übung: Gewicht und Wiederholungen einstellen, Satz abhaken,
 //  Rekord erkennen, Pausentimer starten (mit Live Activity und Mitteilung) und zur nächsten Übung wechseln.
+//  Am Pausenende vibriert das iPhone nur, ein eigener Hinweis-Bildschirm erscheint nicht.
 //  Gespeichert wird nach jedem Satz, damit beim Beenden der App nichts verloren geht.
 //
 
@@ -28,7 +29,6 @@ struct LiftView: View {
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
     @State private var justRecord: String?
-    @State private var showRestDone = false
     @State private var entry: EntryKind?
     @State private var showPicker = false
     @State private var itemsBeforePicker: Set<PersistentIdentifier> = []
@@ -125,16 +125,6 @@ struct LiftView: View {
                 .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
-
-            if showRestDone {
-                RestDoneOverlay(nextUp: nextUpText()) {
-                    withAnimation(.easeOut(duration: 0.25)) {
-                        showRestDone = false
-                    }
-                }
-                .transition(.opacity.combined(with: .scale(scale: 1.05)))
-                .zIndex(2)
-            }
         }
         .safeAreaInset(edge: .bottom) {
             primaryAction
@@ -150,13 +140,14 @@ struct LiftView: View {
             if wait > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
             }
+            // Pausenende: nur Vibration, die Pausen-Karte verschwindet. Den Vollbild-Hinweis
+            // „Pause vorbei!“ gibt es nicht mehr (Joshi, 26.10.2026: soll komplett raus).
             if !Task.isCancelled && restEnd == end {
                 Haptics.success()
-                restEnd = nil
-                RestTimerService.stop()
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
-                    showRestDone = true
+                withAnimation(.snappy) {
+                    restEnd = nil
                 }
+                RestTimerService.stop()
             }
         }
         .onAppear {
@@ -629,7 +620,6 @@ struct LiftView: View {
     // Rekord wird VOR dem Speichern des Satzes geprüft, gegen alle früheren Trainings plus die heutigen erledigten Sätze.
     private func completeSet() {
         guard let set = activeSet else { return }
-        showRestDone = false
         let book = recordBook()
         let record = book.isRecord(name: current.name, weight: weight, reps: reps)
 

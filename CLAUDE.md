@@ -39,6 +39,9 @@ Details stehen in `README.md`.
 **Build-Stand:** Der Stand vom 25.10.2026 baut laut Joshi am 26.10.2026 fehlerfrei. Er umfasst das XP-System mit Comeback C + D, das entschlackte Dashboard, „Training starten“ fest unten, die Testszenarien und die Technik-Fotos (Layout passt laut Joshi). Strong-Import und Dashboard-Raster B1 laufen laut Joshi („funktioniert super“). Im Detail getestet ist das meiste noch nicht (siehe offener Punkt 2).
 
 **Ungetestet seit dem letzten Build (alles vom 26.10.2026):**
+- **Aus Joshis Gym-Test (26.10.2026):**
+  - „Pause vorbei!“-Vollbild (`RestDoneOverlay`) komplett entfernt. Am Pausenende in der App nur Vibration, die Pausen-Karte verschwindet. Live Activity und Mitteilung bleiben.
+  - „Training abschließen“ lädt lange: `ProgressCache` merkt sich jetzt die Kopie jedes abgeschlossenen Trainings (`snapshots`, nach `persistentModelID`). Beim Abschluss wird nur das neue Training gelesen, und das Ergebnis landet direkt im Zwischenspeicher fürs Dashboard (vorher: ganzer Verlauf neu gelesen, danach durch `invalidate()` gleich noch einmal). `invalidate()` leert auch die Kopien, deshalb nach jedem Bearbeiten abgeschlossener Trainings weiter aufrufen. Debug-Ausgabe „Kopien holen“ zeigt die Lesezeit.
 - **Befunde aus dem Code-Review umgesetzt (Code-Stand siehe BuildInfo):**
   - S1: `AppDatabase` lädt die Datenbank mit `SchemaV1` + `GymMigrationPlan`. Bei Fehler `DatabaseErrorView` statt Absturz. **Erster Start nach dem Update ist der wichtigste Test:** Öffnet die App normal und sind alle Trainings da, passt die Versionierung zum bestehenden Speicher.
   - S2: `GymApp/PrivacyInfo.xcprivacy` (UserDefaults CA92.1, Datei-Zeitstempel DDA9.1). In Xcode prüfen, dass die Datei im Target „GymApp“ unter „Copy Bundle Resources“ landet.
@@ -181,6 +184,9 @@ Dokument mit allen Befunden: https://claude.ai/artifact/GFfJXeRt7Zw1sdCtVVJv3G. 
 - **Geändert:** Kopf-Kommentar in allen 38 Swift-Dateien plus Erklärungen an schwierigen Stellen (XPLedger, CSV-Leser, Start-Ablauf, Abschluss, Pausentimer). Toter Code entfernt: `volumeTarget`, `StepButtonStyle`, `RecordBook.maxWeight(name:)`, `AppFont.body`. `TestScenarios.swift` steht jetzt in `#if DEBUG`.
 - **Wichtigste offene Befunde:** (S1) `fatalError` beim Laden der Datenbank → vor TestFlight `VersionedSchema` + Migrationsplan + Fehlerbildschirm. (S2) `PrivacyInfo.xcprivacy` fehlt (UserDefaults, Datei-Zeitstempel in `BuildInfo.builtAt`). (Q1) Keine Tests für XP/Comeback/Import. (Q2) Abzeichen „4 Wochen Streak“ nutzt die aktuelle statt der längsten Serie. (S3) Strong-Import-Grenzen: erledigt am 26.10.2026. **S1, S2, S6, Q2, Q3, Q4, Q7 umgesetzt am 26.10.2026 (ungetestet).** Offen: Q1 Tests, Q5 `persistentModelID`, Q6 verschluckte Fehler, Q8 Strict Concurrency, Q9 Vorlagen-Namen. Doppelten Code zusammenführen hat laut Joshi keine Priorität, solange es keinen konkreten Vorteil bringt.
 - Doppelter Code (Einstellungs-Schlüssel als Text, Kalender, Rekord-Suche, Gold-Schriftfarbe) ist im Dokument aufgelistet, aber bewusst nicht umgebaut.
+
+### Abzeichen dauerhaft speichern (besprochen am 26.10.2026, noch nicht gebaut)
+Joshi will: Ein einmal verdientes Abzeichen bleibt für immer, jedes Abzeichen gibt es nur einmal. Heute werden Abzeichen bei jedem Öffnen aus dem Verlauf berechnet und können durch ein höheres Wochenziel oder gelöschte Trainings wieder verschwinden. Plan: Freischaltung (Abzeichen-ID + Datum) als eigener Datentyp in der Datenbank speichern, über `SchemaV2` mit Migration. Erst bauen, wenn der erste Start mit `SchemaV1` auf Joshis iPhone geklappt hat. XP, Level und Streak bleiben berechnet.
 
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
