@@ -14,6 +14,9 @@ struct SettingsView: View {
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
+    @Query(filter: #Predicate<Workout> { $0.importSource != nil }) private var importedWorkouts: [Workout]
+    @State private var confirmRemoveImport = false
+    @State private var removedImportCount: Int?
 
     var body: some View {
         NavigationStack {
@@ -87,6 +90,44 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                         .glassCard(padding: 16)
+
+                        if !importedWorkouts.isEmpty {
+                            Button(role: .destructive) {
+                                confirmRemoveImport = true
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Label(L("Strong-Import entfernen", "Remove Strong import"), systemImage: "arrow.uturn.backward")
+                                        .font(.system(size: 15, weight: .bold))
+                                    Text(importedWorkouts.count == 1
+                                         ? L("1 Training aus Strong", "1 workout from Strong")
+                                         : L("\(Fmt.int(importedWorkouts.count)) Trainings aus Strong", "\(Fmt.int(importedWorkouts.count)) workouts from Strong"))
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(Theme.muted)
+                                        .padding(.leading, 30)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .glassCard(padding: 16)
+                            .confirmationDialog(L("Strong-Import entfernen?", "Remove Strong import?"), isPresented: $confirmRemoveImport, titleVisibility: .visible) {
+                                Button(L("\(importedWorkouts.count) Trainings löschen", "Delete \(importedWorkouts.count) workouts"), role: .destructive) {
+                                    removedImportCount = StrongImport.removeImported(context: context)
+                                    Haptics.success()
+                                }
+                                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+                            } message: {
+                                Text(L("Alle Trainings aus Strong werden gelöscht. Trainings, die du in der App erfasst hast, bleiben. Du kannst die Datei danach jederzeit neu importieren.",
+                                       "All workouts from Strong will be deleted. Workouts you logged in the app stay. You can import the file again any time."))
+                            }
+                        }
+
+                        if let removedImportCount {
+                            Label(removedImportCount == 1
+                                  ? L("1 Training aus Strong entfernt.", "1 workout from Strong removed.")
+                                  : L("\(Fmt.int(removedImportCount)) Trainings aus Strong entfernt.", "\(Fmt.int(removedImportCount)) workouts from Strong removed."),
+                                  systemImage: "checkmark.circle.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                        }
 
                         if !demoWorkouts.isEmpty {
                             Button(role: .destructive) {

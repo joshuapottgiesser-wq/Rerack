@@ -8,6 +8,8 @@ final class Exercise {
     var muscle: String
     var equipment: String
     var isCustom: Bool
+    /// Herkunft, wenn die Übung bei einem Import angelegt wurde (z. B. "strong"). Sonst leer.
+    var importSource: String? = nil
 
     init(name: String, muscle: String, equipment: String, isCustom: Bool = false) {
         self.name = name
@@ -38,6 +40,9 @@ final class Workout {
     var startedAt: Date
     var finishedAt: Date?
     var isDemo: Bool
+    /// Herkunft, wenn das Training importiert wurde (z. B. "strong"). Sonst leer.
+    /// Damit lässt sich ein Import später gesammelt entfernen.
+    var importSource: String? = nil
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutExercise.workout)
     var items: [WorkoutExercise] = []

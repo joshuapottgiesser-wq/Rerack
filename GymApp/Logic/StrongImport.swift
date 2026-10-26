@@ -316,7 +316,13 @@ enum StrongImport {
             demo.forEach { context.delete($0) }
         }
 
-        var existing = Set(((try? context.fetch(FetchDescriptor<Workout>())) ?? []).filter { !$0.isDemo || !removeDemo }.map { key(start: $0.startedAt, title: $0.title) })
+        // Vorhandene Trainings nach Start + Name. Trainings aus einem Import, bevor es die Markierung
+        // `importSource` gab, werden beim erneuten Import nachträglich markiert, damit sie sich entfernen lassen.
+        var existingByKey: [String: Workout] = [:]
+        for workout in (try? context.fetch(FetchDescriptor<Workout>())) ?? [] where !workout.isDemo || !removeDemo {
+            existingByKey[key(start: workout.startedAt, title: workout.title)] = workout
+        }
+        var existing = Set(existingByKey.keys)
         let library = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
         var muscles: [String: String] = [:]
         for exercise in library { muscles[exercise.name.lowercased()] = exercise.muscle }
@@ -327,10 +333,17 @@ enum StrongImport {
 
         for parsed in preview.workouts {
             let workoutKey = key(start: parsed.startedAt, title: parsed.title)
-            guard !existing.contains(workoutKey) else { duplicates += 1; continue }
+            guard !existing.contains(workoutKey) else {
+                duplicates += 1
+                if let old = existingByKey[workoutKey], old.importSource == nil, !old.isDemo {
+                    old.importSource = sourceTag
+                }
+                continue
+            }
             existing.insert(workoutKey)
 
             let workout = Workout(title: parsed.title, startedAt: parsed.startedAt)
+            workout.importSource = sourceTag
             context.insert(workout)
 
             // Sätze nach Übung gruppieren, Reihenfolge wie in Strong.
@@ -342,7 +355,9 @@ enum StrongImport {
                 let name = targetName(for: set.exercise)
                 if muscles[name.lowercased()] == nil {
                     let muscle = muscle(for: name)
-                    context.insert(Exercise(name: name, muscle: muscle, equipment: equipment(for: set.exercise), isCustom: true))
+                    let exercise = Exercise(name: name, muscle: muscle, equipment: equipment(for: set.exercise), isCustom: true)
+                    exercise.importSource = sourceTag
+                    context.insert(exercise)
                     muscles[name.lowercased()] = muscle
                     newExercises += 1
                 }
@@ -373,5 +388,36 @@ enum StrongImport {
         try? context.save()
 
         return Result(imported: imported, duplicates: duplicates, newExercises: newExercises)
+    }
+
+    /// Markierung für alles, was aus Strong kommt.
+    static let sourceTag = "strong"
+
+    /// Entfernt alle Trainings aus dem Strong-Import. Eigene Trainings bleiben.
+    /// Beim Import angelegte Übungen werden nur gelöscht, wenn sie nirgends mehr vorkommen
+    /// (kein Training, keine Vorlage). Gibt die Zahl der entfernten Trainings zurück.
+    @MainActor
+    @discardableResult
+    static func removeImported(context: ModelContext) -> Int {
+        let tag = sourceTag
+        let marked = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.importSource != nil }))) ?? []
+        let imported = marked.filter { $0.importSource == tag }
+        guard !imported.isEmpty else { return 0 }
+        imported.forEach { context.delete($0) }
+        try? context.save()
+
+        var stillUsed = Set(((try? context.fetch(FetchDescriptor<WorkoutExercise>())) ?? []).map { $0.name.lowercased() })
+        for template in (try? context.fetch(FetchDescriptor<WorkoutTemplate>())) ?? [] {
+            stillUsed.formUnion(template.exerciseNames.map { $0.lowercased() })
+        }
+        let exercises = (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate<Exercise> { $0.importSource != nil }))) ?? []
+        for exercise in exercises where exercise.importSource == tag && !stillUsed.contains(exercise.name.lowercased()) {
+            context.delete(exercise)
+        }
+
+        let finished = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.finishedAt != nil }))) ?? []
+        RecordRecalculator.recompute(finished)
+        try? context.save()
+        return imported.count
     }
 }

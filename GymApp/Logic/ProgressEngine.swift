@@ -388,8 +388,14 @@ struct ProgressEngine {
     let now: Date
     let calendar: Calendar
     let ledger: XPLedger
+    /// Trainings nach Kalenderwoche, einmal vorsortiert. Vorher wurde für jede Wochenabfrage
+    /// der ganze Verlauf durchsucht (Streak, Kraftkurve, Volumen), das wächst mit vielen Trainings.
+    private let byWeek: [Date: [Workout]]
 
     init(workouts: [Workout], weeklyGoal: Int, now: Date = .now) {
+        #if DEBUG
+        let measureStart = Date()
+        #endif
         let finished = workouts
             .filter { $0.finishedAt != nil }
             .sorted { $0.startedAt < $1.startedAt }
@@ -404,6 +410,22 @@ struct ProgressEngine {
         self.now = now
         self.calendar = cal
         self.ledger = XPLedger.build(workouts: finished, weeklyGoal: goal, calendar: cal, now: now)
+
+        var groups: [Date: [Workout]] = [:]
+        for workout in finished {
+            let start = cal.dateInterval(of: .weekOfYear, for: workout.startedAt)?.start ?? cal.startOfDay(for: workout.startedAt)
+            groups[start, default: []].append(workout)
+        }
+        self.byWeek = groups
+
+        #if DEBUG
+        // Nur in Builds aus Xcode: meldet in der Konsole, wenn die Berechnung spürbar Zeit braucht.
+        // Ein Bild hat bei 60 Hz etwa 16 ms. Bleibt die Konsole still, ist alles unter 4 ms.
+        let ms = Date().timeIntervalSince(measureStart) * 1000
+        if ms > 4 {
+            print("⏱ ProgressEngine: \(finished.count) Trainings in \(String(format: "%.1f", ms)) ms")
+        }
+        #endif
     }
 
     // MARK: Wochen
@@ -415,7 +437,7 @@ struct ProgressEngine {
     var currentWeekStart: Date { weekStart(now) }
 
     func sessions(inWeekOf start: Date) -> [Workout] {
-        workouts.filter { weekStart($0.startedAt) == start }
+        byWeek[start] ?? []
     }
 
     var workoutsThisWeek: [Workout] { sessions(inWeekOf: currentWeekStart) }
@@ -520,8 +542,9 @@ struct ProgressEngine {
         return result
     }
 
+    /// Aus dem XP-Ledger, damit nicht der ganze Verlauf ein zweites Mal durchgerechnet wird.
     var recordsThisWeek: Int {
-        recordDates.filter { weekStart($0.date) == currentWeekStart }.count
+        ledger.weekProgress[currentWeekStart]?.records ?? 0
     }
 
     var recordsThisMonth: Int {
