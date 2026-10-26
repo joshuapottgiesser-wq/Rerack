@@ -85,9 +85,8 @@ struct AchievementsView: View {
             Badge(id: "first", title: L("Erster Schritt", "First step"), detail: L("1 Training", "1 workout"), symbol: "figure.strengthtraining.traditional", unlocked: count >= 1),
             Badge(id: "ten", title: L("Dranbleiber", "Regular"), detail: L("10 Trainings", "10 workouts"), symbol: "10.circle.fill", unlocked: count >= 10),
             Badge(id: "fifty", title: L("Eiserner Wille", "Iron will"), detail: L("50 Trainings", "50 workouts"), symbol: "50.circle.fill", unlocked: count >= 50),
-            // Review 26.10.2026: Nutzt die aktuelle Serie. Bricht sie, ist das Abzeichen wieder gesperrt.
-            // Passt nicht zu „dauerhafte Abzeichen“ und „Pausen verzeihen“ → besser die längste je erreichte Serie.
-            Badge(id: "streak4", title: L("Feuer", "On fire"), detail: L("4 Wochen Streak", "4-week streak"), symbol: "flame.fill", unlocked: engine.streakWeeks >= 4),
+            // Längste je erreichte Serie, nicht die aktuelle: Ein Abzeichen geht durch eine Pause nicht verloren.
+            Badge(id: "streak4", title: L("Feuer", "On fire"), detail: L("4 Wochen Streak", "4-week streak"), symbol: "flame.fill", unlocked: engine.longestStreakWeeks >= 4),
             Badge(id: "record", title: L("Rekordjäger", "Record hunter"), detail: L("Erster Rekord", "First record"), symbol: "trophy.fill", unlocked: records >= 1),
             Badge(id: "hundred", title: L("100 Tonnen", "100 tonnes"), detail: L("Gesamtvolumen", "Total volume"), symbol: "scalemass.fill", unlocked: tons >= 100)
         ]

@@ -158,7 +158,9 @@ struct WorkoutEditView: View {
     private var titleBinding: Binding<String> {
         Binding(
             get: { Names.show(workout.title) },
-            set: { workout.title = $0 }
+            // Höchstens 40 Zeichen wie im laufenden Training. Angezeigte englische Standardnamen
+            // werden wieder deutsch gespeichert (Q4).
+            set: { workout.title = Names.stored(String($0.prefix(40))) }
         )
     }
 

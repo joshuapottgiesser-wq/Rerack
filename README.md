@@ -19,6 +19,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | **Erfolge** | Level und Abzeichen |
 | **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Beispieldaten löschen |
 | **Strong-Import** | Einstellungen → Daten → „Aus Strong importieren“: CSV-Export aus Strong wählen, Vorschau (Trainings, Zeitraum, Sätze), kg/lbs, Import. Aufwärmsätze werden übersprungen, Übungen zugeordnet oder als eigene angelegt, doppelte Trainings erkannt. Läuft nur auf dem iPhone. Unter Einstellungen → Daten → „Strong-Import entfernen“ lässt sich alles aus Strong wieder löschen, eigene Trainings bleiben |
+| **CSV-Export** | Einstellungen → Daten → „Trainings exportieren (CSV)“: alle abgeschlossenen Trainings im Strong-Format plus Muskelgruppe und Gerät, gespeichert, wo du willst (z. B. Dateien, iCloud Drive). Lässt sich über „Aus Strong importieren“ wieder einlesen, z. B. auf einem neuen iPhone. Schutz gegen Formel-Injection in Excel/Numbers |
 
 Beim ersten Start legt die App **Beispiel-Trainings der letzten 10 Wochen** an, damit Dashboard und Statistik direkt etwas zeigen. Unter **Einstellungen → Beispieldaten löschen** sind sie mit einem Tap weg.
 

@@ -170,7 +170,8 @@ struct WorkoutOverviewView: View {
             get: { workout.title == "Freies Training" ? "" : Names.show(workout.title) },
             set: { newValue in
                 let trimmed = String(newValue.prefix(40))
-                workout.title = trimmed.trimmingCharacters(in: .whitespaces).isEmpty ? "Freies Training" : trimmed
+                // Angezeigte englische Standardnamen wieder deutsch speichern (Q4).
+                workout.title = trimmed.trimmingCharacters(in: .whitespaces).isEmpty ? "Freies Training" : Names.stored(trimmed)
             }
         )
     }

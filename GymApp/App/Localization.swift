@@ -143,4 +143,12 @@ enum Names {
         guard AppLanguage.isEnglish else { return stored }
         return english[stored] ?? stored
     }
+
+    /// Umkehrung von `show`: Tippt jemand in der englischen App „Free Workout“, wird wieder
+    /// „Freies Training“ gespeichert. So bleibt der gespeicherte Name deutsch und wird weiter übersetzt
+    /// (Q4 aus dem Code-Review). Eigene Namen bleiben unverändert.
+    static func stored(_ shown: String) -> String {
+        guard AppLanguage.isEnglish else { return shown }
+        return english.first { $0.value == shown }?.key ?? shown
+    }
 }

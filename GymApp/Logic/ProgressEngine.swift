@@ -31,22 +31,30 @@ struct RecordBook {
         }
     }
 
+    /// Gewichte werden vor dem Vergleich auf 0,25 kg gerundet (Q7 aus dem Code-Review). Sonst zählen
+    /// z. B. umgerechnete lbs-Werte aus dem Strong-Import (61,23 kg und 61,24 kg) als verschiedene Gewichte,
+    /// und „mehr Wiederholungen bei gleichem Gewicht“ würde nie greifen.
+    static func key(_ weight: Double) -> Double {
+        (weight * 4).rounded() / 4
+    }
+
     // Die allererste Eintragung einer Übung ist nie ein Rekord (es gibt noch nichts zu schlagen).
-    // Gewichte werden exakt verglichen. Das klappt, weil Gewichte in festen Schritten (z. B. 2,5 kg) entstehen.
     func isRecord(name: String, weight: Double, reps: Int) -> Bool {
         guard let currentMax = maxWeights[name], reps > 0 else { return false }
-        if weight > currentMax { return true }
-        if let best = repsTable[name]?[weight] { return reps > best }
+        let w = Self.key(weight)
+        if w > currentMax { return true }
+        if let best = repsTable[name]?[w] { return reps > best }
         return false
     }
 
     func bestReps(name: String, weight: Double) -> Int? {
-        repsTable[name]?[weight]
+        repsTable[name]?[Self.key(weight)]
     }
 
     mutating func register(name: String, weight: Double, reps: Int) {
-        maxWeights[name] = max(maxWeights[name] ?? 0, weight)
-        repsTable[name, default: [:]][weight] = max(repsTable[name]?[weight] ?? 0, reps)
+        let w = Self.key(weight)
+        maxWeights[name] = max(maxWeights[name] ?? 0, w)
+        repsTable[name, default: [:]][w] = max(repsTable[name]?[w] ?? 0, reps)
     }
 }
 
@@ -583,7 +591,7 @@ struct ProgressEngine {
     }
 
     // Geht von der aktuellen Woche rückwärts, bis eine Woche ohne erreichtes Ziel kommt.
-    // Hinweis Review 26.10.2026: Bricht die Serie, ist das Abzeichen „4 Wochen Streak“ wieder gesperrt (siehe AchievementsView).
+    // Für Abzeichen zählt `longestStreakWeeks`, damit eine Pause nichts wieder wegnimmt.
     /// Wochen in Folge mit erreichtem Ziel. Die laufende Woche bricht die Serie nicht.
     var streakWeeks: Int {
         var streak = goalReached(inWeekOf: currentWeekStart) ? 1 : 0
@@ -598,6 +606,25 @@ struct ProgressEngine {
             }
         }
         return streak
+    }
+
+    /// Längste Serie, die je erreicht wurde (Q2 aus dem Code-Review). Für Abzeichen: Einmal verdient,
+    /// bleibt ein Abzeichen auch nach einer Pause freigeschaltet („Pausen verzeihen“).
+    var longestStreakWeeks: Int {
+        let reachedWeeks = byWeek.keys.filter { goalReached(inWeekOf: $0) }.sorted()
+        var best = 0
+        var run = 0
+        var previousWeek: Date?
+        for week in reachedWeeks {
+            if let last = previousWeek, calendar.date(byAdding: .weekOfYear, value: 1, to: last) == week {
+                run += 1
+            } else {
+                run = 1
+            }
+            best = max(best, run)
+            previousWeek = week
+        }
+        return max(best, streakWeeks)
     }
 
     // MARK: Rekorde

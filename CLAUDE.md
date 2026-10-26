@@ -28,6 +28,8 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Eingaben begrenzen mit `InputLimits` (0–1000 kg, 1–200 Wdh.).
 - Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`.
 - Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“).
+- **Datenmodell ändern nur mit neuer Schema-Version** (`GymApp/App/AppDatabase.swift`, Anleitung oben in der Datei): alte Modelle in `SchemaV1` einfrieren, `SchemaV2` + Migrationsschritt anlegen. Sonst kann ein Update die Datenbank nicht mehr öffnen.
+- Neue Required-Reason-APIs (UserDefaults, Datei-Zeitstempel, Systemlaufzeit, Speicherplatz …) in `GymApp/PrivacyInfo.xcprivacy` eintragen. Sobald Daten das iPhone verlassen (Feedback, Community), dort auch `NSPrivacyCollectedDataTypes` ergänzen.
 
 ## Was die App schon kann
 
@@ -37,6 +39,11 @@ Details stehen in `README.md`.
 **Build-Stand:** Der Stand vom 25.10.2026 baut laut Joshi am 26.10.2026 fehlerfrei. Er umfasst das XP-System mit Comeback C + D, das entschlackte Dashboard, „Training starten“ fest unten, die Testszenarien und die Technik-Fotos (Layout passt laut Joshi). Strong-Import und Dashboard-Raster B1 laufen laut Joshi („funktioniert super“). Im Detail getestet ist das meiste noch nicht (siehe offener Punkt 2).
 
 **Ungetestet seit dem letzten Build (alles vom 26.10.2026):**
+- **Befunde aus dem Code-Review umgesetzt (Code-Stand siehe BuildInfo):**
+  - S1: `AppDatabase` lädt die Datenbank mit `SchemaV1` + `GymMigrationPlan`. Bei Fehler `DatabaseErrorView` statt Absturz. **Erster Start nach dem Update ist der wichtigste Test:** Öffnet die App normal und sind alle Trainings da, passt die Versionierung zum bestehenden Speicher.
+  - S2: `GymApp/PrivacyInfo.xcprivacy` (UserDefaults CA92.1, Datei-Zeitstempel DDA9.1). In Xcode prüfen, dass die Datei im Target „GymApp“ unter „Copy Bundle Resources“ landet.
+  - S6: CSV-Export in den Einstellungen (`CSVExport.swift`), Strong-Format + Spalten `Muscle`/`Equipment`, Formel-Injection-Schutz. Wiedereinlesen über den Strong-Import, Sicherungen bekommen die Markierung `backup` und werden von „Strong-Import entfernen“ nicht gelöscht.
+  - Q2: Abzeichen „4 Wochen Streak“ nutzt `longestStreakWeeks`. Q3: Statistik zeigt „−X kg“ bzw. „stabil“ wie das Dashboard. Q4: `Names.stored` speichert englisch angezeigte Standardnamen wieder deutsch. Q7: `RecordBook` rundet Gewichte auf 0,25 kg.
 - **Strong-Import begrenzt (S3, 26.10.2026):** Dateien über 20 MB werden abgelehnt (nur 20 MB + 1 Byte werden gelesen, `StrongImport.maxFileBytes`), Übungs- und Trainingsnamen auf 40 Zeichen gekürzt (`maxNameLength`).
 - **Code-Review:** nur Kommentare, entfernter toter Code und `#if DEBUG` um `TestScenarios.swift`. Sollte sich ohne Verhaltensänderung bauen lassen.
 - **Strong-Import entfernen:** Einstellungen → Daten → „Strong-Import entfernen“ (nur sichtbar, wenn es markierte Trainings gibt), mit Rückfrage. Neues optionales Feld `importSource` an `Workout` und `Exercise`. `StrongImport.removeImported` löscht markierte Trainings und nur die importierten Übungen, die in keinem Training und keiner Vorlage mehr vorkommen, danach Rekorde neu. Trainings aus Joshis erstem Import sind noch nicht markiert: Strong-Datei einmal erneut importieren, dann werden die Doppelten nachträglich markiert (nichts wird doppelt angelegt).
@@ -172,7 +179,7 @@ Seite „Quests und Crew“ mit Abstimmung (Rein / Vielleicht / Raus) pro Punkt:
 
 Dokument mit allen Befunden: https://claude.ai/artifact/GFfJXeRt7Zw1sdCtVVJv3G. Sicherheit nach OWASP MASVS: Risiko niedrig (kein Netzwerk, kein Konto, keine Schlüssel, keine Pakete, Git-Historie sauber).
 - **Geändert:** Kopf-Kommentar in allen 38 Swift-Dateien plus Erklärungen an schwierigen Stellen (XPLedger, CSV-Leser, Start-Ablauf, Abschluss, Pausentimer). Toter Code entfernt: `volumeTarget`, `StepButtonStyle`, `RecordBook.maxWeight(name:)`, `AppFont.body`. `TestScenarios.swift` steht jetzt in `#if DEBUG`.
-- **Wichtigste offene Befunde:** (S1) `fatalError` beim Laden der Datenbank → vor TestFlight `VersionedSchema` + Migrationsplan + Fehlerbildschirm. (S2) `PrivacyInfo.xcprivacy` fehlt (UserDefaults, Datei-Zeitstempel in `BuildInfo.builtAt`). (Q1) Keine Tests für XP/Comeback/Import. (Q2) Abzeichen „4 Wochen Streak“ nutzt die aktuelle statt der längsten Serie. (S3) Strong-Import-Grenzen: erledigt am 26.10.2026.
+- **Wichtigste offene Befunde:** (S1) `fatalError` beim Laden der Datenbank → vor TestFlight `VersionedSchema` + Migrationsplan + Fehlerbildschirm. (S2) `PrivacyInfo.xcprivacy` fehlt (UserDefaults, Datei-Zeitstempel in `BuildInfo.builtAt`). (Q1) Keine Tests für XP/Comeback/Import. (Q2) Abzeichen „4 Wochen Streak“ nutzt die aktuelle statt der längsten Serie. (S3) Strong-Import-Grenzen: erledigt am 26.10.2026. **S1, S2, S6, Q2, Q3, Q4, Q7 umgesetzt am 26.10.2026 (ungetestet).** Offen: Q1 Tests, Q5 `persistentModelID`, Q6 verschluckte Fehler, Q8 Strict Concurrency, Q9 Vorlagen-Namen. Doppelten Code zusammenführen hat laut Joshi keine Priorität, solange es keinen konkreten Vorteil bringt.
 - Doppelter Code (Einstellungs-Schlüssel als Text, Kalender, Rekord-Suche, Gold-Schriftfarbe) ist im Dokument aufgelistet, aber bewusst nicht umgebaut.
 
 ### Idee: Cardio-Challenges pro Woche
@@ -183,10 +190,10 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 1. **Wochen-Quests festlegen** (Vorschläge und Abstimmung siehe „Weekly Challenges und Community“), **danach Winter Arc:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
-3a. **Befunde aus dem Code-Review** (Abschnitt „Code-Review“): zuerst S1 Datenbank-Absturz, S2 Datenschutz-Manifest, Q1 Tests, Q2 Streak-Abzeichen.
+3a. **Befunde aus dem Code-Review** (Abschnitt „Code-Review“): S1, S2, S3, S6, Q2, Q3, Q4, Q7 erledigt (26.10.2026). Als Nächstes Q1 Tests (braucht einmal Xcode für das Test-Target).
 3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Glas auf Inhaltskarten, Schnellstart, leerer Zustand. (Quest-Fortschritt ist mit B1 erledigt.)
 4. PR-Animation nach dem Training.
-5. CSV-Export.
+5. ~~CSV-Export~~ erledigt am 26.10.2026 (Einstellungen → Daten).
 6. Kurz-Vorlagen als mögliche nächste Idee.
 7. Später: Crew mit Duo-Pakt, Wochen-Duell und Train Together (Konzept siehe oben), Apple Watch, Apple Health.
 8. **In-App-Feedback über CloudKit bauen** (siehe Abschnitt oben), sobald der Developer Account da ist. Dazu „CSV importieren“ im Feedback-Dashboard.

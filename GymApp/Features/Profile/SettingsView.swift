@@ -2,12 +2,13 @@
 //  SettingsView.swift
 //
 //  Einstellungen: Erscheinungsbild, Sprache, Wochenziel, Pausenlänge, Gewichtsschritte,
-//  Strong-Import und das Entfernen von Beispieldaten. In Debug-Builds zusätzlich die Testszenarien.
+//  Strong-Import, CSV-Export und das Entfernen von Beispieldaten. In Debug-Builds zusätzlich die Testszenarien.
 //  Ganz unten steht der Code-Stand aus `BuildInfo`.
 //
 
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// Einstellungen: Erscheinungsbild, Sprache, Training, Daten.
 struct SettingsView: View {
@@ -25,6 +26,14 @@ struct SettingsView: View {
     @Query(filter: #Predicate<Workout> { $0.importSource != nil }) private var importedWorkouts: [Workout]
     @State private var confirmRemoveImport = false
     @State private var removedImportCount: Int?
+    @State private var exportDocument: CSVDocument?
+    @State private var showExporter = false
+    @State private var exportMessage: String?
+
+    /// Nur Trainings aus Strong. Wiederhergestellte eigene Sicherungen (`backup`) gehören nicht dazu.
+    private var strongWorkouts: [Workout] {
+        importedWorkouts.filter { $0.importSource == StrongImport.sourceTag }
+    }
 
     var body: some View {
         NavigationStack {
@@ -99,16 +108,53 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                         .glassCard(padding: 16)
 
-                        if !importedWorkouts.isEmpty {
+                        // CSV-Export (S6): Sicherung oder Wechsel. Die Datei lässt sich über
+                        // „Aus Strong importieren“ wieder einlesen.
+                        Button {
+                            exportCSV()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Label(L("Trainings exportieren (CSV)", "Export workouts (CSV)"), systemImage: "square.and.arrow.up")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Text(L("Als Sicherung in „Dateien“ speichern. Lässt sich über „Aus Strong importieren“ wieder einlesen.",
+                                       "Save a backup to Files. You can read it back in with “Import from Strong”."))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Theme.muted)
+                                    .padding(.leading, 30)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
+                        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .commaSeparatedText,
+                                      defaultFilename: CSVExport.fileName()) { result in
+                            switch result {
+                            case .success:
+                                exportMessage = L("Export gespeichert.", "Export saved.")
+                                Haptics.success()
+                            case .failure:
+                                exportMessage = L("Export konnte nicht gespeichert werden.", "Export couldn't be saved.")
+                            }
+                        }
+
+                        if let exportMessage {
+                            Label(exportMessage, systemImage: "info.circle.fill")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                        }
+
+                        if !strongWorkouts.isEmpty {
                             Button(role: .destructive) {
                                 confirmRemoveImport = true
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Label(L("Strong-Import entfernen", "Remove Strong import"), systemImage: "arrow.uturn.backward")
                                         .font(.system(size: 15, weight: .bold))
-                                    Text(importedWorkouts.count == 1
+                                    Text(strongWorkouts.count == 1
                                          ? L("1 Training aus Strong", "1 workout from Strong")
-                                         : L("\(Fmt.int(importedWorkouts.count)) Trainings aus Strong", "\(Fmt.int(importedWorkouts.count)) workouts from Strong"))
+                                         : L("\(Fmt.int(strongWorkouts.count)) Trainings aus Strong", "\(Fmt.int(strongWorkouts.count)) workouts from Strong"))
                                         .font(.system(size: 13, weight: .semibold))
                                         .foregroundStyle(Theme.muted)
                                         .padding(.leading, 30)
@@ -117,7 +163,7 @@ struct SettingsView: View {
                             }
                             .glassCard(padding: 16)
                             .confirmationDialog(L("Strong-Import entfernen?", "Remove Strong import?"), isPresented: $confirmRemoveImport, titleVisibility: .visible) {
-                                Button(L("\(importedWorkouts.count) Trainings löschen", "Delete \(importedWorkouts.count) workouts"), role: .destructive) {
+                                Button(L("\(strongWorkouts.count) Trainings löschen", "Delete \(strongWorkouts.count) workouts"), role: .destructive) {
                                     removedImportCount = StrongImport.removeImported(context: context)
                                     Haptics.success()
                                 }
@@ -280,6 +326,19 @@ struct SettingsView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.muted)
         }
+    }
+
+    /// Liest alle abgeschlossenen Trainings und öffnet danach den Speichern-Dialog.
+    private func exportCSV() {
+        exportMessage = nil
+        let finished = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.finishedAt != nil }))) ?? []
+        guard !finished.isEmpty else {
+            exportMessage = L("Noch keine abgeschlossenen Trainings zum Exportieren.", "No finished workouts to export yet.")
+            return
+        }
+        let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        exportDocument = CSVDocument(text: CSVExport.make(workouts: finished, exercises: exercises))
+        showExporter = true
     }
 
     private func deleteDemo() {

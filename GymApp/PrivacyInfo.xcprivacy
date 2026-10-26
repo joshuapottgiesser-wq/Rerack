@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Datenschutz-Manifest der App (S2 aus dem Code-Review, 26.10.2026). Pflicht für den App Store.
+  - Kein Tracking, keine Tracking-Domains.
+  - Keine gesammelten Daten: Alles bleibt auf dem iPhone, nichts wird an einen Server geschickt.
+    Kommt das In-App-Feedback oder die Community über CloudKit dazu, muss NSPrivacyCollectedDataTypes ergänzt werden.
+  - Required-Reason-APIs:
+    UserDefaults (über @AppStorage): CA92.1 = nur die App selbst liest und schreibt diese Einstellungen.
+    Datei-Zeitstempel (BuildInfo.builtAt, „Gebaut“ in den Einstellungen): DDA9.1 = Zeitstempel wird nur
+    auf dem Gerät angezeigt und nicht verschickt.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>DDA9.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

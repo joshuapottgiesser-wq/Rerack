@@ -28,6 +28,9 @@ enum StrongImport {
         let exercise: String
         let weight: Double
         let reps: Int
+        /// Nur in Dateien aus dem eigenen CSV-Export (Spalten `Muscle`, `Equipment`). Strong hat sie nicht.
+        var muscle: String? = nil
+        var equipment: String? = nil
     }
 
     struct ParsedWorkout {
@@ -42,6 +45,8 @@ enum StrongImport {
         let warmupsSkipped: Int
         let invalidRowsSkipped: Int
         let durationsEstimated: Int
+        /// Datei kommt aus dem eigenen CSV-Export der App (erkennbar an der Spalte `Muscle`), nicht aus Strong.
+        let isAppExport: Bool
 
         var setCount: Int { workouts.reduce(0) { $0 + $1.sets.count } }
         var firstDate: Date? { workouts.map(\.startedAt).min() }
@@ -96,7 +101,7 @@ enum StrongImport {
             let dateText = row[columns.date].trimmingCharacters(in: .whitespaces)
             guard let start = parseDate(dateText) else { invalid += 1; continue }
             // Namen auf 40 Zeichen kürzen, sonst zerschießt ein überlanger Name das Layout.
-            let exercise = String(row[columns.exercise].trimmingCharacters(in: .whitespaces).prefix(maxNameLength))
+            let exercise = String(unescape(row[columns.exercise].trimmingCharacters(in: .whitespaces)).prefix(maxNameLength))
             guard !exercise.isEmpty, exercise.caseInsensitiveCompare("Rest Timer") != .orderedSame else { invalid += 1; continue }
 
             let setType = row[columns.setOrder].trimmingCharacters(in: .whitespaces).uppercased()
@@ -105,13 +110,20 @@ enum StrongImport {
             guard let repsValue = number(row[columns.reps]), repsValue >= 1 else { invalid += 1; continue }
             let weight = max(number(row[columns.weight]) ?? 0, 0)
 
-            let title = String(row[columns.workout].trimmingCharacters(in: .whitespaces).prefix(maxNameLength))
+            let title = String(unescape(row[columns.workout].trimmingCharacters(in: .whitespaces)).prefix(maxNameLength))
+            // Zusatzspalten aus dem eigenen Export. Fehlen sie oder ist die Zeile kürzer, bleibt es bei nil.
+            func extra(_ index: Int?) -> String? {
+                guard let index, row.indices.contains(index) else { return nil }
+                let value = unescape(row[index].trimmingCharacters(in: .whitespaces))
+                return value.isEmpty ? nil : value
+            }
             let key = dateText + "|" + title
             if groups[key] == nil {
                 order.append(key)
                 groups[key] = (title.isEmpty ? "Strong" : title, start, row[columns.duration], [])
             }
-            groups[key]?.sets.append(ParsedSet(exercise: exercise, weight: weight, reps: Int(repsValue.rounded())))
+            groups[key]?.sets.append(ParsedSet(exercise: exercise, weight: weight, reps: Int(repsValue.rounded()),
+                                               muscle: extra(columns.muscle), equipment: extra(columns.equipment)))
         }
 
         var estimated = 0
@@ -126,12 +138,24 @@ enum StrongImport {
             return ParsedWorkout(title: group.title, startedAt: group.start, duration: duration!, sets: group.sets)
         }
         guard !workouts.isEmpty else { throw ParseError.noWorkouts }
-        return Preview(workouts: workouts, warmupsSkipped: warmups, invalidRowsSkipped: invalid, durationsEstimated: estimated)
+        return Preview(workouts: workouts, warmupsSkipped: warmups, invalidRowsSkipped: invalid,
+                       durationsEstimated: estimated, isAppExport: columns.muscle != nil)
+    }
+
+    /// Macht den Schutz vor Formel-Injection aus `CSVExport.field` rückgängig:
+    /// `'=Name` wird wieder zu `=Name`. Andere Texte bleiben, wie sie sind.
+    static func unescape(_ text: String) -> String {
+        guard text.count >= 2, text.first == "'", let second = text.dropFirst().first,
+              "=+-@\t".contains(second) || second.isNewline else { return text }
+        return String(text.dropFirst())
     }
 
     /// Spaltenpositionen. Erkennt deutsche und englische Kopfzeilen, sonst die feste Strong-Reihenfolge.
     private struct Columns {
         let date, workout, duration, exercise, setOrder, weight, reps: Int
+        /// Nur im eigenen CSV-Export vorhanden.
+        let muscle: Int?
+        let equipment: Int?
         var maxIndex: Int { [date, workout, duration, exercise, setOrder, weight, reps].max() ?? 0 }
 
         init?(header: [String]) {
@@ -162,6 +186,8 @@ enum StrongImport {
             setOrder = index[4]
             weight = index[5]
             reps = index[6]
+            muscle = find(["muscle", "muskelgruppe"])
+            equipment = find(["equipment", "gerät"])
         }
     }
 
@@ -339,6 +365,9 @@ enum StrongImport {
     // Übernimmt die Vorschau in die Datenbank. Doppelte Trainings (gleicher Start und Name) werden
     // übersprungen, unbekannte Übungen als eigene Übungen angelegt, danach alle Rekorde neu berechnet.
     static func run(_ preview: Preview, unit: WeightUnit, removeDemo: Bool, context: ModelContext) -> Result {
+        // Eigene Sicherungen bekommen eine andere Markierung als Strong-Daten. Sonst würde
+        // „Strong-Import entfernen“ nach einem Wiederherstellen alle eigenen Trainings löschen.
+        let tag = preview.isAppExport ? backupTag : sourceTag
         if removeDemo {
             let demo = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.isDemo }))) ?? []
             demo.forEach { context.delete($0) }
@@ -363,7 +392,9 @@ enum StrongImport {
             let workoutKey = key(start: parsed.startedAt, title: parsed.title)
             guard !existing.contains(workoutKey) else {
                 duplicates += 1
-                if let old = existingByKey[workoutKey], old.importSource == nil, !old.isDemo {
+                // Nur bei echten Strong-Dateien: Ein doppeltes Training aus der eigenen Sicherung ist
+                // ein eigenes Training und darf nicht als Strong-Import markiert werden.
+                if !preview.isAppExport, let old = existingByKey[workoutKey], old.importSource == nil, !old.isDemo {
                     old.importSource = sourceTag
                 }
                 continue
@@ -371,7 +402,7 @@ enum StrongImport {
             existing.insert(workoutKey)
 
             let workout = Workout(title: parsed.title, startedAt: parsed.startedAt)
-            workout.importSource = sourceTag
+            workout.importSource = tag
             context.insert(workout)
 
             // Sätze nach Übung gruppieren, Reihenfolge wie in Strong.
@@ -382,9 +413,12 @@ enum StrongImport {
             for set in parsed.sets {
                 let name = targetName(for: set.exercise)
                 if muscles[name.lowercased()] == nil {
-                    let muscle = muscle(for: name)
-                    let exercise = Exercise(name: name, muscle: muscle, equipment: equipment(for: set.exercise), isCustom: true)
-                    exercise.importSource = sourceTag
+                    // Aus dem eigenen Export kommen Muskelgruppe und Gerät mit, sonst aus dem Namen schätzen.
+                    // Nur bekannte Werte übernehmen, alles andere wird geschätzt.
+                    let muscle = set.muscle.flatMap { validMuscles.contains($0) ? $0 : nil } ?? muscle(for: name)
+                    let gear = set.equipment.flatMap { validEquipment.contains($0) ? $0 : nil } ?? equipment(for: set.exercise)
+                    let exercise = Exercise(name: name, muscle: muscle, equipment: gear, isCustom: true)
+                    exercise.importSource = tag
                     context.insert(exercise)
                     muscles[name.lowercased()] = muscle
                     newExercises += 1
@@ -420,6 +454,12 @@ enum StrongImport {
 
     /// Markierung für alles, was aus Strong kommt.
     static let sourceTag = "strong"
+    /// Markierung für Trainings aus einer eigenen Sicherung (CSV-Export der App).
+    static let backupTag = "backup"
+
+    private static let validMuscles = Set(SeedData.muscles + ["Sonstiges"])
+    /// Gleiche Liste wie in `CustomExerciseSheet.equipmentOptions`.
+    private static let validEquipment: Set<String> = ["Langhantel", "Kurzhantel", "Maschine", "Kabelzug", "Körpergewicht", "Sonstiges"]
 
     /// Entfernt alle Trainings aus dem Strong-Import. Eigene Trainings bleiben.
     /// Beim Import angelegte Übungen werden nur gelöscht, wenn sie nirgends mehr vorkommen

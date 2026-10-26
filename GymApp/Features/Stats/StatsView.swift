@@ -165,7 +165,11 @@ struct StatsView: View {
         let last = series.last?.value ?? 0
         let first = series.first?.value ?? 0
         let diff = last - first
-        let flat = diff < 1
+        // Gleiche Schwelle und Formulierung wie die Kraftkurve auf dem Dashboard (Q3 aus dem Code-Review).
+        // Vorher stand bei sinkender Kurve „± 0 kg“, das Dashboard zeigte aber „−3 kg“.
+        let rising = diff >= 0.5
+        let falling = diff <= -0.5
+        let trendText = rising ? "+" + Fmt.kg(diff) + " kg" : (falling ? "−" + Fmt.kg(abs(diff)) + " kg" : L("stabil", "steady"))
 
         return VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal) {
@@ -190,12 +194,12 @@ struct StatsView: View {
                 }
                 Spacer()
                 if series.count > 1 {
-                    Text((flat ? "± " : "+") + Fmt.kg(max(diff, 0)) + " kg")
+                    Text(trendText)
                         .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(flat ? Theme.goldInk : Theme.good)
+                        .foregroundStyle(rising ? Theme.good : Theme.goldInk)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(flat ? Theme.goldSoft : Theme.goodSoft))
+                        .background(Capsule().fill(rising ? Theme.goodSoft : Theme.goldSoft))
                 }
             }
 
