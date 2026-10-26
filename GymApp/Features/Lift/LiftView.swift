@@ -267,10 +267,16 @@ struct LiftView: View {
     }
 
     private func lastTimeText() -> String? {
+        // Pro Übung nur einmal im Verlauf suchen, nicht bei jedem Tippen auf − / +.
+        if let cached = historyBook.lastTime[current.name] {
+            return cached
+        }
         let sets = WorkoutBuilder.lastSets(for: current.name, history: history.filter { $0 !== workout })
-        guard !sets.isEmpty else { return nil }
-        let text = sets.prefix(4).map { "\(Fmt.kg($0.weight))×\($0.reps)" }.joined(separator: ", ")
-        return L("Letztes Mal: ", "Last time: ") + text
+        let text: String? = sets.isEmpty
+            ? nil
+            : L("Letztes Mal: ", "Last time: ") + sets.prefix(4).map { "\(Fmt.kg($0.weight))×\($0.reps)" }.joined(separator: ", ")
+        historyBook.lastTime[current.name] = .some(text)
+        return text
     }
 
     // MARK: Sätze
@@ -698,4 +704,6 @@ struct LiftView: View {
 /// Eine Klasse, damit das Füllen beim ersten Zugriff kein Neuzeichnen auslöst.
 final class HistoryBookCache {
     var book: RecordBook?
+    /// „Letztes Mal: …“ pro Übung. `.some(nil)` heißt: schon gesucht, nichts gefunden.
+    var lastTime: [String: String?] = [:]
 }

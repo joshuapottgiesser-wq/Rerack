@@ -22,50 +22,55 @@ enum WeightStep {
 // MARK: - − / + Knopf mit Gedrückthalten
 
 /// Ein Tipp = ein Schritt. Gedrückt halten = erst langsam, dann schnell weiterzählen, mit leichtem Ticken.
+///
+/// Baut auf einem echten `Button` auf. Vorher lief das über eine eigene Wisch-Geste, die innerhalb der
+/// ScrollView mit dem Scrollen konkurrierte: Kurze Tipps gingen manchmal verloren, wenn der Finger sich
+/// minimal bewegte. Ein `Button` löst das wie überall in iOS (Joshi, 26.10.2026: „Eingabe wird nicht registriert“).
 struct RepeatStepButton: View {
     let symbol: String
     let accessibilityText: String
     let action: () -> Void
 
-    @State private var pressing = false
     @State private var repeatTask: Task<Void, Never>?
+    /// Gesetzt, sobald Gedrückthalten mitzählt. Dann zählt das Loslassen nicht noch einen Schritt extra.
+    @State private var didRepeat = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        Text(symbol)
-            .font(.system(size: 22, weight: .bold))
-            .foregroundStyle(Theme.fg)
-            .frame(width: 56, height: 46)
-            .background(shape.fill(Theme.solid))
-            .background(shape.fill(Theme.solidEdge).offset(y: pressing ? 0 : 3))
-            .offset(y: pressing ? 3 : 0)
-            .padding(.bottom, 3)
-            .animation(.spring(response: 0.15, dampingFraction: 0.7), value: pressing)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        if !pressing { start() }
-                    }
-                    .onEnded { _ in
-                        stop()
-                    }
-            )
-            .onDisappear { stop() }
-            .accessibilityElement()
-            .accessibilityLabel(accessibilityText)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { action() }
+        Button {
+            if didRepeat {
+                didRepeat = false
+            } else {
+                action()
+            }
+        } label: {
+            Text(symbol)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(Theme.fg)
+                .frame(maxWidth: .infinity, minHeight: 46)
+        }
+        .buttonStyle(StepButtonStyle(onPressChange: pressChanged))
+        .onDisappear { stopRepeat() }
+        .accessibilityLabel(accessibilityText)
     }
 
-    private func start() {
-        pressing = true
-        Haptics.tap()
-        action()
+    private func pressChanged(_ pressed: Bool) {
+        if pressed {
+            // Sofort spürbare Rückmeldung beim Berühren, der Schritt selbst kommt beim Loslassen.
+            Haptics.tap()
+            didRepeat = false
+            startRepeat()
+        } else {
+            stopRepeat()
+        }
+    }
+
+    private func startRepeat() {
         repeatTask?.cancel()
         repeatTask = Task { @MainActor in
             // Kurz warten, damit ein normaler Tipp nur einen Schritt macht.
             try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled else { return }
+            didRepeat = true
             var interval: UInt64 = 140_000_000
             var count = 0
             while !Task.isCancelled {
@@ -78,10 +83,29 @@ struct RepeatStepButton: View {
         }
     }
 
-    private func stop() {
-        pressing = false
+    private func stopRepeat() {
         repeatTask?.cancel()
         repeatTask = nil
+    }
+}
+
+/// 3D-Optik der − / + Knöpfe. Meldet Drücken und Loslassen, damit Gedrückthalten weiterzählen kann.
+private struct StepButtonStyle: ButtonStyle {
+    let onPressChange: (Bool) -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        let pressed = configuration.isPressed
+        configuration.label
+            .background(shape.fill(Theme.solid))
+            .background(shape.fill(Theme.solidEdge).offset(y: pressed ? 0 : 3))
+            .offset(y: pressed ? 3 : 0)
+            .padding(.bottom, 3)
+            .animation(.spring(response: 0.12, dampingFraction: 0.7), value: pressed)
+            .contentShape(Rectangle())
+            .onChange(of: pressed) { _, isPressed in
+                onPressChange(isPressed)
+            }
     }
 }
 

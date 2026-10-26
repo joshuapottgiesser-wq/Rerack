@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 
 /// Merkt sich die zuletzt berechnete `ProgressEngine`, damit Dashboard, Statistik und Erfolge
 /// nicht jeweils alles neu rechnen. Vorher hat jeder Tab und jede Änderung am Zeitraum-Schalter
@@ -21,6 +22,7 @@ final class ProgressCache {
 
     @ObservationIgnored private var cached: ProgressEngine?
     @ObservationIgnored private var cachedKey: Key?
+    @ObservationIgnored private var prefetched = false
 
     private struct Key: Equatable {
         let ids: Set<ObjectIdentifier>
@@ -44,10 +46,28 @@ final class ProgressCache {
         if let cached, cachedKey == key {
             return cached
         }
+        if !prefetched, let context = finished.first?.modelContext {
+            prefetch(context)
+        }
         let engine = ProgressEngine(workouts: finished, weeklyGoal: weeklyGoal)
         cached = engine
         cachedKey = key
         return engine
+    }
+
+    /// Versuch (26.10.2026): Übungen und Sätze in zwei großen Abfragen vorladen, statt dass SwiftData
+    /// sie Training für Training einzeln nachlädt. Joshi hat 489 ms fürs Lesen von 336 Trainings gemessen.
+    /// Ob das hilft, zeigt die Debug-Ausgabe („Vorladen“ und „Daten lesen“). Bringt es nichts, wieder entfernen.
+    private func prefetch(_ context: ModelContext) {
+        prefetched = true
+        ProgressEngine.measure("Vorladen") {
+            var items = FetchDescriptor<WorkoutExercise>()
+            items.relationshipKeyPathsForPrefetching = [\.sets]
+            _ = try? context.fetch(items)
+            var workouts = FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.finishedAt != nil })
+            workouts.relationshipKeyPathsForPrefetching = [\.items]
+            _ = try? context.fetch(workouts)
+        }
     }
 
     /// Zwischenspeicher sofort verwerfen, z. B. direkt nach dem Abschluss eines Trainings.
