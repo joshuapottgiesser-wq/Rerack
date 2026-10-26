@@ -1,3 +1,10 @@
+//
+//  WorkoutOverviewView.swift
+//
+//  Übersicht des laufenden Trainings: Name ändern, Übungen hinzufügen, verschieben, entfernen,
+//  als Vorlage speichern, abschließen oder verwerfen. Enthält außerdem `FlowLayout` für umbrechende Chips.
+//
+
 import SwiftUI
 import SwiftData
 

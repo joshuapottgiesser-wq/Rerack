@@ -1,3 +1,10 @@
+//
+//  RestDoneOverlay.swift
+//
+//  Vollbild-Hinweis „Pause vorbei!“, wenn der Pausentimer abläuft, solange die App offen ist.
+//  Schließt sich nach drei Sekunden oder per Tippen.
+//
+
 import SwiftUI
 
 /// Animation, wenn die Pause abgelaufen ist: pulsierende Ringe, springendes Symbol, „Los geht's“.

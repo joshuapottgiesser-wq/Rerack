@@ -1,3 +1,10 @@
+//
+//  ExerciseGuide.swift
+//
+//  Technik-Anleitungen zu den 18 Übungen der Bibliothek: Fotos (Start und Ende) plus Hinweise
+//  und typische Fehler auf Deutsch und Englisch. Eigene und importierte Übungen haben keine Anleitung.
+//
+
 import Foundation
 
 /// Technik-Anleitung zu einer Übung: zwei Fotos (Start und Endposition) plus Hinweise.

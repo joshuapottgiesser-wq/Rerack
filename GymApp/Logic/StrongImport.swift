@@ -1,3 +1,11 @@
+//
+//  StrongImport.swift
+//
+//  Import eines Strong-Exports (CSV). Die Datei ist die einzige fremde Eingabe der App und wird
+//  deshalb vorsichtig gelesen: unbekannte Zeilen werden übersprungen, Zahlen geprüft, Gewicht und
+//  Wiederholungen über `InputLimits` begrenzt. Ablauf: `parse` → Vorschau → `run` → Rekorde neu.
+//
+
 import Foundation
 import SwiftData
 
@@ -62,6 +70,7 @@ enum StrongImport {
     static func parse(_ raw: String) throws -> Preview {
         let text = raw.hasPrefix("\u{FEFF}") ? String(raw.dropFirst()) : raw
         guard let firstLine = text.split(whereSeparator: \.isNewline).first else { throw ParseError.empty }
+        // Trennzeichen raten: Strong schreibt Kommas, eine in Excel umgespeicherte Datei oft Semikolons.
         let delimiter: Character = firstLine.filter { $0 == ";" }.count > firstLine.filter { $0 == "," }.count ? ";" : ","
         let rows = csvRows(text, delimiter: delimiter)
         guard let header = rows.first, rows.count > 1 else { throw ParseError.empty }
@@ -72,6 +81,9 @@ enum StrongImport {
         var warmups = 0
         var invalid = 0
 
+        // Jede Zeile ist ein Satz. Zeilen mit gleichem Startzeitpunkt und gleichem Trainingsnamen gehören
+        // zu einem Training (`key`). Die Reihenfolge der Trainings bleibt wie in der Datei (`order`).
+        // Zu kurze Zeilen werden still übersprungen.
         for row in rows.dropFirst() where row.count > columns.maxIndex {
             let dateText = row[columns.date].trimmingCharacters(in: .whitespaces)
             guard let start = parseDate(dateText) else { invalid += 1; continue }
@@ -145,6 +157,11 @@ enum StrongImport {
     }
 
     /// Einfacher CSV-Leser mit Anführungszeichen nach RFC 4180.
+    // Kleiner Zustandsautomat, Zeichen für Zeichen:
+    // - in Anführungszeichen: alles ist Text, `""` steht für ein einzelnes `"`
+    // - außerhalb: Trennzeichen beendet ein Feld, Zeilenumbruch beendet eine Zeile
+    // `pending` merkt sich ein Zeichen, das nach einem schließenden `"` schon gelesen wurde.
+    // `\r\n` ist in Swift ein einziges Zeichen, deshalb der eigene Vergleich.
     private static func csvRows(_ text: String, delimiter: Character) -> [[String]] {
         var rows: [[String]] = []
         var row: [String] = []
@@ -310,6 +327,8 @@ enum StrongImport {
     }
 
     @MainActor
+    // Übernimmt die Vorschau in die Datenbank. Doppelte Trainings (gleicher Start und Name) werden
+    // übersprungen, unbekannte Übungen als eigene Übungen angelegt, danach alle Rekorde neu berechnet.
     static func run(_ preview: Preview, unit: WeightUnit, removeDemo: Bool, context: ModelContext) -> Result {
         if removeDemo {
             let demo = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.isDemo }))) ?? []

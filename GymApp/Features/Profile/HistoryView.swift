@@ -1,3 +1,10 @@
+//
+//  HistoryView.swift
+//
+//  Tab „Verlauf“: alle abgeschlossenen Trainings, neueste zuerst. Tippen öffnet die Ansicht,
+//  Wischen löscht. Nach dem Löschen werden die Rekord-Markierungen neu berechnet.
+//
+
 import SwiftUI
 import SwiftData
 

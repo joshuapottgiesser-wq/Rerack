@@ -1,3 +1,11 @@
+//
+//  DashboardView.swift
+//
+//  Tab „Heute“. Raster B1: Woche als großes Quadrat, daneben Streak und Rekorde, darunter
+//  Kraftkurve und Wochen-Quests, unten fest der Hauptbutton „Training starten“ bzw. „fortsetzen“.
+//  Alle Zahlen kommen aus der zwischengespeicherten `ProgressEngine` (`ProgressCache`).
+//
+
 import SwiftUI
 import SwiftData
 import Charts
@@ -370,6 +378,8 @@ struct DashboardView: View {
 
 /// Bento-Raster: erstes Element als großes Quadrat (2×2), die nächsten zwei als kleine Quadrate rechts daneben.
 /// Breite der kleinen Quadrate = (Gesamtbreite − 2 × Abstand) / 3.
+// Eigenes SwiftUI-Layout: misst die Breite einmal und platziert die drei Kacheln fest.
+// Weitere Kacheln bekommen Größe null und sind unsichtbar.
 struct BentoLayout: Layout {
     var spacing: CGFloat = 10
 

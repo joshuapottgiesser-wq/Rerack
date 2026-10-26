@@ -1,3 +1,10 @@
+//
+//  ProgressCache.swift
+//
+//  Zwischenspeicher für die `ProgressEngine`. Dashboard, Statistik, Erfolge und Abschluss teilen
+//  sich eine Berechnung, statt den ganzen Verlauf jeweils neu durchzurechnen.
+//
+
 import Foundation
 import Observation
 import SwiftData
@@ -24,6 +31,8 @@ final class ProgressCache {
     @ObservationIgnored private var cachedKey: Key?
     @ObservationIgnored private var prefetched = false
 
+    // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
+    // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
     private struct Key: Equatable {
         let ids: Set<ObjectIdentifier>
         let weeklyGoal: Int

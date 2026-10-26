@@ -1,3 +1,9 @@
+//
+//  RestTimerWidgetBundle.swift
+//
+//  Einstiegspunkt der Widget-Erweiterung. Enthält nur die Live Activity des Pausentimers.
+//
+
 import SwiftUI
 import WidgetKit
 

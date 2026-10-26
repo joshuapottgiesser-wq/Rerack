@@ -1,3 +1,10 @@
+//
+//  Theme.swift
+//
+//  Design-Grundlagen an einer Stelle: Farben (je ein Wert für Hell und Dunkel), Schriften,
+//  Zahlen- und Datumsformate in der App-Sprache sowie Haptik (Vibration).
+//
+
 import SwiftUI
 import UIKit
 
@@ -77,7 +84,6 @@ enum AppFont {
     }
 
     static let label = Font.system(size: 12, weight: .semibold)
-    static let body = Font.system(size: 15, weight: .semibold)
 }
 
 // MARK: - Formatierung (deutsch)

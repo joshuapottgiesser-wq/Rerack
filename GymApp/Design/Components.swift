@@ -1,3 +1,10 @@
+//
+//  Components.swift
+//
+//  Wiederverwendbare Bausteine im App-Stil: Hintergrund mit Farblicht, Glas-Karte,
+//  3D-Hauptbutton, runder Glas-Knopf, Pille, Filter-Chip, Fortschrittsbalken, Abschnitts-Überschrift.
+//
+
 import SwiftUI
 
 // MARK: - Hintergrund mit Farblicht (Glas-Look)
@@ -73,23 +80,6 @@ struct ChunkyButtonStyle: ButtonStyle {
             .onChange(of: pressed) { _, isPressed in
                 if isPressed { Haptics.tap() }
             }
-    }
-}
-
-/// Kleiner fester Knopf mit Kante, z. B. für − / +.
-struct StepButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        return configuration.label
-            .font(.system(size: 22, weight: .bold))
-            .foregroundStyle(Theme.fg)
-            .frame(width: 56, height: 46)
-            .background(shape.fill(Theme.solid))
-            .background(shape.fill(Theme.solidEdge).offset(y: pressed ? 0 : 3))
-            .offset(y: pressed ? 3 : 0)
-            .padding(.bottom, 3)
-            .animation(.spring(response: 0.15, dampingFraction: 0.7), value: pressed)
     }
 }
 

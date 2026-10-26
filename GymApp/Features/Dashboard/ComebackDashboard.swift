@@ -1,3 +1,11 @@
+//
+//  ComebackDashboard.swift
+//
+//  Ersetzt nach einer längeren Pause die Wochen-Kacheln auf dem Dashboard (Comeback-Variante C).
+//  Zeigt das aktuelle Level, die alte Bestmarke als goldenen Schatten und den Rückweg der nächsten 14 Tage.
+//  Die Zahlen kommen aus `ProgressEngine.comeback`.
+//
+
 import SwiftUI
 
 /// Dashboard nach einer längeren Pause (Comeback-Variante C, „Schatten“):

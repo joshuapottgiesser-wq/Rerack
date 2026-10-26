@@ -1,3 +1,10 @@
+//
+//  StatsView.swift
+//
+//  Tab „Statistik“ (Lab-Stil): Kennzahlen, Volumen pro Woche, Kraftkurve je Übung,
+//  Trainingskalender, Muskelbalance und Plateau-Hinweis. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
+//
+
 import SwiftUI
 import SwiftData
 import Charts

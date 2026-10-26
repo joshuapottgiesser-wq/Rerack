@@ -1,3 +1,10 @@
+//
+//  StartWorkoutSheet.swift
+//
+//  Fenster „Training starten“: frei, aus einer Vorlage oder das letzte Training wiederholen.
+//  Legt das Training an, speichert es und übergibt es an den `WorkoutCoordinator`.
+//
+
 import SwiftUI
 import SwiftData
 

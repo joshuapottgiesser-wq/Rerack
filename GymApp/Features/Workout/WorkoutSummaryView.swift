@@ -1,3 +1,10 @@
+//
+//  WorkoutSummaryView.swift
+//
+//  Abschluss-Bildschirm nach dem Training: XP zählen hoch, Level-Fortschritt, Rekorde, Streak
+//  und bei Muscle Memory die Comeback-Aufschlüsselung (Variante D).
+//
+
 import SwiftUI
 
 /// Abschluss-Bildschirm: XP zählen hoch, Level, Rekorde, Streak.

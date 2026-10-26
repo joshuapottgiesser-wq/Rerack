@@ -1,3 +1,10 @@
+//
+//  SeedData.swift
+//
+//  Startdaten: Übungsbibliothek, Muskelgruppen, Vorlagen und Beispiel-Trainings der letzten
+//  zehn Wochen. Dazu `WorkoutBuilder`, der neue Übungen mit den Werten vom letzten Mal vorbelegt.
+//
+
 import Foundation
 import SwiftData
 

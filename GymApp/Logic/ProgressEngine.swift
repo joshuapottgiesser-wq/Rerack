@@ -1,3 +1,13 @@
+//
+//  ProgressEngine.swift
+//
+//  Herzstück der Spiellogik. Rechnet aus allen abgeschlossenen Trainings alles nach, was die App
+//  anzeigt: XP und Level (`XPLedger`), Pausen und Comeback, Wochen-Quests, Streak, Rekorde,
+//  Volumen, Kraftkurven und Kalender. Es wird nichts davon gespeichert, alles kommt aus dem Verlauf.
+//  Reihenfolge in dieser Datei: Rekorde → Kopien der Trainings → Hilfstypen → XP-Regeln → Comeback →
+//  Quests → XPLedger → ProgressEngine → RecordRecalculator.
+//
+
 import Foundation
 
 /// Merkt sich Bestwerte pro Übung und erkennt neue Rekorde.
@@ -21,6 +31,8 @@ struct RecordBook {
         }
     }
 
+    // Die allererste Eintragung einer Übung ist nie ein Rekord (es gibt noch nichts zu schlagen).
+    // Gewichte werden exakt verglichen. Das klappt, weil Gewichte in festen Schritten (z. B. 2,5 kg) entstehen.
     func isRecord(name: String, weight: Double, reps: Int) -> Bool {
         guard let currentMax = maxWeights[name], reps > 0 else { return false }
         if weight > currentMax { return true }
@@ -30,10 +42,6 @@ struct RecordBook {
 
     func bestReps(name: String, weight: Double) -> Int? {
         repsTable[name]?[weight]
-    }
-
-    func maxWeight(name: String) -> Double? {
-        maxWeights[name]
     }
 
     mutating func register(name: String, weight: Double, reps: Int) {
@@ -139,6 +147,8 @@ enum XP {
         return 800 * n + 100 * n * (n - 1)
     }
 
+    // Zieht so lange die Kosten des jeweiligen Levels ab, bis der Rest nicht mehr reicht.
+    // `into` = XP im aktuellen Level, `needed` = was dieses Level insgesamt kostet.
     static func level(for totalXP: Int) -> (level: Int, into: Int, needed: Int) {
         var level = 1
         var rest = totalXP
@@ -183,6 +193,8 @@ enum Comeback {
 
     /// Zieht Level ab. Der Fortschritt innerhalb des Levels bleibt so weit wie möglich erhalten.
     /// Der Verlust ist auf `maxXPLoss` gedeckelt.
+    // Beispiel: 3 Level Verlust ab Level 20 mit 40 % Fortschritt → Level 17 mit (möglichst) 40 % Fortschritt.
+    // Ist das mehr als der Deckel `maxXPLoss`, wird nur bis zum Deckel abgezogen.
     static func apply(loss: Int, to xp: Int, maxXPLoss: Int) -> Int {
         guard loss > 0 else { return xp }
         let current = XP.level(for: xp)
@@ -262,6 +274,8 @@ enum QuestPool {
     }
 
     /// Die Quests einer Kalenderwoche, immer dieselben für dieselbe Woche.
+    // Deterministisch: Jahr und Kalenderwoche ergeben einen Startpunkt im Pool, von dort werden
+    // `perWeek` Quests der Reihe nach genommen. Gleiche Woche = gleiche Quests, auf jedem Gerät und bei jeder Neuberechnung.
     static func quests(forWeekStarting week: Date, calendar: Calendar) -> [Definition] {
         let pool = all
         guard !pool.isEmpty else { return [] }
@@ -311,6 +325,12 @@ struct XPLedger {
             calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
         }
 
+        // Ablauf pro Training, streng chronologisch:
+        // 1. Pause seit dem letzten Training abziehen (`applyPause`), dabei kann das Level sinken.
+        // 2. Muscle Memory: Liegt man unter der Bestmarke, zählt alles doppelt (`multiplier`).
+        // 3. Sätze, volles Training (ab 3 Sätzen, max. eins pro Tag), Rekorde.
+        // 4. Wochenstand fortschreiben, dann Wochenziel und Quests gutschreiben (jeweils einmal pro Woche).
+        // 5. Summe × Multiplikator auf das Konto, Aufschlüsselung für den Abschluss merken.
         for workout in workouts {
             let day = calendar.startOfDay(for: workout.startedAt)
             if let lastDay {
@@ -419,6 +439,7 @@ struct XPLedger {
         return ledger
     }
 
+    // `gap - 1` = Tage ohne Training zwischen den beiden Trainingstagen (Montag → Mittwoch = 1 freier Tag).
     private mutating func applyPause(from lastDay: Date, to day: Date, calendar: Calendar, weeklyGoal: Int, comebackStart: Date?) {
         let gap = calendar.dateComponents([.day], from: lastDay, to: day).day ?? 0
         let loss = Comeback.levelLoss(pauseDays: gap - 1)
@@ -546,13 +567,6 @@ struct ProgressEngine {
 
     var volumeThisWeek: Double { volume(inWeekOf: currentWeekStart) }
 
-    /// Wochenziel fürs Volumen: Schnitt der letzten 4 Wochen + 5 %.
-    var volumeTarget: Double {
-        let past = weeksBack(5).dropLast().map { volume(inWeekOf: $0) }.filter { $0 > 0 }
-        guard !past.isEmpty else { return 10_000 }
-        return past.reduce(0, +) / Double(past.count) * 1.05
-    }
-
     /// Veränderung der Vorwoche gegenüber der Woche davor.
     var volumeTrend: Double? {
         let weeks = weeksBack(3)
@@ -568,6 +582,8 @@ struct ProgressEngine {
         fullTrainings(inWeekOf: start) >= weeklyGoal
     }
 
+    // Geht von der aktuellen Woche rückwärts, bis eine Woche ohne erreichtes Ziel kommt.
+    // Hinweis Review 26.10.2026: Bricht die Serie, ist das Abzeichen „4 Wochen Streak“ wieder gesperrt (siehe AchievementsView).
     /// Wochen in Folge mit erreichtem Ziel. Die laufende Woche bricht die Serie nicht.
     var streakWeeks: Int {
         var streak = goalReached(inWeekOf: currentWeekStart) ? 1 : 0
@@ -777,6 +793,8 @@ struct ProgressEngine {
 }
 
 /// Setzt die Rekord-Markierung aller Sätze neu, z. B. nachdem ein vergangenes Training bearbeitet wurde.
+// Dieselbe chronologische Rekord-Suche gibt es auch in `XPLedger.build` und `recordDates`.
+// Hier werden die Markierungen `isRecord` in der Datenbank gesetzt, dort nur gezählt.
 enum RecordRecalculator {
     static func recompute(_ workouts: [Workout]) {
         var book = RecordBook()

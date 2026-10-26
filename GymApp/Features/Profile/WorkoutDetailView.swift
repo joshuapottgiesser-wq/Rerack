@@ -1,3 +1,10 @@
+//
+//  WorkoutDetailView.swift
+//
+//  Ansicht eines vergangenen Trainings (nur lesen). „Bearbeiten“ öffnet `WorkoutEditView`
+//  als eigenes Fenster. Gelöscht wird erst, wenn dieses Fenster zu ist (siehe `handleEditDismiss`).
+//
+
 import SwiftUI
 import SwiftData
 
@@ -162,6 +169,8 @@ struct WorkoutDetailView: View {
         let modelContext = context
         dismiss()
         // Erst löschen, wenn diese Ansicht verschwunden ist, damit nichts mehr auf das Training zugreift.
+        // Würde sofort gelöscht, könnte die noch sichtbare Ansicht auf ein gelöschtes Objekt zugreifen und abstürzen.
+        // 0,45 s reichen für die Schließen-Animation.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             modelContext.delete(target)
             try? modelContext.save()

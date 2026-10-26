@@ -1,3 +1,13 @@
+//
+//  Models.swift
+//
+//  Datenmodell (SwiftData). Aufbau eines Trainings:
+//  Workout → WorkoutExercise (eine Übung im Training) → SetEntry (ein Satz).
+//  Löschen ist kaskadierend: Wird ein Training gelöscht, verschwinden seine Übungen und Sätze mit.
+//  `Exercise` ist die Übungsbibliothek, `WorkoutTemplate` eine gespeicherte Vorlage.
+//  Übungen werden im Training per Name verknüpft, nicht per Beziehung.
+//
+
 import Foundation
 import SwiftData
 
@@ -123,6 +133,7 @@ final class SetEntry {
     var weight: Double
     var reps: Int
     var done: Bool
+    // Wird beim Abhaken gesetzt und nach jeder Änderung am Verlauf von `RecordRecalculator` neu berechnet.
     var isRecord: Bool
     var completedAt: Date?
     var item: WorkoutExercise?

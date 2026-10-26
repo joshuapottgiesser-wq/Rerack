@@ -1,3 +1,10 @@
+//
+//  TestScenariosView.swift
+//
+//  Nur in Debug-Builds: Liste der Testszenarien zum Ausprobieren von XP, Streak und Comeback.
+//  Die Daten baut `ScenarioBuilder` in `TestScenarios.swift`.
+//
+
 import SwiftUI
 import SwiftData
 

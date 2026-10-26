@@ -1,5 +1,16 @@
+//
+//  TestScenarios.swift
+//
+//  Testszenarien für Debug-Builds: ersetzen die Beispiel-Trainings durch einen bestimmten Verlauf,
+//  z. B. eine lange Pause, damit sich Comeback und Deckel ausprobieren lassen.
+//
+
 import Foundation
 import SwiftData
+
+// Nur in Debug-Builds: Die Szenarien braucht ausschließlich `TestScenariosView`, die selbst nur in
+// Debug-Builds existiert. So landet der Testcode nicht in TestFlight- oder App-Store-Builds.
+#if DEBUG
 
 /// Umschaltbare Beispieldaten zum Ausprobieren von XP, Streak und Comeback.
 /// Ersetzen nur Beispiel-Trainings (`isDemo`), eigene Trainings bleiben unberührt.
@@ -170,3 +181,5 @@ enum ScenarioBuilder {
         }
     }
 }
+
+#endif

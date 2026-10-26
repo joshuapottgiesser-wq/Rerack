@@ -1,3 +1,10 @@
+//
+//  RestTimerLiveActivity.swift
+//
+//  Widget-Erweiterung: So sieht der Pausentimer auf dem Sperrbildschirm und in der Dynamic Island aus.
+//  Die Farben sind hier fest eingetragen, weil die Erweiterung `Theme` aus der App nicht kennt.
+//
+
 import SwiftUI
 import WidgetKit
 import ActivityKit

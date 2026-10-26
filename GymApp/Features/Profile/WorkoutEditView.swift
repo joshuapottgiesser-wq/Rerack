@@ -1,3 +1,10 @@
+//
+//  WorkoutEditView.swift
+//
+//  Bearbeiten eines vergangenen Trainings: Name, Übungen, Sätze. Beim Schließen werden leere
+//  Übungen entfernt, Rekorde neu berechnet und der Zwischenspeicher der Statistik verworfen.
+//
+
 import SwiftUI
 import SwiftData
 import UIKit

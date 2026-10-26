@@ -1,3 +1,11 @@
+//
+//  RootView.swift
+//
+//  Oberste Ansicht: die vier Tabs (Heute, Statistik, Verlauf, Erfolge) plus alle Fenster,
+//  die von überall aus aufgehen können (Einstellungen, Training starten, laufendes Training).
+//  `WorkoutCoordinator` hält fest, welches dieser Fenster gerade offen ist.
+//
+
 import SwiftUI
 import SwiftData
 import Observation
@@ -14,6 +22,9 @@ final class WorkoutCoordinator {
     /// Start-Fenster ohne Animation schließen und das Training öffnen, sobald es weg ist.
     /// Vorher: Start-Fenster animiert schließen, dann fest 0,35 s warten, dann erst das Training.
     /// Das hat sich träge angefühlt (Joshi, 26.10.2026).
+    // Ablauf beim Start: StartWorkoutSheet ruft `begin` → Fenster schließt ohne Animation →
+    // `onDismiss` in RootView ruft `presentPending` → das Training öffnet als Vollbild.
+    // Zwei Fenster gleichzeitig zu öffnen verbietet SwiftUI, deshalb dieser Umweg.
     func begin(_ workout: Workout) {
         pendingWorkout = workout
         var transaction = Transaction()

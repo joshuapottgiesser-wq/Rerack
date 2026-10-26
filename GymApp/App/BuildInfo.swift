@@ -1,9 +1,17 @@
+//
+//  BuildInfo.swift
+//
+//  Zeigt in den Einstellungen, welcher Code-Stand gerade auf dem iPhone läuft.
+//  `stamp` wird von `scripts/stamp-build.sh` vor jedem Commit überschrieben, Version und Build kommen
+//  aus dem Xcode-Projekt, `builtAt` aus dem Änderungsdatum der App-Datei.
+//
+
 import Foundation
 
 /// Zeigt, welcher Code-Stand gerade läuft (Einstellungen, ganz unten).
 /// `stamp` setzt `scripts/stamp-build.sh` vor jedem Commit. Nicht von Hand ändern.
 enum BuildInfo {
-    static let stamp = "26.10.2026, 10:41"
+    static let stamp = "26.10.2026, 11:21"
 
     /// Version und Build aus den Projekteinstellungen (MARKETING_VERSION, CURRENT_PROJECT_VERSION).
     static var appVersion: String {

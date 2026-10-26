@@ -1,3 +1,11 @@
+//
+//  LiftView.swift
+//
+//  Das Lift-Fenster für eine Übung: Gewicht und Wiederholungen einstellen, Satz abhaken,
+//  Rekord erkennen, Pausentimer starten (mit Live Activity und Mitteilung) und zur nächsten Übung wechseln.
+//  Gespeichert wird nach jedem Satz, damit beim Beenden der App nichts verloren geht.
+//
+
 import SwiftUI
 import SwiftData
 
@@ -134,6 +142,8 @@ struct LiftView: View {
                 .padding(.bottom, 8)
         }
         .toolbar(.hidden, for: .navigationBar)
+        // Pausen-Countdown in der App: schläft bis zum Pausenende. Ändert sich `restEnd` (verlängert, übersprungen),
+        // wird diese Aufgabe abgebrochen und neu gestartet. Läuft die App im Hintergrund, übernimmt die Mitteilung.
         .task(id: restEnd) {
             guard let end = restEnd else { return }
             let wait = end.timeIntervalSinceNow
@@ -616,6 +626,7 @@ struct LiftView: View {
 
     // MARK: Aktionen
 
+    // Rekord wird VOR dem Speichern des Satzes geprüft, gegen alle früheren Trainings plus die heutigen erledigten Sätze.
     private func completeSet() {
         guard let set = activeSet else { return }
         showRestDone = false

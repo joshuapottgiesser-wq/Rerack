@@ -1,3 +1,11 @@
+//
+//  SettingsView.swift
+//
+//  Einstellungen: Erscheinungsbild, Sprache, Wochenziel, Pausenlänge, Gewichtsschritte,
+//  Strong-Import und das Entfernen von Beispieldaten. In Debug-Builds zusätzlich die Testszenarien.
+//  Ganz unten steht der Code-Stand aus `BuildInfo`.
+//
+
 import SwiftUI
 import SwiftData
 

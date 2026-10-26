@@ -1,3 +1,10 @@
+//
+//  RestTimerAttributes.swift
+//
+//  Gemeinsame Daten von App und Widget-Erweiterung für die Pausen-Live-Activity.
+//  Diese Datei gehört zu beiden Targets.
+//
+
 import Foundation
 import ActivityKit
 

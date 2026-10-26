@@ -37,6 +37,7 @@ Details stehen in `README.md`.
 **Build-Stand:** Der Stand vom 25.10.2026 baut laut Joshi am 26.10.2026 fehlerfrei. Er umfasst das XP-System mit Comeback C + D, das entschlackte Dashboard, „Training starten“ fest unten, die Testszenarien und die Technik-Fotos (Layout passt laut Joshi). Strong-Import und Dashboard-Raster B1 laufen laut Joshi („funktioniert super“). Im Detail getestet ist das meiste noch nicht (siehe offener Punkt 2).
 
 **Ungetestet seit dem letzten Build (alles vom 26.10.2026):**
+- **Code-Review:** nur Kommentare, entfernter toter Code und `#if DEBUG` um `TestScenarios.swift`. Sollte sich ohne Verhaltensänderung bauen lassen.
 - **Strong-Import entfernen:** Einstellungen → Daten → „Strong-Import entfernen“ (nur sichtbar, wenn es markierte Trainings gibt), mit Rückfrage. Neues optionales Feld `importSource` an `Workout` und `Exercise`. `StrongImport.removeImported` löscht markierte Trainings und nur die importierten Übungen, die in keinem Training und keiner Vorlage mehr vorkommen, danach Rekorde neu. Trainings aus Joshis erstem Import sind noch nicht markiert: Strong-Datei einmal erneut importieren, dann werden die Doppelten nachträglich markiert (nichts wird doppelt angelegt).
 - **Performance mit vielen Trainings:** Messung (336 Trainings): erst 537 ms, nach dem Umbau 507,6 ms, davon 489 ms Daten lesen, Rechnen nur ~18 ms. Umbau: `WorkoutSnapshot` (jedes Training einmal aus SwiftData lesen), `ProgressEngine` gruppiert nach Woche (`byWeek`), `ProgressCache.shared.engine(...)` teilt eine Engine zwischen Dashboard, Statistik, Erfolge und Abschluss (neu gerechnet nur bei geänderter Trainingsliste, Wochenziel, Tag oder `invalidate()` nach `WorkoutEditView`, bewusst nicht bei jedem Speichern), `HistoryBookCache` im Lift-Fenster. Statistik danach laut Joshi „erheblich besser“. **Noch offen:** `ProgressCache.prefetch` (Vorladen über `relationshipKeyPathsForPrefetching`, Debug-Ausgabe „Vorladen“). Hilft das nicht, wieder entfernen und offenen Punkt 10 angehen. Debug-Builds schreiben `⏱ ProgressEngine: … ms (davon Daten lesen X ms)` in die Konsole, wenn es länger als 4 ms dauert.
 - **Lift-Fenster reagiert besser:** `RepeatStepButton` ist ein echter `Button` mit `RepeatStepButtonStyle` (vorher `DragGesture`, die mit dem Scrollen konkurrierte). Haptik beim Berühren, Schritt beim Loslassen, Gedrückthalten zählt nach 450 ms weiter, Knöpfe über die volle Kartenbreite.
@@ -166,6 +167,13 @@ Seite „Quests und Crew“ mit Abstimmung (Rein / Vielleicht / Raus) pro Punkt:
 - **Community-Konzept:** Crew aus 2–6 Freunden per Einladung, kein öffentlicher Feed. Vergleiche nur relativ zum eigenen Wochenziel, Pause ist kein Versagen, Gewichte nur im Opt-in-Kraft-Duell. Crew-Erfolge geben Abzeichen statt XP (XP bleiben lokal berechenbar). Technik: CloudKit-Freigabe (`CKShare`), nur Apple-Geräte, nicht live. Train Together live im selben Gym über `MultipeerConnectivity` (Prototyp nötig). Apple-Richtlinie 1.2 (Melden, Blockieren) beachten.
 - **Entwürfe auf dem Design-Canvas**, Reihe „Community · Crew, Duo, Duell, Train Together“: A Lagerfeuer (`CrewFeuer`), B Duo-Pakt (`CrewDuo`), C Wochen-Duell (`CrewDuell`), D Leiser Feed (`CrewFeed`), E Train Together im Lift-Fenster (`CrewTogether`). Claudes Empfehlung: Crew-Tab = A oben + D darunter, Duell als Karte, Duo = Crew aus zwei, E ins Lift-Fenster. Die Entwürfe zeigen einen fünften Tab „Crew“.
 
+### Code-Review (26.10.2026)
+
+Dokument mit allen Befunden: https://claude.ai/artifact/GFfJXeRt7Zw1sdCtVVJv3G. Sicherheit nach OWASP MASVS: Risiko niedrig (kein Netzwerk, kein Konto, keine Schlüssel, keine Pakete, Git-Historie sauber).
+- **Geändert:** Kopf-Kommentar in allen 38 Swift-Dateien plus Erklärungen an schwierigen Stellen (XPLedger, CSV-Leser, Start-Ablauf, Abschluss, Pausentimer). Toter Code entfernt: `volumeTarget`, `StepButtonStyle`, `RecordBook.maxWeight(name:)`, `AppFont.body`. `TestScenarios.swift` steht jetzt in `#if DEBUG`.
+- **Wichtigste offene Befunde:** (S1) `fatalError` beim Laden der Datenbank → vor TestFlight `VersionedSchema` + Migrationsplan + Fehlerbildschirm. (S2) `PrivacyInfo.xcprivacy` fehlt (UserDefaults, Datei-Zeitstempel in `BuildInfo.builtAt`). (Q1) Keine Tests für XP/Comeback/Import. (Q2) Abzeichen „4 Wochen Streak“ nutzt die aktuelle statt der längsten Serie. (S3) Strong-Import ohne Dateigrößen- und Namenslängen-Grenze.
+- Doppelter Code (Einstellungs-Schlüssel als Text, Kalender, Rekord-Suche, Gold-Schriftfarbe) ist im Dokument aufgelistet, aber bewusst nicht umgebaut.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
@@ -174,6 +182,7 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 1. **Wochen-Quests festlegen** (Vorschläge und Abstimmung siehe „Weekly Challenges und Community“), **danach Winter Arc:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
+3a. **Befunde aus dem Code-Review** (Abschnitt „Code-Review“): zuerst S1 Datenbank-Absturz, S2 Datenschutz-Manifest, Q1 Tests, Q2 Streak-Abzeichen.
 3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Glas auf Inhaltskarten, Schnellstart, leerer Zustand. (Quest-Fortschritt ist mit B1 erledigt.)
 4. PR-Animation nach dem Training.
 5. CSV-Export.

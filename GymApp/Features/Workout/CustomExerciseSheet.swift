@@ -1,3 +1,10 @@
+//
+//  CustomExerciseSheet.swift
+//
+//  Fenster zum Anlegen einer eigenen Übung (Name, Gerät, Muskelgruppe).
+//  Verhindert doppelte Namen und begrenzt den Namen auf 40 Zeichen.
+//
+
 import SwiftUI
 import SwiftData
 

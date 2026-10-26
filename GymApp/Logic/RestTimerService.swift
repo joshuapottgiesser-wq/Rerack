@@ -1,3 +1,10 @@
+//
+//  RestTimerService.swift
+//
+//  Pausentimer außerhalb der App: Live Activity (Sperrbildschirm, Dynamic Island) und eine
+//  Mitteilung am Pausenende. Der Countdown in der App selbst läuft in `LiftView`.
+//
+
 import Foundation
 import ActivityKit
 import UserNotifications

@@ -1,3 +1,10 @@
+//
+//  ExercisePickerSheet.swift
+//
+//  Übungsbibliothek mit Suche und Muskel-Filter. Tippen fügt eine Übung zum Training hinzu
+//  oder nimmt sie wieder heraus, solange noch kein Satz erledigt ist.
+//
+
 import SwiftUI
 import SwiftData
 

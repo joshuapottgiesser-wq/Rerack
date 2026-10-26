@@ -1,3 +1,10 @@
+//
+//  StrongImportView.swift
+//
+//  Ablauf des Strong-Imports in drei Schritten: Anleitung, Datei wählen und Vorschau prüfen,
+//  importieren. Die eigentliche Logik (Datei lesen, Übungen zuordnen, speichern) steckt in `StrongImport`.
+//
+
 import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers

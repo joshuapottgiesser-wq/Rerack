@@ -1,3 +1,10 @@
+//
+//  WeightInput.swift
+//
+//  Eingabe-Bausteine des Lift-Fensters: Schrittweite je Gerät, die − / + Knöpfe mit
+//  Gedrückthalten und das kleine Fenster zum direkten Eintippen einer Zahl.
+//
+
 import SwiftUI
 import UIKit
 
@@ -64,6 +71,7 @@ struct RepeatStepButton: View {
         }
     }
 
+    // Nach 450 ms Gedrückthalten zählt es weiter: erst alle 140 ms, ab dem 8. Schritt alle 65 ms.
     private func startRepeat() {
         repeatTask?.cancel()
         repeatTask = Task { @MainActor in

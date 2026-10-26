@@ -1,3 +1,10 @@
+//
+//  ExerciseDemo.swift
+//
+//  Technik-Fotos im Lift-Fenster: wechselt zwischen Start- und Endposition und öffnet
+//  auf Wunsch die Anleitung mit Hinweisen und typischen Fehlern (Daten aus `ExerciseGuide`).
+//
+
 import SwiftUI
 
 /// Wechselt zwischen Start- und Endfoto einer Übung (sanfte Überblendung).

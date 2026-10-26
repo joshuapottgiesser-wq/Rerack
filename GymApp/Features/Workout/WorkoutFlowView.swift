@@ -1,3 +1,11 @@
+//
+//  WorkoutFlowView.swift
+//
+//  Rahmen um ein laufendes Training: Übersicht → Lift-Fenster → Abschluss.
+//  `finish()` räumt offene Sätze auf, schließt das Training ab und baut die Zusammenfassung
+//  aus dem Stand vor und nach dem Training (`WorkoutSummary`).
+//
+
 import SwiftUI
 import SwiftData
 
@@ -46,6 +54,8 @@ struct WorkoutFlowView: View {
             discard()
             return
         }
+        // Reihenfolge ist wichtig: erst den Stand VOR dem Training merken, dann aufräumen und abschließen,
+        // dann den Stand NACH dem Training rechnen. Aus beiden entsteht die Zusammenfassung (XP, Level-Aufstieg).
         let others = finished.filter { $0 !== workout }
         // Stand vor dem Training: meist schon im Zwischenspeicher, weil das Dashboard ihn berechnet hat.
         let before = ProgressCache.shared.engine(workouts: others, weeklyGoal: weeklyGoal)

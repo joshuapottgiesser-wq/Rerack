@@ -1,3 +1,10 @@
+//
+//  LiquidGlass.swift
+//
+//  Glas-Look für Karten und Knöpfe. Ab iOS 26 echtes Liquid Glass, auf iOS 17 und 18
+//  ein nachgebautes Glas aus Material, Tönung, Kante und Schatten.
+//
+
 import SwiftUI
 
 // Liquid Glass ab iOS 26, sonst das bisherige Material.

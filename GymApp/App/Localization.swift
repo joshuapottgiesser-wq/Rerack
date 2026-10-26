@@ -1,3 +1,11 @@
+//
+//  Localization.swift
+//
+//  Zweisprachigkeit und Erscheinungsbild.
+//  `L("Deutsch", "English")` liefert den Text in der gewählten App-Sprache. Gespeichert wird immer
+//  der deutsche Name einer Übung oder Muskelgruppe, `Names.show(...)` übersetzt ihn nur für die Anzeige.
+//
+
 import Foundation
 import SwiftUI
 
