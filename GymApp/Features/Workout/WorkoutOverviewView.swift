@@ -143,9 +143,16 @@ struct WorkoutOverviewView: View {
                     Label(L("Training verwerfen", "Discard workout"), systemImage: "trash")
                 }
             } label: {
+                // Ganzer 44-pt-Kreis antippbar, nicht nur die drei Punkte.
                 Image(systemName: "ellipsis")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                    .frame(width: 44, height: 44)
+                    .liquidGlass(in: Circle(), interactive: true)
+                    .contentShape(Circle())
             }
-            .buttonStyle(IconCircleButtonStyle())
+            .menuStyle(.button)
+            .buttonStyle(.plain)
             .accessibilityLabel(L("Mehr", "More"))
         }
     }

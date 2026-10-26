@@ -3,7 +3,7 @@ import Foundation
 /// Zeigt, welcher Code-Stand gerade läuft (Einstellungen, ganz unten).
 /// `stamp` setzt `scripts/stamp-build.sh` vor jedem Commit. Nicht von Hand ändern.
 enum BuildInfo {
-    static let stamp = "26.10.2026, 10:36"
+    static let stamp = "26.10.2026, 10:41"
 
     /// Version und Build aus den Projekteinstellungen (MARKETING_VERSION, CURRENT_PROJECT_VERSION).
     static var appVersion: String {

@@ -84,7 +84,6 @@ struct DashboardView: View {
     private func primaryButton(running workout: Workout?, comeback: Bool) -> some View {
         if let workout {
             Button {
-                Haptics.medium()
                 coordinator.activeWorkout = workout
             } label: {
                 HStack(spacing: 12) {
@@ -108,7 +107,6 @@ struct DashboardView: View {
             .accessibilityHint(L("Öffnet das laufende Training", "Opens the running workout"))
         } else {
             Button {
-                Haptics.medium()
                 coordinator.showStart = true
             } label: {
                 HStack {

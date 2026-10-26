@@ -8,13 +8,26 @@ final class WorkoutCoordinator {
     var showStart = false
     var showSettings = false
     var activeWorkout: Workout?
+    /// Training, das geöffnet wird, sobald das Start-Fenster zu ist.
+    private var pendingWorkout: Workout?
 
+    /// Start-Fenster ohne Animation schließen und das Training öffnen, sobald es weg ist.
+    /// Vorher: Start-Fenster animiert schließen, dann fest 0,35 s warten, dann erst das Training.
+    /// Das hat sich träge angefühlt (Joshi, 26.10.2026).
     func begin(_ workout: Workout) {
-        showStart = false
-        // Kurz warten, bis das Start-Sheet geschlossen ist, dann den Workout-Bildschirm öffnen.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            self.activeWorkout = workout
+        pendingWorkout = workout
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            showStart = false
         }
+    }
+
+    /// Wird aufgerufen, wenn das Start-Fenster geschlossen ist.
+    func presentPending() {
+        guard let workout = pendingWorkout else { return }
+        pendingWorkout = nil
+        activeWorkout = workout
     }
 
     func close() {
@@ -33,12 +46,16 @@ struct RootView: View {
         ZStack {
             TabView {
                 DashboardView()
+                    .modifier(TabEntrance())
                     .tabItem { Label(L("Heute", "Today"), systemImage: "house.fill") }
                 StatsView()
+                    .modifier(TabEntrance())
                     .tabItem { Label(L("Statistik", "Stats"), systemImage: "chart.bar.fill") }
                 HistoryView()
+                    .modifier(TabEntrance())
                     .tabItem { Label(L("Verlauf", "History"), systemImage: "clock.fill") }
                 AchievementsView()
+                    .modifier(TabEntrance())
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
             }
             // Bei Sprachwechsel alle Bildschirme neu aufbauen.
@@ -52,7 +69,7 @@ struct RootView: View {
             SettingsView()
                 .environment(coordinator)
         }
-        .sheet(isPresented: $coordinator.showStart) {
+        .sheet(isPresented: $coordinator.showStart, onDismiss: { coordinator.presentPending() }) {
             StartWorkoutSheet()
                 .environment(coordinator)
         }
@@ -60,5 +77,26 @@ struct RootView: View {
             WorkoutFlowView(workout: workout)
                 .environment(coordinator)
         }
+    }
+}
+
+/// Weicher Einstieg beim Tab-Wechsel statt hartem Schnitt: kurz einblenden und leicht nach oben gleiten.
+/// Mit „Bewegung reduzieren“ nur einblenden. Kurz gehalten (0,22 s), damit es nicht bremst.
+private struct TabEntrance: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 8)
+            .onAppear {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.22)) {
+                    shown = true
+                }
+            }
+            .onDisappear {
+                shown = false
+            }
     }
 }

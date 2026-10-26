@@ -67,7 +67,12 @@ struct ChunkyButtonStyle: ButtonStyle {
             .background(shape.fill(edge).offset(y: pressed ? 1 : 5))
             .offset(y: pressed ? 4 : 0)
             .padding(.bottom, 5)
-            .animation(.spring(response: 0.18, dampingFraction: 0.7), value: pressed)
+            .contentShape(shape)
+            .animation(.spring(response: 0.12, dampingFraction: 0.7), value: pressed)
+            // Spürbare Rückmeldung schon beim Berühren, nicht erst beim Loslassen.
+            .onChange(of: pressed) { _, isPressed in
+                if isPressed { Haptics.tap() }
+            }
     }
 }
 

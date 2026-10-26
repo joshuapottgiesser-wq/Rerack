@@ -116,7 +116,6 @@ struct StartWorkoutSheet: View {
     }
 
     private func start(title: String, names: [String]) {
-        Haptics.medium()
         let workout = Workout(title: title)
         context.insert(workout)
         for (index, name) in names.enumerated() {
@@ -125,7 +124,7 @@ struct StartWorkoutSheet: View {
             workout.items.append(item)
         }
         try? context.save()
-        dismiss()
+        // Schließt das Fenster selbst (ohne Animation) und öffnet danach sofort das Training.
         coordinator.begin(workout)
     }
 }
