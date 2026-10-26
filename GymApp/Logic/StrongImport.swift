@@ -65,6 +65,14 @@ enum StrongImport {
     /// Längere Trainings gelten als in Strong nicht beendet, ihre Dauer wird geschätzt.
     static let maxPlausibleDuration: TimeInterval = 4 * 3600
 
+    /// Größte Datei, die gelesen wird (S3 aus dem Code-Review). Joshis echter Export mit 336 Trainings
+    /// ist deutlich kleiner. Eine viel größere Datei würde komplett in den Speicher geladen und könnte
+    /// die App einfrieren oder abstürzen lassen.
+    static let maxFileBytes = 20 * 1024 * 1024
+
+    /// Längste Übungs- und Trainingsnamen, wie bei eigenen Übungen und Trainingsnamen in der App.
+    static let maxNameLength = 40
+
     // MARK: Einlesen
 
     static func parse(_ raw: String) throws -> Preview {
@@ -87,7 +95,8 @@ enum StrongImport {
         for row in rows.dropFirst() where row.count > columns.maxIndex {
             let dateText = row[columns.date].trimmingCharacters(in: .whitespaces)
             guard let start = parseDate(dateText) else { invalid += 1; continue }
-            let exercise = row[columns.exercise].trimmingCharacters(in: .whitespaces)
+            // Namen auf 40 Zeichen kürzen, sonst zerschießt ein überlanger Name das Layout.
+            let exercise = String(row[columns.exercise].trimmingCharacters(in: .whitespaces).prefix(maxNameLength))
             guard !exercise.isEmpty, exercise.caseInsensitiveCompare("Rest Timer") != .orderedSame else { invalid += 1; continue }
 
             let setType = row[columns.setOrder].trimmingCharacters(in: .whitespaces).uppercased()
@@ -96,7 +105,7 @@ enum StrongImport {
             guard let repsValue = number(row[columns.reps]), repsValue >= 1 else { invalid += 1; continue }
             let weight = max(number(row[columns.weight]) ?? 0, 0)
 
-            let title = row[columns.workout].trimmingCharacters(in: .whitespaces)
+            let title = String(row[columns.workout].trimmingCharacters(in: .whitespaces).prefix(maxNameLength))
             let key = dateText + "|" + title
             if groups[key] == nil {
                 order.append(key)

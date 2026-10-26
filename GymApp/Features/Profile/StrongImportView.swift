@@ -253,7 +253,20 @@ struct StrongImportView: View {
         }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url) else {
+        // Höchstens `maxFileBytes` + 1 Byte lesen. So wird eine riesige Datei gar nicht erst
+        // komplett in den Speicher geladen, und das eine Byte mehr zeigt, dass sie zu groß ist.
+        let limit = StrongImport.maxFileBytes
+        let read: Data? = {
+            guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+            defer { try? handle.close() }
+            return try? handle.read(upToCount: limit + 1)
+        }()
+        if let read, read.count > limit {
+            errorText = L("Die Datei ist größer als \(limit / 1024 / 1024) MB. Ein Strong-Export ist normalerweise viel kleiner.",
+                          "The file is larger than \(limit / 1024 / 1024) MB. A Strong export is usually much smaller.")
+            return
+        }
+        guard let data = read else {
             errorText = L("Die Datei konnte nicht gelesen werden. Speicher sie in „Dateien“ und versuch es noch einmal.",
                           "The file couldn't be read. Save it to Files and try again.")
             return
