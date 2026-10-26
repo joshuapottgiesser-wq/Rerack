@@ -32,6 +32,9 @@ struct LiftView: View {
     @State private var entry: EntryKind?
     @State private var showPicker = false
     @State private var itemsBeforePicker: Set<PersistentIdentifier> = []
+    @State private var confirmRemoveCurrent = false
+    /// Erledigter Satz, der gerade bearbeitet wird.
+    @State private var editingSet: SetEntry?
     /// Bestwerte aus allen früheren Trainings. Ändert sich während des Trainings nicht,
     /// wird deshalb nur einmal berechnet statt bei jedem Tippen auf − / +.
     @State private var historyBook = HistoryBookCache()
@@ -51,6 +54,10 @@ struct LiftView: View {
         self.history = history
         self.onFinish = onFinish
         _current = State(initialValue: startItem)
+        // Wurde die Start-Übung im Lift-Fenster entfernt, steht sie noch im Navigationspfad und SwiftUI
+        // kann diesen init erneut aufrufen. Dann nichts mehr von ihr lesen (gelöschte Objekte können abstürzen).
+        // Die Werte hier zählen ohnehin nur beim ersten Aufbau, danach gilt der gespeicherte Zustand.
+        guard !startItem.isDeleted, startItem.modelContext != nil else { return }
         let first = startItem.orderedSets.first { !$0.done }
         _weight = State(initialValue: first?.weight ?? SeedData.startWeight(for: startItem.name))
         _reps = State(initialValue: first?.reps ?? 8)
@@ -64,16 +71,19 @@ struct LiftView: View {
         workout.orderedItems.first { !$0.isComplete && $0 !== current }
     }
 
+    /// Bestwerte aus allen früheren Trainings (ohne das laufende), einmal pro Fenster berechnet.
+    private func historyRecordBook() -> RecordBook {
+        if let cached = historyBook.book {
+            return cached
+        }
+        let base = RecordBook(workouts: history, excluding: workout)
+        historyBook.book = base
+        return base
+    }
+
     /// Bestwerte aus allen früheren Trainings plus den heute schon erledigten Sätzen.
     private func recordBook() -> RecordBook {
-        let base: RecordBook
-        if let cached = historyBook.book {
-            base = cached
-        } else {
-            base = RecordBook(workouts: history, excluding: workout)
-            historyBook.book = base
-        }
-        var book = base
+        var book = historyRecordBook()
         for item in workout.orderedItems {
             for set in item.orderedSets where set.done {
                 book.register(name: item.name, weight: set.weight, reps: set.reps)
@@ -153,6 +163,15 @@ struct LiftView: View {
         .onAppear {
             RestTimerService.requestNotificationPermission()
         }
+        .sheet(item: $editingSet) { set in
+            SetEditSheet(
+                number: (current.orderedSets.firstIndex { $0 === set } ?? 0) + 1,
+                weight: set.weight,
+                reps: set.reps
+            ) { newWeight, newReps in
+                saveEdit(set, weight: newWeight, reps: newReps)
+            }
+        }
         .sheet(isPresented: $showPicker, onDismiss: afterPicker) {
             ExercisePickerSheet(workout: workout, history: history)
         }
@@ -219,6 +238,37 @@ struct LiftView: View {
             .accessibilityHidden(true)
 
             Pill(text: "+\(xp) XP", background: Theme.violetSoft)
+
+            // Mehr-Menü: aktuelle Übung entfernen, z. B. wenn die falsche Übung gewählt wurde.
+            Menu {
+                Button(role: .destructive) {
+                    if current.isStarted {
+                        confirmRemoveCurrent = true
+                    } else {
+                        removeCurrentExercise()
+                    }
+                } label: {
+                    Label(L("Übung entfernen", "Remove exercise"), systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                    .frame(width: 44, height: 44)
+                    .liquidGlass(in: Circle(), interactive: true)
+                    .contentShape(Circle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Mehr", "More"))
+            .confirmationDialog(L("Übung entfernen?", "Remove exercise?"), isPresented: $confirmRemoveCurrent, titleVisibility: .visible) {
+                Button(L("Entfernen", "Remove"), role: .destructive) { removeCurrentExercise() }
+                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(current.doneSets.count == 1
+                     ? L("1 erledigter Satz wird gelöscht.", "1 completed set will be deleted.")
+                     : L("\(current.doneSets.count) erledigte Sätze werden gelöscht.", "\(current.doneSets.count) completed sets will be deleted."))
+            }
         }
     }
 
@@ -330,7 +380,19 @@ struct LiftView: View {
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .strokeBorder(isActive ? Theme.ember : Color.clear, lineWidth: 2)
                 )
+                // Erledigte Sätze lassen sich antippen und nachträglich korrigieren.
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if set.done { editingSet = set }
+                }
                 .contextMenu {
+                    if set.done {
+                        Button {
+                            editingSet = set
+                        } label: {
+                            Label(L("Satz bearbeiten", "Edit set"), systemImage: "pencil")
+                        }
+                    }
                     if !set.done {
                         Button(role: .destructive) {
                             deleteSet(set)
@@ -340,6 +402,7 @@ struct LiftView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityHint(set.done ? L("Tippen zum Bearbeiten", "Tap to edit") : "")
             }
 
             HStack(spacing: 6) {
@@ -648,6 +711,64 @@ struct LiftView: View {
         restEnd = end
         try? context.save()
         RestTimerService.start(workoutTitle: Names.show(workout.title), exercise: Names.show(current.name), end: end, nextUp: nextUpText())
+    }
+
+    /// Übernimmt die Korrektur eines erledigten Satzes. Der Pausentimer bleibt unberührt und läuft weiter.
+    private func saveEdit(_ set: SetEntry, weight newWeight: Double, reps newReps: Int) {
+        set.weight = InputLimits.weight(newWeight)
+        set.reps = InputLimits.reps(newReps)
+        recomputeSessionRecords()
+        justRecord = nil
+        try? context.save()
+        Haptics.success()
+    }
+
+    /// Rekord-Markierungen aller erledigten Sätze dieses Trainings neu setzen, in der Reihenfolge,
+    /// in der sie abgehakt wurden. Nötig, weil eine Korrektur einen Rekord erzeugen oder aufheben kann.
+    private func recomputeSessionRecords() {
+        var book = historyRecordBook()
+        let done = workout.items
+            .flatMap { item in item.sets.filter(\.done).map { (name: item.name, set: $0) } }
+            .sorted { ($0.set.completedAt ?? .distantPast) < ($1.set.completedAt ?? .distantPast) }
+        for entry in done {
+            let record = book.isRecord(name: entry.name, weight: entry.set.weight, reps: entry.set.reps)
+            if entry.set.isRecord != record {
+                entry.set.isRecord = record
+            }
+            book.register(name: entry.name, weight: entry.set.weight, reps: entry.set.reps)
+        }
+    }
+
+    /// Entfernt die aktuelle Übung samt Sätzen. Gibt es weitere Übungen, geht es mit der nächsten weiter,
+    /// sonst zurück zur Übersicht. Der Pausentimer läuft unverändert weiter.
+    private func removeCurrentExercise() {
+        let removed = current
+        let next = nextItem ?? workout.orderedItems.first { $0 !== removed }
+        if let next {
+            // Erst wechseln, dann löschen, damit die Ansicht nie auf eine gelöschte Übung zugreift.
+            switchTo(next)
+            delete(removed)
+        } else {
+            // Letzte Übung: erst zurück zur Übersicht, dann löschen, wenn dieses Fenster weg ist.
+            dismiss()
+            let workout = workout
+            let context = context
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                workout.items.removeAll { $0 === removed }
+                context.delete(removed)
+                workout.renumber(workout.orderedItems)
+                try? context.save()
+            }
+        }
+    }
+
+    private func delete(_ item: WorkoutExercise) {
+        withAnimation(.snappy) {
+            workout.items.removeAll { $0 === item }
+            context.delete(item)
+            workout.renumber(workout.orderedItems)
+        }
+        try? context.save()
     }
 
     private func switchTo(_ item: WorkoutExercise) {

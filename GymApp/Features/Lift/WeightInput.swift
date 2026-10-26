@@ -192,6 +192,100 @@ struct NumberEntrySheet: View {
     }
 }
 
+// MARK: - Erledigten Satz bearbeiten
+
+/// Korrigiert Gewicht und Wiederholungen eines schon abgehakten Satzes (Joshi, 26.10.2026).
+struct SetEditSheet: View {
+    let number: Int
+    let weight: Double
+    let reps: Int
+    let onSave: (Double, Int) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var weightText = ""
+    @State private var repsText = ""
+    @FocusState private var focus: Field?
+
+    private enum Field { case weight, reps }
+
+    /// Komma oder Punkt als Dezimaltrennzeichen, keine Tausenderpunkte.
+    private var parsedWeight: Double? {
+        let normalized = weightText.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        guard let value = Double(normalized), value.isFinite, value >= 0 else { return nil }
+        return value
+    }
+
+    private var parsedReps: Int? {
+        guard let value = Int(repsText.trimmingCharacters(in: .whitespaces)), value >= 1 else { return nil }
+        return value
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    field(title: L("KILO", "KG"), text: $weightText, keyboard: .decimalPad, kind: .weight)
+                    field(title: L("WIEDERHOLUNGEN", "REPS"), text: $repsText, keyboard: .numberPad, kind: .reps)
+                }
+                .padding(.horizontal, 16)
+
+                Button(L("Übernehmen", "Apply")) {
+                    guard let w = parsedWeight, let r = parsedReps else { return }
+                    onSave(w, r)
+                    dismiss()
+                }
+                .buttonStyle(ChunkyButtonStyle())
+                .disabled(parsedWeight == nil || parsedReps == nil)
+                .opacity(parsedWeight == nil || parsedReps == nil ? 0.45 : 1)
+                .padding(.horizontal, 16)
+
+                Text(L("Der Pausentimer läuft weiter.", "The rest timer keeps running."))
+                    .font(AppFont.label)
+                    .foregroundStyle(Theme.muted)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 8)
+            .background(Theme.bg)
+            .navigationTitle(L("Satz \(number) bearbeiten", "Edit set \(number)"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Abbrechen", "Cancel")) { dismiss() }
+                }
+            }
+            .onAppear {
+                // Ohne Tausendertrennzeichen vorbelegen, damit „1.000“ nicht als 1 gelesen wird.
+                let text = CSVExport.weightText(weight)
+                weightText = AppLanguage.isEnglish ? text : text.replacingOccurrences(of: ".", with: ",")
+                repsText = "\(reps)"
+                focus = .weight
+            }
+        }
+        .presentationDetents([.height(300)])
+    }
+
+    private func field(title: String, text: Binding<String>, keyboard: UIKeyboardType, kind: Field) -> some View {
+        VStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 12, weight: .bold))
+                .tracking(0.6)
+                .foregroundStyle(Theme.muted)
+            TextField("0", text: text)
+                .keyboardType(keyboard)
+                .font(AppFont.number(40))
+                .foregroundStyle(Theme.fg)
+                .multilineTextAlignment(.center)
+                .focused($focus, equals: kind)
+                .onChange(of: text.wrappedValue) { _, new in
+                    if new.count > 6 { text.wrappedValue = String(new.prefix(6)) }
+                }
+        }
+        .frame(maxWidth: .infinity)
+        .glassCard(radius: 22, padding: 12)
+    }
+}
+
 extension Haptics {
     /// Ganz leichtes Ticken beim schnellen Hochzählen.
     static func tick() {

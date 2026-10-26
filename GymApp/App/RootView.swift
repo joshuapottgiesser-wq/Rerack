@@ -84,9 +84,13 @@ struct RootView: View {
             StartWorkoutSheet()
                 .environment(coordinator)
         }
-        .fullScreenCover(item: $coordinator.activeWorkout) { workout in
+        // Laufendes Training als großes Fenster statt Vollbild: Nach unten wischen minimiert es
+        // (Joshi, 26.10.2026). Das Training läuft weiter, „Training fortsetzen“ holt es zurück.
+        .sheet(item: $coordinator.activeWorkout) { workout in
             WorkoutFlowView(workout: workout)
                 .environment(coordinator)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
         }
     }
 }

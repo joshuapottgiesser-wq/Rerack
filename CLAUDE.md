@@ -41,6 +41,11 @@ Details stehen in `README.md`.
 **Build vom 26.10.2026, Code-Stand 15:16:** baut laut Joshi fehlerfrei, die App startet mit der neuen Datenbank-Versionierung (`SchemaV1`, Einstellungen erreichbar). Kurz geprüft und laut Joshi in Ordnung: schnellerer Abschluss, Pausenende nur mit Vibration, CSV-Export und Wiedereinlesen. Ausführlicher Test im nächsten Training. Der Rest kompiliert, ist aber inhaltlich noch nicht im Detail getestet.
 
 **Funktional noch ungetestet (alles vom 26.10.2026):**
+- **Wünsche aus dem Training (26.10.2026, nachmittags):**
+  - Übung im laufenden Training entfernen: in der Übersicht immer per Papierkorb (mit erledigten Sätzen nur nach Rückfrage), im Lift-Fenster über das neue „…“-Menü oben rechts. Danach geht es mit der nächsten Übung weiter, bei der letzten zurück zur Übersicht. `LiftView.init` liest nichts mehr von einer gelöschten Start-Übung.
+  - Erledigte Sätze antippen (oder lange drücken → „Satz bearbeiten“) öffnet `SetEditSheet`: Gewicht und Wiederholungen korrigieren, Rekorde des Trainings werden neu gesetzt, der Pausentimer läuft weiter.
+  - Laufendes Training ist jetzt ein großes Sheet statt Vollbild (`RootView`): Nach unten wischen minimiert es. Auf dem Abschluss-Bildschirm ist Wischen gesperrt.
+  - Übungsauswahl: Haken statt „Fertig“ oben rechts. **Ein Kreuz war im Code nicht zu finden**, falls es noch auftaucht: Screenshot.
 - **Aus Joshis Gym-Test (26.10.2026):**
   - „Pause vorbei!“-Vollbild (`RestDoneOverlay`) komplett entfernt. Am Pausenende in der App nur Vibration, die Pausen-Karte verschwindet. Live Activity und Mitteilung bleiben.
   - „Training abschließen“ lädt lange: `ProgressCache` merkt sich jetzt die Kopie jedes abgeschlossenen Trainings (`snapshots`, nach `persistentModelID`). Beim Abschluss wird nur das neue Training gelesen, und das Ergebnis landet direkt im Zwischenspeicher fürs Dashboard (vorher: ganzer Verlauf neu gelesen, danach durch `invalidate()` gleich noch einmal). `invalidate()` leert auch die Kopien, deshalb nach jedem Bearbeiten abgeschlossener Trainings weiter aufrufen. Debug-Ausgabe „Kopien holen“ zeigt die Lesezeit.
@@ -193,6 +198,9 @@ Joshi will: Ein einmal verdientes Abzeichen bleibt für immer, jedes Abzeichen g
 - **Regel 1:** Beispiel-Trainings (`isDemo`) zählen nie für Abzeichen. Sonst bekäme jeder neue Nutzer sofort Abzeichen aus den Beispieldaten.
 - **Regel 2:** Bei „Beispieldaten löschen“ und „Strong-Import entfernen“ werden die Abzeichen einmal neu geprüft: Was aus den verbliebenen echten Trainings verdient ist, bleibt, der Rest verschwindet. Bei jedem anderen Löschen, Bearbeiten oder höheren Wochenziel bleiben gespeicherte Abzeichen.
 - Voraussetzung erfüllt: Der erste Start mit `SchemaV1` hat am 26.10.2026 geklappt. Kann jetzt gebaut werden.
+
+### Später: Pausen-Timer mit Ton (Joshi, 26.10.2026)
+Heute gibt es am Pausenende in der App nur Vibration, außerhalb der App die Mitteilung mit Standardton. Gewünscht: ein eigener Ton am Pausenende, auch wenn die App offen ist. Zu klären: Ton auch bei Stummschalter? (`AVAudioSession`-Kategorie, z. B. `.ambient` respektiert den Stummschalter), eigener kurzer Sound statt Systemton, Einstellung zum Abschalten.
 
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.

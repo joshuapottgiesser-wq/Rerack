@@ -134,9 +134,16 @@ struct ExercisePickerSheet: View {
                     }
                     .accessibilityLabel(L("Eigene Übung anlegen", "Create custom exercise"))
                 }
+                // Haken statt Text: bestätigt die Auswahl, die gewählten Übungen sind dann im Training (Joshi, 26.10.2026).
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Fertig", "Done")) { dismiss() }
-                        .fontWeight(.heavy)
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .fontWeight(.heavy)
+                    }
+                    .tint(Theme.ember)
+                    .accessibilityLabel(L("Fertig, Übungen übernehmen", "Done, add exercises"))
                 }
             }
         }

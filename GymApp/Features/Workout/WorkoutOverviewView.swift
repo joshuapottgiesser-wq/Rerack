@@ -24,6 +24,8 @@ struct WorkoutOverviewView: View {
     @State private var confirmDiscard = false
     @State private var showSaveTemplate = false
     @State private var templateName = ""
+    /// Übung mit erledigten Sätzen, die nach Rückfrage gelöscht werden soll.
+    @State private var itemToRemove: WorkoutExercise?
 
     var body: some View {
         let items = workout.orderedItems
@@ -79,6 +81,19 @@ struct WorkoutOverviewView: View {
             Button(L("Weiter trainieren", "Keep training"), role: .cancel) {}
         } message: {
             Text(L("Offene Sätze werden nicht gespeichert.", "Open sets will not be saved."))
+        }
+        .confirmationDialog(
+            L("Übung entfernen?", "Remove exercise?"),
+            isPresented: Binding(get: { itemToRemove != nil }, set: { if !$0 { itemToRemove = nil } }),
+            titleVisibility: .visible,
+            presenting: itemToRemove
+        ) { item in
+            Button(L("Entfernen", "Remove"), role: .destructive) { remove(item) }
+            Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+        } message: { item in
+            Text(item.doneSets.count == 1
+                 ? L("1 erledigter Satz wird gelöscht.", "1 completed set will be deleted.")
+                 : L("\(item.doneSets.count) erledigte Sätze werden gelöscht.", "\(item.doneSets.count) completed sets will be deleted."))
         }
         .confirmationDialog(L("Training verwerfen?", "Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button(L("Verwerfen", "Discard"), role: .destructive) { onDiscard() }
@@ -275,8 +290,12 @@ struct WorkoutOverviewView: View {
             smallButton(systemImage: "chevron.down", label: L("\(Names.show(item.name)) nach unten", "Move \(Names.show(item.name)) down"), disabled: index == total - 1) {
                 move(item, by: 1)
             }
-            if !item.isStarted {
-                smallButton(systemImage: "trash", label: L("\(Names.show(item.name)) entfernen", "Remove \(Names.show(item.name))"), disabled: false, tint: Theme.muted) {
+            // Immer löschbar, auch mit erledigten Sätzen (z. B. falsche Übung erwischt).
+            // Ohne erledigte Sätze sofort, sonst erst nach Rückfrage.
+            smallButton(systemImage: "trash", label: L("\(Names.show(item.name)) entfernen", "Remove \(Names.show(item.name))"), disabled: false, tint: Theme.muted) {
+                if item.isStarted {
+                    itemToRemove = item
+                } else {
                     remove(item)
                 }
             }

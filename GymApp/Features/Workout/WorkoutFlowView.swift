@@ -47,6 +47,8 @@ struct WorkoutFlowView: View {
             }
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: summary != nil)
+        // Auf dem Abschluss-Bildschirm nicht wegwischen, dort schließt „Weiter“.
+        .interactiveDismissDisabled(summary != nil)
     }
 
     private func finish() {
