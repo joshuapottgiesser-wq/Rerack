@@ -25,7 +25,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: 1
         SWIFT_VERSION: 5.0
-        MARKETING_VERSION: 0.1
+        MARKETING_VERSION: 0.2
         CURRENT_PROJECT_VERSION: 1
   RestTimerWidget:
     type: app-extension
@@ -39,5 +39,5 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Pausentimer
         TARGETED_DEVICE_FAMILY: 1
         SWIFT_VERSION: 5.0
-        MARKETING_VERSION: 0.1
+        MARKETING_VERSION: 0.2
         CURRENT_PROJECT_VERSION: 1

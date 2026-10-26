@@ -18,6 +18,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Claude arbeitet in einer Cloud-Umgebung, ohne Swift-Compiler. Builds sind deshalb **ungetestet**, das immer dazusagen. Joshi pullt auf dem Mac und meldet Fehler.
 - Nach Änderungen: committen (als Joshi, Name und E-Mail wie in `git log`), auf `main` pushen und, wenn sein Rechner verbunden ist, die geänderten Dateien zusätzlich in den Windows-Ordner kopieren.
 - Dateien, die nicht ins Repo gehören (Caches wie `__pycache__/`, Build-Ordner, lokale Einstellungen wie `.claude/settings.local.json`), nie committen, sondern **ohne Rückfrage** in die `.gitignore` eintragen und das kurz erwähnen. Vor jedem Commit `git status --untracked-files=all` prüfen, damit nichts liegen bleibt.
+- **Code-Stand in der App:** Einstellungen ganz unten zeigen Version (Build), „Code-Stand“ (`GymApp/App/BuildInfo.swift`) und „Gebaut“ (wann Xcode gebaut hat). Vor jedem Commit mit Swift-Änderungen `sh scripts/stamp-build.sh` ausführen und Joshi nach dem Push den Code-Stand nennen, damit er ihn nach dem Neustart vergleichen kann. (Ein automatischer Git-Hook dafür wurde von der Sandbox blockiert.)
 - Neue Swift-Dateien im Ordner `GymApp/` erkennt Xcode automatisch (synchronisierter Ordner). Fallback: `project.yml` mit XcodeGen.
 
 ## Code-Konventionen

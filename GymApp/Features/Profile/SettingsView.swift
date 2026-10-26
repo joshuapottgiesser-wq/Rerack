@@ -171,11 +171,21 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.muted)
                         #endif
 
-                        Text("GymApp 0.2")
-                            .font(AppFont.label)
-                            .foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 16)
+                        // Code-Stand: zeigt nach dem Neustart, ob das Update wirklich angekommen ist.
+                        VStack(spacing: 3) {
+                            Text("GymApp \(BuildInfo.appVersion) (\(BuildInfo.buildNumber))")
+                            Text(L("Code-Stand \(BuildInfo.stamp)", "Code version \(BuildInfo.stamp)"))
+                            if let built = BuildInfo.builtAt {
+                                Text(L("Gebaut \(built.formatted(date: .numeric, time: .shortened))",
+                                       "Built \(built.formatted(date: .numeric, time: .shortened))"))
+                            }
+                        }
+                        .font(AppFont.label)
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.center)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16)
                     }
                     .padding(16)
                 }
