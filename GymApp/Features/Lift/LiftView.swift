@@ -18,6 +18,7 @@ struct LiftView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(WorkoutCoordinator.self) private var coordinator
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
     @AppStorage("hideExerciseDemo") private var hideDemo = false
@@ -36,8 +37,11 @@ struct LiftView: View {
     /// Erledigter Satz, der gerade bearbeitet wird.
     @State private var editingSet: SetEntry?
     /// Bestwerte aus allen früheren Trainings. Ändert sich während des Trainings nicht,
-    /// wird deshalb nur einmal berechnet statt bei jedem Tippen auf − / +.
-    @State private var historyBook = HistoryBookCache()
+    /// wird deshalb nur einmal pro Training berechnet statt bei jedem Tippen auf − / + oder Öffnen
+    /// des Lift-Fensters. Liegt im `ProgressCache`, damit Minimieren sie nicht verwirft.
+    private var historyBook: HistoryBookCache {
+        ProgressCache.shared.liftHistory(for: workout)
+    }
 
     private enum EntryKind: String, Identifiable {
         case weight, reps
@@ -162,6 +166,8 @@ struct LiftView: View {
         }
         .onAppear {
             RestTimerService.requestNotificationPermission()
+            // Merken, wo man ist: Nach Minimieren und „Training fortsetzen“ geht es hier weiter.
+            coordinator.resumeItem = current
         }
         .sheet(item: $editingSet) { set in
             SetEditSheet(
@@ -773,6 +779,7 @@ struct LiftView: View {
 
     private func switchTo(_ item: WorkoutExercise) {
         Haptics.tap()
+        coordinator.resumeItem = item
         withAnimation(.snappy) {
             current = item
             justRecord = nil

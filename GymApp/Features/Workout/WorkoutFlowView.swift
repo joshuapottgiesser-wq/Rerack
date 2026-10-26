@@ -20,8 +20,20 @@ struct WorkoutFlowView: View {
     private var finished: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
-    @State private var path: [WorkoutExercise] = []
+    @State private var path: [WorkoutExercise]
     @State private var summary: WorkoutSummary?
+
+    /// `resumeItem`: Übung, die beim Minimieren im Lift-Fenster offen war. Dann öffnet das Training
+    /// direkt wieder dort, ohne Umweg über die Übersicht. Nur wenn die Übung noch zu diesem Training gehört.
+    init(workout: Workout, resumeItem: WorkoutExercise? = nil) {
+        _workout = Bindable(workout)
+        if let item = resumeItem, !item.isDeleted, item.modelContext != nil,
+           workout.items.contains(where: { $0 === item }) {
+            _path = State(initialValue: [item])
+        } else {
+            _path = State(initialValue: [])
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -47,6 +59,12 @@ struct WorkoutFlowView: View {
             }
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: summary != nil)
+        // Zurück in der Übersicht: Beim nächsten Öffnen nicht mehr ins Lift-Fenster springen.
+        .onChange(of: path) { _, newPath in
+            if newPath.isEmpty {
+                coordinator.resumeItem = nil
+            }
+        }
         // Auf dem Abschluss-Bildschirm nicht wegwischen, dort schließt „Weiter“.
         .interactiveDismissDisabled(summary != nil)
     }
@@ -89,6 +107,7 @@ struct WorkoutFlowView: View {
     }
 
     private func discard() {
+        coordinator.resumeItem = nil
         RestTimerService.stop()
         context.delete(workout)
         try? context.save()

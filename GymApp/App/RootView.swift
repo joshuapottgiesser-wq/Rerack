@@ -16,6 +16,10 @@ final class WorkoutCoordinator {
     var showStart = false
     var showSettings = false
     var activeWorkout: Workout?
+    /// Übung, die im Lift-Fenster offen war. Nach Minimieren und „Training fortsetzen“ geht es dort weiter
+    /// statt in der Übersicht (Joshi, 26.10.2026). `nil`, sobald man zur Übersicht zurückgeht.
+    /// Löst kein Neuzeichnen aus, wird nur beim Öffnen des Trainings gelesen.
+    @ObservationIgnored var resumeItem: WorkoutExercise?
     /// Training, das geöffnet wird, sobald das Start-Fenster zu ist.
     private var pendingWorkout: Workout?
 
@@ -27,6 +31,7 @@ final class WorkoutCoordinator {
     // Zwei Fenster gleichzeitig zu öffnen verbietet SwiftUI, deshalb dieser Umweg.
     func begin(_ workout: Workout) {
         pendingWorkout = workout
+        resumeItem = nil
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -87,7 +92,7 @@ struct RootView: View {
         // Laufendes Training als großes Fenster statt Vollbild: Nach unten wischen minimiert es
         // (Joshi, 26.10.2026). Das Training läuft weiter, „Training fortsetzen“ holt es zurück.
         .sheet(item: $coordinator.activeWorkout) { workout in
-            WorkoutFlowView(workout: workout)
+            WorkoutFlowView(workout: workout, resumeItem: coordinator.resumeItem)
                 .environment(coordinator)
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)

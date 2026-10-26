@@ -36,6 +36,10 @@ final class ProgressCache {
     /// Kopien abgeschlossener Trainings, nach Datenbank-ID. Abgeschlossene Trainings ändern sich nur
     /// beim Bearbeiten, danach leert `invalidate()` diesen Speicher.
     @ObservationIgnored private var snapshots: [PersistentIdentifier: WorkoutSnapshot] = [:]
+    /// Rekordliste der früheren Trainings für das laufende Training (Lift-Fenster). Liegt hier statt im
+    /// Lift-Fenster, damit sie Minimieren und Zurückholen übersteht. Vorher wurde sie bei jedem Öffnen
+    /// des Lift-Fensters aus dem ganzen Verlauf neu gelesen, das hakte beim Hineinwechseln.
+    @ObservationIgnored private var liftHistoryCache: (owner: Workout, cache: HistoryBookCache)?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -109,6 +113,16 @@ final class ProgressCache {
         return fresh
     }
 
+    /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
+    func liftHistory(for workout: Workout) -> HistoryBookCache {
+        if let entry = liftHistoryCache, entry.owner === workout {
+            return entry.cache
+        }
+        let fresh = HistoryBookCache()
+        liftHistoryCache = (workout, fresh)
+        return fresh
+    }
+
     /// Alles verwerfen, auch die Kopien. Nötig, wenn ein abgeschlossenes Training inhaltlich geändert
     /// wurde (z. B. in `WorkoutEditView`). Nicht nötig nach einem neuen oder gelöschten Training,
     /// das erkennt der Zwischenspeicher selbst an der geänderten Trainingsliste.
@@ -116,6 +130,7 @@ final class ProgressCache {
         cached = nil
         cachedKey = nil
         snapshots = [:]
+        liftHistoryCache = nil
         version += 1
     }
 }
