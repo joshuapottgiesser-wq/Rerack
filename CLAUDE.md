@@ -157,19 +157,28 @@ Joshi will, dass Wechsler aus Strong ihren Verlauf mitnehmen können. Gebaut geg
 - Danach `RecordRecalculator.recompute`, XP/Level/Streak kommen automatisch aus dem Verlauf. Nachgerechnet für Joshis Export: etwa Level 24 (ohne Quests), 9 Pausen mit Comeback.
 - **Offen/prüfen:** Performance auf dem iPhone mit vielen Trainings (Wochen-Gruppierung und Messung eingebaut, siehe „Ungetestet“), Muskelgruppe eigener Übungen lässt sich in der App noch nicht ändern.
 
+### Weekly Challenges und Community (Vorschläge vom 26.10.2026, Abstimmung offen)
+
+Seite „Quests und Crew“ mit Abstimmung (Rein / Vielleicht / Raus) pro Punkt: https://claude.ai/artifact/6ZkLQ9tnhsAZqW6B4YmoTG. Joshis Stimmen liegen in der Artifact-Datenbank, Sammlung `votes` (Dokument-ID = Quest- bzw. Baustein-ID, Feld `vote`). **Im nächsten Chat per ArtifactData auslesen**, bevor Quests gebaut werden. Winter Arc kommt erst danach (Joshi, 26.10.2026).
+- **Vorschlag Quests:** 3 feste Plätze pro Woche statt Zufall aus einem Topf: Rhythmus (Früher Start, Gut erholt, Erster Schritt im Comeback, Bonus-Training), Körper (6 Sätze je Gruppe, Schwachstelle, Ganzkörper, Zug gleicht Druck, Rumpf), Abwechslung (Neuer Rekord, Plus eins, Neue Übung, Plan durchziehen, Fokus-Training). Später: Cardio-Woche, Zusammen trainiert. Regeln: deterministisch aus Kalenderwoche + Verlauf vor der Woche, nur machbare Quests, keine Ketten, keine Wiederholung in Folge.
+- **Nachgerechnet:** Mit 3 × 75 Quest-XP kommen 74 % (nicht 80 %) aus Training + Wochenziel. Vorschlag 50 + 75 + 50 → 78 %.
+- **Code-Hinweis:** `QuestPool.Definition.progress` bekommt nur `WeekProgress`. Schwachstelle, Plus eins, Neue Übung und Gut erholt brauchen den Verlauf vor der Woche bzw. Sätze pro Tag → Umbau im `XPLedger`.
+- **Community-Konzept:** Crew aus 2–6 Freunden per Einladung, kein öffentlicher Feed. Vergleiche nur relativ zum eigenen Wochenziel, Pause ist kein Versagen, Gewichte nur im Opt-in-Kraft-Duell. Crew-Erfolge geben Abzeichen statt XP (XP bleiben lokal berechenbar). Technik: CloudKit-Freigabe (`CKShare`), nur Apple-Geräte, nicht live. Train Together live im selben Gym über `MultipeerConnectivity` (Prototyp nötig). Apple-Richtlinie 1.2 (Melden, Blockieren) beachten.
+- **Entwürfe auf dem Design-Canvas**, Reihe „Community · Crew, Duo, Duell, Train Together“: A Lagerfeuer (`CrewFeuer`), B Duo-Pakt (`CrewDuo`), C Wochen-Duell (`CrewDuell`), D Leiser Feed (`CrewFeed`), E Train Together im Lift-Fenster (`CrewTogether`). Claudes Empfehlung: Crew-Tab = A oben + D darunter, Duell als Karte, Duo = Crew aus zwei, E ins Lift-Fenster. Die Entwürfe zeigen einen fünften Tab „Crew“.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
 ## Offene Punkte
 
-1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
+1. **Wochen-Quests festlegen** (Vorschläge und Abstimmung siehe „Weekly Challenges und Community“), **danach Winter Arc:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
 3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Glas auf Inhaltskarten, Schnellstart, leerer Zustand. (Quest-Fortschritt ist mit B1 erledigt.)
 4. PR-Animation nach dem Training.
 5. CSV-Export.
 6. Kurz-Vorlagen als mögliche nächste Idee.
-7. Später: Crew mit Duo-Pakt, Apple Watch, Apple Health.
+7. Später: Crew mit Duo-Pakt, Wochen-Duell und Train Together (Konzept siehe oben), Apple Watch, Apple Health.
 8. **In-App-Feedback über CloudKit bauen** (siehe Abschnitt oben), sobald der Developer Account da ist. Dazu „CSV importieren“ im Feedback-Dashboard.
 9. Test mit Freunden über TestFlight. Dafür braucht es den Apple Developer Account (99 $ pro Jahr), kommt laut Joshi in den nächsten Tagen. Ein späteres Abo wird überlegt, die App vielleicht zuerst kostenlos.
 10. **Ladebildschirm / Laden im Hintergrund (Joshis Wunsch, langfristig):** Beim Start liest die App alle Trainings aus SwiftData (489 ms bei 336 Trainings). Ein reiner Ladebildschirm hilft nur, wenn das Lesen nicht mehr den Haupt-Thread blockiert, sonst friert auch der Ladebildschirm ein. Also: Daten in einem Hintergrund-`ModelContext` lesen, `WorkoutSnapshot`s bauen (sind reine Werte), Ergebnis an die Oberfläche geben; währenddessen Dashboard mit Platzhaltern (Skeleton) statt eigenem Ladebildschirm. `xp(for:)` müsste dafür über `persistentModelID` statt `ObjectIdentifier` laufen.
