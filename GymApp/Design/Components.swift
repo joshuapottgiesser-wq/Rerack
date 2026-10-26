@@ -6,33 +6,54 @@
 //
 
 import SwiftUI
+import Foundation
 
 // MARK: - Hintergrund mit Farblicht (Glas-Look)
 
+/// Drei weiche Farblichter hinter jedem Bildschirm.
+/// Früher drei Kreise mit `.blur(radius: 70–80)`. Ein so großer Weichzeichner wird in jedem Bild neu
+/// gerechnet, sobald sich etwas bewegt, z. B. beim Runterwischen des Trainings-Fensters: Dann rechnet
+/// das iPhone ihn im Fenster UND im Dashboard dahinter, und die Glas-Karten darüber lesen ihn noch einmal.
+/// Das war die wahrscheinlichste Ursache fürs Ruckeln (Joshi, 26.10.2026). Jetzt ist jedes Licht ein
+/// fertiger Farbverlauf (`GlowSpot`), der wie ein weichgezeichneter Kreis aussieht, aber kaum Rechenzeit kostet.
 struct GlowBackground: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 Theme.bg
-                Circle()
-                    .fill(Theme.glowEmber)
-                    .frame(width: 280, height: 280)
-                    .blur(radius: 70)
+                GlowSpot(color: Theme.glowEmber, diameter: 280, blur: 70)
                     .position(x: 20, y: 150)
-                Circle()
-                    .fill(Theme.glowViolet)
-                    .frame(width: 260, height: 260)
-                    .blur(radius: 75)
+                GlowSpot(color: Theme.glowViolet, diameter: 260, blur: 75)
                     .position(x: geo.size.width + 10, y: geo.size.height * 0.45)
-                Circle()
-                    .fill(Theme.glowTeal)
-                    .frame(width: 240, height: 240)
-                    .blur(radius: 80)
+                GlowSpot(color: Theme.glowTeal, diameter: 240, blur: 80)
                     .position(x: 110, y: geo.size.height + 20)
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
+    }
+}
+
+/// Ein weichgezeichneter Kreis als Farbverlauf. Die Helligkeit folgt der Kurve, die ein Gauß-Weichzeichner
+/// an der Kante eines Kreises erzeugt: in der Mitte voll, am alten Kreisrand halb, nach 3 × `blur` aus.
+private struct GlowSpot: View {
+    let color: Color
+    let diameter: CGFloat
+    let blur: CGFloat
+
+    var body: some View {
+        let radius = Double(diameter / 2)
+        let sigma = Double(blur)
+        let reach = radius + 3 * sigma
+        let stops = (0...12).map { step -> Gradient.Stop in
+            let location = Double(step) / 12
+            let distance = location * reach
+            let strength = 0.5 * (1 + erf((radius - distance) / (sigma * 2.0.squareRoot())))
+            return Gradient.Stop(color: color.opacity(strength), location: location)
+        }
+        Circle()
+            .fill(RadialGradient(gradient: Gradient(stops: stops), center: .center, startRadius: 0, endRadius: reach))
+            .frame(width: reach * 2, height: reach * 2)
     }
 }
 

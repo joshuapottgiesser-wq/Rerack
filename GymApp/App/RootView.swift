@@ -23,7 +23,7 @@ final class WorkoutCoordinator {
     /// Vorher: Start-Fenster animiert schließen, dann fest 0,35 s warten, dann erst das Training.
     /// Das hat sich träge angefühlt (Joshi, 26.10.2026).
     // Ablauf beim Start: StartWorkoutSheet ruft `begin` → Fenster schließt ohne Animation →
-    // `onDismiss` in RootView ruft `presentPending` → das Training öffnet als Vollbild.
+    // `onDismiss` in RootView ruft `presentPending` → das Training öffnet als großes Fenster.
     // Zwei Fenster gleichzeitig zu öffnen verbietet SwiftUI, deshalb dieser Umweg.
     func begin(_ workout: Workout) {
         pendingWorkout = workout

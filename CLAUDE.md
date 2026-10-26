@@ -44,7 +44,7 @@ Details stehen in `README.md`.
 - **Wünsche aus dem Training (26.10.2026, nachmittags):**
   - Übung im laufenden Training entfernen: in der Übersicht immer per Papierkorb (mit erledigten Sätzen nur nach Rückfrage), im Lift-Fenster über das neue „…“-Menü oben rechts. Danach geht es mit der nächsten Übung weiter, bei der letzten zurück zur Übersicht. `LiftView.init` liest nichts mehr von einer gelöschten Start-Übung.
   - Erledigte Sätze antippen (oder lange drücken → „Satz bearbeiten“) öffnet `SetEditSheet`: Gewicht und Wiederholungen korrigieren, Rekorde des Trainings werden neu gesetzt, der Pausentimer läuft weiter.
-  - Laufendes Training ist jetzt ein großes Sheet statt Vollbild (`RootView`): Nach unten wischen minimiert es. Auf dem Abschluss-Bildschirm ist Wischen gesperrt.
+  - Laufendes Training ist jetzt ein großes Sheet statt Vollbild (`RootView`): Nach unten wischen minimiert es. Auf dem Abschluss-Bildschirm ist Wischen gesperrt. **Wischen ruckelte** (Joshi, 26.10.2026): `GlowBackground` nutzt jetzt Farbverläufe (`GlowSpot`) statt drei Kreisen mit `.blur(70–80)`, die bei jeder Bewegung im Fenster und im Dashboard dahinter neu gerechnet wurden. Ungeprüft, ob das reicht. Falls nicht: Glas auf Inhaltskarten (Design-Kritik P3) ist der nächste Verdächtige. Ruckeln ohne angehängtes Xcode prüfen (App vom Homescreen starten), Debug-Builds mit Debugger sind langsamer.
   - Statistik: Zeitraum „Alle“ (seit der Woche des ersten Trainings, `ProgressEngine.weeksSinceFirstWorkout`) für Volumen und Kraftkurve. Ab mehr als 12 Wochen zeigt die Zeitachse Monat und Jahr.
   - Übungsauswahl: Haken statt „Fertig“ oben rechts. **Ein Kreuz war im Code nicht zu finden**, falls es noch auftaucht: Screenshot.
 - **Aus Joshis Gym-Test (26.10.2026):**
