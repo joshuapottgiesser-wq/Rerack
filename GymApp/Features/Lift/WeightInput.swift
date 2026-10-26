@@ -48,7 +48,7 @@ struct RepeatStepButton: View {
                 .foregroundStyle(Theme.fg)
                 .frame(maxWidth: .infinity, minHeight: 46)
         }
-        .buttonStyle(StepButtonStyle(onPressChange: pressChanged))
+        .buttonStyle(RepeatStepButtonStyle(onPressChange: pressChanged))
         .onDisappear { stopRepeat() }
         .accessibilityLabel(accessibilityText)
     }
@@ -90,7 +90,7 @@ struct RepeatStepButton: View {
 }
 
 /// 3D-Optik der − / + Knöpfe. Meldet Drücken und Loslassen, damit Gedrückthalten weiterzählen kann.
-private struct StepButtonStyle: ButtonStyle {
+private struct RepeatStepButtonStyle: ButtonStyle {
     let onPressChange: (Bool) -> Void
 
     func makeBody(configuration: Configuration) -> some View {
