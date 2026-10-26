@@ -38,7 +38,7 @@ Details stehen in `README.md`.
 
 **Build-Stand:** Der Stand vom 25.10.2026 baut laut Joshi am 26.10.2026 fehlerfrei. Er umfasst das XP-System mit Comeback C + D, das entschlackte Dashboard, „Training starten“ fest unten, die Testszenarien und die Technik-Fotos (Layout passt laut Joshi). Strong-Import und Dashboard-Raster B1 laufen laut Joshi („funktioniert super“). Im Detail getestet ist das meiste noch nicht (siehe offener Punkt 2).
 
-**Build vom 26.10.2026, Code-Stand 15:16:** baut laut Joshi fehlerfrei, die App startet mit der neuen Datenbank-Versionierung (`SchemaV1`, Einstellungen erreichbar). Alles darunter kompiliert also, ist aber inhaltlich noch nicht im Detail getestet.
+**Build vom 26.10.2026, Code-Stand 15:16:** baut laut Joshi fehlerfrei, die App startet mit der neuen Datenbank-Versionierung (`SchemaV1`, Einstellungen erreichbar). Kurz geprüft und laut Joshi in Ordnung: schnellerer Abschluss, Pausenende nur mit Vibration, CSV-Export und Wiedereinlesen. Ausführlicher Test im nächsten Training. Der Rest kompiliert, ist aber inhaltlich noch nicht im Detail getestet.
 
 **Funktional noch ungetestet (alles vom 26.10.2026):**
 - **Aus Joshis Gym-Test (26.10.2026):**
