@@ -640,48 +640,76 @@ struct ProgressEngine {
 
     /// Übungen sortiert nach Häufigkeit (nur mit Gewicht).
     var trackedExercises: [String] {
-        var counts: [String: Int] = [:]
-        for workout in workouts {
-            for item in workout.items where item.doneSets.contains(where: { $0.weight > 0 }) {
-                counts[item.name, default: 0] += 1
+        Self.measure("Übungsliste") { () -> [String] in
+            var counts: [String: Int] = [:]
+            for workout in workouts {
+                for item in workout.items where item.doneSets.contains(where: { $0.weight > 0 }) {
+                    counts[item.name, default: 0] += 1
+                }
             }
+            return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
         }
-        return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
     }
 
     /// Übung, deren Kraftkurve seit mindestens 3 Wochen nicht mehr steigt.
     var plateau: Plateau? {
-        for name in trackedExercises {
-            let series = e1RMSeries(exercise: name, weeks: 5)
-            guard series.count >= 4 else { continue }
-            let recent = series.suffix(3).map(\.value)
-            let reference = series[series.count - 4].value
-            if let top = recent.max(), top <= reference + 0.5 {
-                return Plateau(exercise: name, weeks: 3, value: reference)
+        Self.measure("Plateau") { () -> Plateau? in
+            for name in trackedExercises {
+                let series = e1RMSeries(exercise: name, weeks: 5)
+                guard series.count >= 4 else { continue }
+                let recent = series.suffix(3).map(\.value)
+                let reference = series[series.count - 4].value
+                if let top = recent.max(), top <= reference + 0.5 {
+                    return Plateau(exercise: name, weeks: 3, value: reference)
+                }
             }
+            return nil
         }
-        return nil
     }
 
     // MARK: Kalender
 
     /// Trainingsintensität pro Tag (0 = kein Training, 1–3 = Volumen-Stufe).
     func dayLevels(weeks: Int) -> [[Int]] {
-        let starts = weeksBack(weeks)
-        let allVolumes = workouts.map(\.volume).filter { $0 > 0 }.sorted()
-        let low = allVolumes.isEmpty ? 0 : allVolumes[allVolumes.count / 3]
-        let high = allVolumes.isEmpty ? 0 : allVolumes[(allVolumes.count * 2) / 3]
-        return starts.map { start in
-            (0..<7).map { day in
-                guard let date = calendar.date(byAdding: .day, value: day, to: start) else { return 0 }
-                let sessions = workouts.filter { calendar.isDate($0.startedAt, inSameDayAs: date) }
-                guard !sessions.isEmpty else { return 0 }
-                let volume = sessions.reduce(0) { $0 + $1.volume }
-                if volume >= high { return 3 }
-                if volume >= low { return 2 }
-                return 1
+        Self.measure("Kalender") { () -> [[Int]] in
+            let starts = weeksBack(weeks)
+            // Volumen einmal pro Tag sammeln. Vorher wurde für jeden der 84 Kalendertage
+            // der ganze Verlauf durchsucht und das Volumen jedes Trainings mehrfach berechnet.
+            var volumeByDay: [Date: Double] = [:]
+            var allVolumes: [Double] = []
+            for workout in workouts {
+                let volume = workout.volume
+                if volume > 0 { allVolumes.append(volume) }
+                volumeByDay[calendar.startOfDay(for: workout.startedAt), default: 0] += volume
+            }
+            allVolumes.sort()
+            let low = allVolumes.isEmpty ? 0 : allVolumes[allVolumes.count / 3]
+            let high = allVolumes.isEmpty ? 0 : allVolumes[(allVolumes.count * 2) / 3]
+            return starts.map { start in
+                (0..<7).map { day in
+                    guard let date = calendar.date(byAdding: .day, value: day, to: start),
+                          let volume = volumeByDay[calendar.startOfDay(for: date)] else { return 0 }
+                    if volume >= high { return 3 }
+                    if volume >= low { return 2 }
+                    return 1
+                }
             }
         }
+    }
+
+    /// Nur in Builds aus Xcode: meldet in der Konsole, wenn ein Teil der Statistik länger als 4 ms braucht.
+    static func measure<T>(_ label: String, _ work: () -> T) -> T {
+        #if DEBUG
+        let start = Date()
+        let result = work()
+        let ms = Date().timeIntervalSince(start) * 1000
+        if ms > 4 {
+            print("⏱ \(label): \(String(format: "%.1f", ms)) ms")
+        }
+        return result
+        #else
+        return work()
+        #endif
     }
 
     var totalVolume: Double { workouts.reduce(0) { $0 + $1.volume } }
