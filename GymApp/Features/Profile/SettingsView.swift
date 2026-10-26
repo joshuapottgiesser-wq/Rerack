@@ -69,9 +69,26 @@ struct SettingsView: View {
                         }
                         .glassCard(padding: 14)
 
+                        SectionTitle(title: L("Daten", "Data"))
+                            .padding(.top, 8)
+                        NavigationLink {
+                            StrongImportView()
+                        } label: {
+                            HStack {
+                                Label(L("Aus Strong importieren", "Import from Strong"), systemImage: "square.and.arrow.down")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
+
                         if !demoWorkouts.isEmpty {
-                            SectionTitle(title: L("Daten", "Data"))
-                                .padding(.top, 8)
                             Button(role: .destructive) {
                                 confirmDeleteDemo = true
                             } label: {

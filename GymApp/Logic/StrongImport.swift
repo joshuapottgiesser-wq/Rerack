@@ -1,0 +1,377 @@
+import Foundation
+import SwiftData
+
+/// Import eines Strong-Exports (CSV, eine Zeile pro Satz). Läuft komplett auf dem iPhone, nichts wird verschickt.
+///
+/// Gegen einen echten Export geprüft (deutsche App-Sprache, 26.10.2026):
+/// Kopfzeile `Datum,Workout-Name,Dauer,Name der Übung,Reihenfolge festlegen,Gewicht,Wiederh.,Entfernung,Sekunden,RPE`,
+/// Komma als Trennzeichen, Datum `yyyy-MM-dd HH:mm:ss`, Dauer wie `1h 8min`, `47min` oder `4.320h 7min`,
+/// Satztypen `1…n`, `W` (Aufwärmen), `D` (Drop), `F` (Versagen). Englische Exporte heißen `Date,Workout Name,…`.
+/// Die Einheit steht nicht in der Datei, sie kommt aus der Strong-Einstellung.
+enum StrongImport {
+
+    enum WeightUnit: String, CaseIterable, Identifiable {
+        case kg, lbs
+        var id: String { rawValue }
+        var factor: Double { self == .kg ? 1 : 0.45359237 }
+    }
+
+    struct ParsedSet {
+        let exercise: String
+        let weight: Double
+        let reps: Int
+    }
+
+    struct ParsedWorkout {
+        let title: String
+        let startedAt: Date
+        let duration: TimeInterval
+        let sets: [ParsedSet]
+    }
+
+    struct Preview {
+        let workouts: [ParsedWorkout]
+        let warmupsSkipped: Int
+        let invalidRowsSkipped: Int
+        let durationsEstimated: Int
+
+        var setCount: Int { workouts.reduce(0) { $0 + $1.sets.count } }
+        var firstDate: Date? { workouts.map(\.startedAt).min() }
+        var lastDate: Date? { workouts.map(\.startedAt).max() }
+        /// Übungsnamen, wie sie in der App gespeichert werden (nach der Zuordnung).
+        var exerciseNames: Set<String> { Set(workouts.flatMap { $0.sets.map { StrongImport.targetName(for: $0.exercise) } }) }
+    }
+
+    struct Result {
+        let imported: Int
+        let duplicates: Int
+        let newExercises: Int
+    }
+
+    enum ParseError: Error {
+        case empty
+        case unknownFormat
+        case noWorkouts
+    }
+
+    /// Längere Trainings gelten als in Strong nicht beendet, ihre Dauer wird geschätzt.
+    static let maxPlausibleDuration: TimeInterval = 4 * 3600
+
+    // MARK: Einlesen
+
+    static func parse(_ raw: String) throws -> Preview {
+        let text = raw.hasPrefix("\u{FEFF}") ? String(raw.dropFirst()) : raw
+        guard let firstLine = text.split(whereSeparator: \.isNewline).first else { throw ParseError.empty }
+        let delimiter: Character = firstLine.filter { $0 == ";" }.count > firstLine.filter { $0 == "," }.count ? ";" : ","
+        let rows = csvRows(text, delimiter: delimiter)
+        guard let header = rows.first, rows.count > 1 else { throw ParseError.empty }
+        guard let columns = Columns(header: header) else { throw ParseError.unknownFormat }
+
+        var order: [String] = []
+        var groups: [String: (title: String, start: Date, durationText: String, sets: [ParsedSet])] = [:]
+        var warmups = 0
+        var invalid = 0
+
+        for row in rows.dropFirst() where row.count > columns.maxIndex {
+            let dateText = row[columns.date].trimmingCharacters(in: .whitespaces)
+            guard let start = parseDate(dateText) else { invalid += 1; continue }
+            let exercise = row[columns.exercise].trimmingCharacters(in: .whitespaces)
+            guard !exercise.isEmpty, exercise.caseInsensitiveCompare("Rest Timer") != .orderedSame else { invalid += 1; continue }
+
+            let setType = row[columns.setOrder].trimmingCharacters(in: .whitespaces).uppercased()
+            if setType == "W" { warmups += 1; continue }
+
+            guard let repsValue = number(row[columns.reps]), repsValue >= 1 else { invalid += 1; continue }
+            let weight = max(number(row[columns.weight]) ?? 0, 0)
+
+            let title = row[columns.workout].trimmingCharacters(in: .whitespaces)
+            let key = dateText + "|" + title
+            if groups[key] == nil {
+                order.append(key)
+                groups[key] = (title.isEmpty ? "Strong" : title, start, row[columns.duration], [])
+            }
+            groups[key]?.sets.append(ParsedSet(exercise: exercise, weight: weight, reps: Int(repsValue.rounded())))
+        }
+
+        var estimated = 0
+        let workouts: [ParsedWorkout] = order.compactMap { key in
+            guard let group = groups[key], !group.sets.isEmpty else { return nil }
+            var duration = parseDuration(group.durationText)
+            if duration == nil || duration! <= 0 || duration! > maxPlausibleDuration {
+                estimated += 1
+                // Etwa 4 Minuten pro Satz, zwischen 20 Minuten und 2 Stunden.
+                duration = min(max(Double(group.sets.count) * 240, 20 * 60), 120 * 60)
+            }
+            return ParsedWorkout(title: group.title, startedAt: group.start, duration: duration!, sets: group.sets)
+        }
+        guard !workouts.isEmpty else { throw ParseError.noWorkouts }
+        return Preview(workouts: workouts, warmupsSkipped: warmups, invalidRowsSkipped: invalid, durationsEstimated: estimated)
+    }
+
+    /// Spaltenpositionen. Erkennt deutsche und englische Kopfzeilen, sonst die feste Strong-Reihenfolge.
+    private struct Columns {
+        let date, workout, duration, exercise, setOrder, weight, reps: Int
+        var maxIndex: Int { [date, workout, duration, exercise, setOrder, weight, reps].max() ?? 0 }
+
+        init?(header: [String]) {
+            let names = header.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            func find(_ options: [String]) -> Int? { names.firstIndex { options.contains($0) } }
+            let found = [
+                find(["date", "datum"]),
+                find(["workout name", "workout-name"]),
+                find(["duration", "dauer"]),
+                find(["exercise name", "name der übung"]),
+                find(["set order", "reihenfolge festlegen"]),
+                find(["weight", "gewicht"]),
+                find(["reps", "wiederh."])
+            ]
+            let index: [Int]
+            if found.allSatisfy({ $0 != nil }) {
+                index = found.map { $0! }
+            } else if names.count >= 7 {
+                // Andere App-Sprache: Strong behält die Reihenfolge der ersten sieben Spalten bei.
+                index = [0, 1, 2, 3, 4, 5, 6]
+            } else {
+                return nil
+            }
+            date = index[0]
+            workout = index[1]
+            duration = index[2]
+            exercise = index[3]
+            setOrder = index[4]
+            weight = index[5]
+            reps = index[6]
+        }
+    }
+
+    /// Einfacher CSV-Leser mit Anführungszeichen nach RFC 4180.
+    private static func csvRows(_ text: String, delimiter: Character) -> [[String]] {
+        var rows: [[String]] = []
+        var row: [String] = []
+        var field = ""
+        var inQuotes = false
+        var iterator = text.makeIterator()
+        var pending: Character? = nil
+
+        while true {
+            let char: Character
+            if let waiting = pending {
+                char = waiting
+                pending = nil
+            } else if let next = iterator.next() {
+                char = next
+            } else {
+                break
+            }
+            if inQuotes {
+                if char == "\"" {
+                    if let next = iterator.next() {
+                        if next == "\"" { field.append("\"") } else { inQuotes = false; pending = next }
+                    } else {
+                        inQuotes = false
+                    }
+                } else {
+                    field.append(char)
+                }
+            } else if char == "\"" {
+                inQuotes = true
+            } else if char == delimiter {
+                row.append(field); field = ""
+            } else if char == "\n" || char == "\r\n" || char == "\r" {
+                row.append(field); field = ""
+                if !(row.count == 1 && row[0].isEmpty) { rows.append(row) }
+                row = []
+            } else {
+                field.append(char)
+            }
+        }
+        if !field.isEmpty || !row.isEmpty {
+            row.append(field)
+            rows.append(row)
+        }
+        return rows
+    }
+
+    private static let dateFormatters: [DateFormatter] = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm"].map {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = $0
+        return formatter
+    }
+
+    private static func parseDate(_ text: String) -> Date? {
+        for formatter in dateFormatters {
+            if let date = formatter.date(from: text) { return date }
+        }
+        return nil
+    }
+
+    private static func number(_ text: String) -> Double? {
+        let cleaned = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard !cleaned.isEmpty, let value = Double(cleaned), value.isFinite else { return nil }
+        return value
+    }
+
+    private static let hoursPattern = try? NSRegularExpression(pattern: "([0-9][0-9.,]*)\\s*h")
+    private static let minutesPattern = try? NSRegularExpression(pattern: "([0-9]+)\\s*m")
+
+    /// `1h 8min`, `47min`, `2h 38m`, `4.320h 7min` (Punkt als Tausendertrennzeichen).
+    static func parseDuration(_ text: String) -> TimeInterval? {
+        let range = NSRange(text.startIndex..., in: text)
+        func capture(_ regex: NSRegularExpression?) -> String? {
+            guard let regex, let match = regex.firstMatch(in: text, range: range),
+                  let r = Range(match.range(at: 1), in: text) else { return nil }
+            return String(text[r])
+        }
+        var seconds: TimeInterval = 0
+        var found = false
+        if let hours = capture(hoursPattern), let value = Double(hours.filter(\.isNumber)) {
+            seconds += value * 3600; found = true
+        }
+        if let minutes = capture(minutesPattern), let value = Double(minutes) {
+            seconds += value * 60; found = true
+        }
+        return found ? seconds : nil
+    }
+
+    // MARK: Übungen zuordnen
+
+    /// Strong-Namen, die es in der App-Bibliothek schon gibt. Alles andere wird als eigene Übung angelegt.
+    private static let libraryMap: [String: String] = [
+        "bench press (barbell)": "Bankdrücken",
+        "incline bench press (dumbbell)": "Schrägbankdrücken",
+        "butterfly": "Butterfly", "chest fly (machine)": "Butterfly", "pec deck (machine)": "Butterfly",
+        "chest dip": "Dips", "triceps dip": "Dips",
+        "pull up": "Klimmzüge", "chin up": "Klimmzüge",
+        "bent over row (barbell)": "Langhantelrudern",
+        "lat pulldown (cable)": "Latzug", "lat pulldown (machine)": "Latzug",
+        "face pull (cable)": "Face Pulls",
+        "squat (barbell)": "Kniebeuge",
+        "leg press": "Beinpresse", "leg press (machine)": "Beinpresse",
+        "romanian deadlift (barbell)": "Rumänisches Kreuzheben",
+        "deadlift (barbell)": "Kreuzheben",
+        "standing calf raise (machine)": "Wadenheben", "seated calf raise (machine)": "Wadenheben",
+        "overhead press (dumbbell)": "Schulterdrücken", "seated overhead press (dumbbell)": "Schulterdrücken",
+        "shoulder press (dumbbell)": "Schulterdrücken",
+        "lateral raise (dumbbell)": "Seitheben",
+        "bicep curl (dumbbell)": "Bizepscurls",
+        "triceps pushdown (cable - straight bar)": "Trizepsdrücken", "triceps pushdown (cable - rope)": "Trizepsdrücken",
+        "plank": "Plank"
+    ]
+
+    static func targetName(for strongName: String) -> String {
+        let trimmed = strongName.trimmingCharacters(in: .whitespaces)
+        return libraryMap[trimmed.lowercased()] ?? trimmed
+    }
+
+    /// Muskelgruppe aus dem Namen. Reihenfolge zählt: spezifische Muster zuerst
+    /// (z. B. „Leg Curl“ ist Beine, nicht Arme; „Iso-Lateral Row“ ist Rücken, nicht Schultern).
+    private static let muscleRules: [(muscle: String, pattern: NSRegularExpression?)] = [
+        ("Beine", "leg curl|leg extension|hamstring|nordic"),
+        ("Rumpf", "crunch|plank|leg raise|sit ?up|\\bab\\b|\\babs\\b|core|^wurf|running|treadmill"),
+        ("Arme", "curl|tricep|trizeps|kickback|pushdown|skull|bezeps|bizeps|forearm|unterarm|cbum"),
+        ("Schultern", "lateral raise|seitheben|overhead|shoulder|schulter|face pull|reverse fly|rear delt|y raise|front raise|upright|push ?press|joystick"),
+        ("Rücken", "row|rudern|pull ?up|chin ?up|pulldown|latzug|deadlift|kreuzheben|t ?bar|pullover|überzüge|back extension|shrug|landmine"),
+        ("Brust", "bench|bank|chest|brust|fly|flys|butterfly|buterfly|dip|push ?up|pec"),
+        ("Beine", "squat|kniebeuge|leg |leg$|lunge|split|calf|wade|hip ab|hip ad|hack|glute|step ?up|jump|sprung|beinarbeit|snatch")
+    ].map { ($0.0, try? NSRegularExpression(pattern: $0.1, options: [.caseInsensitive])) }
+
+    static func muscle(for name: String) -> String {
+        let range = NSRange(name.startIndex..., in: name)
+        for rule in muscleRules where rule.pattern?.firstMatch(in: name, range: range) != nil {
+            return rule.muscle
+        }
+        return "Sonstiges"
+    }
+
+    static func equipment(for name: String) -> String {
+        let s = name.lowercased()
+        if s.contains("(barbell)") || s.contains("langhantel") { return "Langhantel" }
+        if s.contains("(dumbbell)") || s.hasPrefix("db ") || s.contains("kurzhantel") { return "Kurzhantel" }
+        if s.contains("cable") || s.contains("kabel") { return "Kabelzug" }
+        let bodyweight = ["pull up", "push up", "chin up", "dip", "nordic", "jump", "sprung", "leg raise", "plank"]
+        if bodyweight.contains(where: { s.contains($0) }) || s == "back extension" || s == "crunch" { return "Körpergewicht" }
+        return "Maschine"
+    }
+
+    // MARK: Übernehmen
+
+    /// Schlüssel für doppelte Trainings: gleicher Start (auf die Sekunde) und gleicher Name.
+    private static func key(start: Date, title: String) -> String {
+        "\(Int(start.timeIntervalSince1970))|\(title)"
+    }
+
+    /// Wie viele Trainings aus der Vorschau schon in der App sind (z. B. nach einem zweiten Import).
+    @MainActor
+    static func duplicateCount(_ preview: Preview, context: ModelContext) -> Int {
+        let existing = Set(((try? context.fetch(FetchDescriptor<Workout>())) ?? []).map { key(start: $0.startedAt, title: $0.title) })
+        return preview.workouts.filter { existing.contains(key(start: $0.startedAt, title: $0.title)) }.count
+    }
+
+    @MainActor
+    static func run(_ preview: Preview, unit: WeightUnit, removeDemo: Bool, context: ModelContext) -> Result {
+        if removeDemo {
+            let demo = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.isDemo }))) ?? []
+            demo.forEach { context.delete($0) }
+        }
+
+        var existing = Set(((try? context.fetch(FetchDescriptor<Workout>())) ?? []).filter { !$0.isDemo || !removeDemo }.map { key(start: $0.startedAt, title: $0.title) })
+        let library = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        var muscles: [String: String] = [:]
+        for exercise in library { muscles[exercise.name.lowercased()] = exercise.muscle }
+
+        var imported = 0
+        var duplicates = 0
+        var newExercises = 0
+
+        for parsed in preview.workouts {
+            let workoutKey = key(start: parsed.startedAt, title: parsed.title)
+            guard !existing.contains(workoutKey) else { duplicates += 1; continue }
+            existing.insert(workoutKey)
+
+            let workout = Workout(title: parsed.title, startedAt: parsed.startedAt)
+            context.insert(workout)
+
+            // Sätze nach Übung gruppieren, Reihenfolge wie in Strong.
+            var itemsByName: [String: WorkoutExercise] = [:]
+            var setOffset: TimeInterval = 0
+            let spacing = parsed.duration / Double(max(parsed.sets.count, 1))
+
+            for set in parsed.sets {
+                let name = targetName(for: set.exercise)
+                if muscles[name.lowercased()] == nil {
+                    let muscle = muscle(for: name)
+                    context.insert(Exercise(name: name, muscle: muscle, equipment: equipment(for: set.exercise), isCustom: true))
+                    muscles[name.lowercased()] = muscle
+                    newExercises += 1
+                }
+                let item: WorkoutExercise
+                if let existingItem = itemsByName[name] {
+                    item = existingItem
+                } else {
+                    item = WorkoutExercise(order: itemsByName.count, name: name, muscle: muscles[name.lowercased()] ?? "Sonstiges")
+                    workout.items.append(item)
+                    itemsByName[name] = item
+                }
+                setOffset += spacing
+                item.sets.append(SetEntry(
+                    index: item.sets.count,
+                    weight: InputLimits.weight(((set.weight * unit.factor) * 100).rounded() / 100),
+                    reps: InputLimits.reps(set.reps),
+                    done: true,
+                    completedAt: parsed.startedAt.addingTimeInterval(setOffset)
+                ))
+            }
+            workout.finishedAt = parsed.startedAt.addingTimeInterval(parsed.duration)
+            imported += 1
+        }
+
+        try? context.save()
+        let finished = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.finishedAt != nil }))) ?? []
+        RecordRecalculator.recompute(finished)
+        try? context.save()
+
+        return Result(imported: imported, duplicates: duplicates, newExercises: newExercises)
+    }
+}

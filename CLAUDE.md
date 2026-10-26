@@ -36,6 +36,7 @@ Details stehen in `README.md`.
 **Build-Stand:** Der Stand vom 25.10.2026 (XP-System, Comeback, entschlacktes Dashboard, Testszenarien) baut laut Joshi am 26.10.2026 fehlerfrei. Die einzelnen Funktionen sind damit noch nicht im Detail getestet.
 
 **Ungetestet seit dem letzten Build:**
+- Strong-Import (26.10.2026): Einstellungen → Daten → „Aus Strong importieren“. `StrongImport.swift` (CSV-Leser, Zuordnung, Import), `StrongImportView.swift`. Details im Abschnitt „Strong-Import“.
 - Dashboard-Raster B1 (26.10.2026): `BentoLayout` in `DashboardView.swift` (Woche als großes Quadrat, Streak und Rekorde als kleine Quadrate), Kraftkurve der häufigsten Übung, Quests mit Fortschritt („4/6“, `Quest.progress/target`, `QuestPool.Definition.progress`, `XPLedger.weekProgress`). Level und Volumen sind nicht mehr auf dem Dashboard (Level in Erfolge und im Comeback-Ring, Volumen im Statistik-Tab).
 - Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Layout passt laut Joshi (25.10.2026). Joshi überlegt, die Bilder langfristig rauszunehmen. Empfehlung: nach dem TestFlight-Test mit Freunden entscheiden (Bilder sind nur 2,1 MB und einklappbar).
 - Dashboard: „Training starten“ fest unten über der Tab-Leiste (`safeAreaInset`), läuft ein Training, wird daraus „Training fortsetzen“ mit Name, Dauer und Sätzen. Die alte Karte „Training läuft“ oben ist weg (25.10.2026).
@@ -142,12 +143,22 @@ Joshi will unterschiedlich große Kacheln, teils Quadrate, statt gleich großer 
 - Reihe „Raster B · andere Kennzahlen“: B1 Kraft und Rekorde (Streak, Rekorde, Kraftkurve), B2 Fleiß diese Woche (Sätze, Stunden, Muskelbalance), B3 Rückblick (Level, Ø Trainings/Woche, letztes Training). Claudes Empfehlung: B3 (passt zu „Erscheinen zählt mehr als Masse“); B2 doppelt sich mit den Bein-Quests, B1 belohnt Leistung.
 - **Umgesetzt (26.10.2026):** Joshi hat B1 gewählt (gegen Claudes Empfehlung B3, bewusst für Leistungsfeedback). Kopf, Überschrift, `BentoLayout` (großes Wochen-Quadrat + Streak + Rekorde diese Woche), breite Kraftkurve (geschätztes Maximum der häufigsten Übung, 8 Wochen, neutral formuliert: „+X kg“, „Stabil“ oder „−X kg“), Quests mit Fortschritt. Im Comeback ersetzt die Comeback-Ansicht Überschrift und Raster, Kraftkurve und Quests bleiben.
 
+### Strong-Import (26.10.2026, für alle Nutzer, umgesetzt, ungetestet)
+
+Joshi will, dass Wechsler aus Strong ihren Verlauf mitnehmen können. Gebaut gegen Joshis echten Export (Datei nicht im Repo).
+- **Format (echt geprüft):** CSV, Komma, eine Zeile pro Satz. Spaltennamen hängen von der Strong-Sprache ab: deutsch `Datum,Workout-Name,Dauer,Name der Übung,Reihenfolge festlegen,Gewicht,Wiederh.,Entfernung,Sekunden,RPE`, englisch `Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,…`. Bei anderen Sprachen gilt die feste Reihenfolge der ersten 7 Spalten. Datum `yyyy-MM-dd HH:mm:ss`, Dauer `1h 8min`/`47min`/`4.320h 7min`. Satztypen `W` (Aufwärmen, wird übersprungen), `D`, `F`, Zahlen. Keine Einheit in der Datei, deshalb kg/lbs-Auswahl.
+- **Unplausible Dauer** (> 4 h, in Strong nicht beendete Trainings, bei Joshi 45 von 336): geschätzt mit 4 min pro Satz, 20–120 min.
+- **Übungen:** 27 gängige Strong-Namen werden auf die App-Bibliothek gemappt (z. B. „Bench Press (Barbell)“ → „Bankdrücken“). Alle anderen werden eigene Übungen, Muskelgruppe und Gerät aus dem Namen geschätzt (Regeln in `StrongImport.muscleRules`, Reihenfolge wichtig, gegen alle 106 Übungen aus Joshis Export geprüft, keine landet bei „Sonstiges“).
+- **Doppelte:** gleicher Start (Sekunde) + gleicher Name wird übersprungen, ein zweiter Import ist also sicher. Beispieldaten können beim Import entfernt werden (Schalter, Standard an).
+- Danach `RecordRecalculator.recompute`, XP/Level/Streak kommen automatisch aus dem Verlauf. Nachgerechnet für Joshis Export: etwa Level 24 (ohne Quests), 9 Pausen mit Comeback.
+- **Offen/prüfen:** Performance auf dem iPhone mit vielen Trainings (Dashboard rechnet `ProgressEngine` bei jedem Rendern), Muskelgruppe eigener Übungen lässt sich in der App noch nicht ändern.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
 ## Offene Punkte
 
-0. Dashboard-Raster B1 auf dem Mac prüfen (umgesetzt am 26.10.2026).
+0. Dashboard-Raster B1 und Strong-Import auf dem Mac prüfen (beide umgesetzt am 26.10.2026). Beim Import mit vielen Trainings auf Ruckeln achten.
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
