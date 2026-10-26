@@ -33,11 +33,9 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 Dashboard, Training starten (frei, Vorlagen, Wiederholen), Workout-Übersicht (Übungen hinzufügen, verschieben, eigene Übungen), Lift-Fenster (Sätze, Gewicht eintippen, Schritte je Gerät, Gedrückthalten, Pausentimer mit Live Activity, Rekorde, Technik-Fotos mit Tipps), Abschluss mit XP, Statistik, Verlauf mit Ansicht und Bearbeiten, Erfolge, Einstellungen (Hell/Dunkel, Sprache, Wochenziel, Pause).
 Details stehen in `README.md`.
 
-**Build-Stand:** Der Stand vom 25.10.2026 (XP-System, Comeback, entschlacktes Dashboard, Testszenarien) baut laut Joshi am 26.10.2026 fehlerfrei. Die einzelnen Funktionen sind damit noch nicht im Detail getestet.
+**Build-Stand:** Der Stand vom 25.10.2026 (XP-System, Comeback, entschlacktes Dashboard, Testszenarien) baut laut Joshi am 26.10.2026 fehlerfrei. Strong-Import und Dashboard-Raster B1 laufen laut Joshi am 26.10.2026 („funktioniert super“). Die übrigen Funktionen sind noch nicht im Detail getestet.
 
 **Ungetestet seit dem letzten Build:**
-- Strong-Import (26.10.2026): Einstellungen → Daten → „Aus Strong importieren“. `StrongImport.swift` (CSV-Leser, Zuordnung, Import), `StrongImportView.swift`. Details im Abschnitt „Strong-Import“.
-- Dashboard-Raster B1 (26.10.2026): `BentoLayout` in `DashboardView.swift` (Woche als großes Quadrat, Streak und Rekorde als kleine Quadrate), Kraftkurve der häufigsten Übung, Quests mit Fortschritt („4/6“, `Quest.progress/target`, `QuestPool.Definition.progress`, `XPLedger.weekProgress`). Level und Volumen sind nicht mehr auf dem Dashboard (Level in Erfolge und im Comeback-Ring, Volumen im Statistik-Tab).
 - Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Layout passt laut Joshi (25.10.2026). Joshi überlegt, die Bilder langfristig rauszunehmen. Empfehlung: nach dem TestFlight-Test mit Freunden entscheiden (Bilder sind nur 2,1 MB und einklappbar).
 - Dashboard: „Training starten“ fest unten über der Tab-Leiste (`safeAreaInset`), läuft ein Training, wird daraus „Training fortsetzen“ mit Name, Dauer und Sätzen. Die alte Karte „Training läuft“ oben ist weg (25.10.2026).
 - Dashboard entschlackt (25.10.2026, nach Design-Kritik): Kopf nur Datum + Einstellungen (Streak-/Level-Pillen weg), Hauptelement Wochenkarte („1 / 3 Trainings diese Woche“, Balken, Wochentage, Streak-Zeile) statt drei Ringen und Streak-Karte, darunter Quests, dann schmale Level-Zeile (im Comeback ausgeblendet). Volumen-Ring ist weg. Die Wochenkurve steht im Statistik-Tab (folgt dem Zeitraum-Schalter) und auf Joshis Wunsch („Dashboard zu leer“) auch wieder auf dem Dashboard, als letzter Block: neutrale 8-Wochen-Kurve, Tonnen diese Woche, **kein Ziel, kein Ring, keine grün/gelbe Trendbewertung**. `GoalRings`/`RingSpec` entfernt. Seit B1 (26.10.2026) ist die Volumenkurve wieder nur im Statistik-Tab.
@@ -136,14 +134,14 @@ Snapshot: `.impeccable/critique/2026-10-25T21-51-52Z__gymapp-features-dashboard-
 - [P3] Schnellstart: Lange-Drücken auf „Training starten“ für „Letztes Training wiederholen“; später Widget oder App-Kurzbefehl.
 - [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests). Befehl: `/impeccable onboard`.
 
-### Dashboard-Raster (entschieden am 26.10.2026: **B1 · Kraft und Rekorde**, umgesetzt, ungetestet)
+### Dashboard-Raster (entschieden am 26.10.2026: **B1 · Kraft und Rekorde**, umgesetzt, läuft laut Joshi)
 
 Joshi will unterschiedlich große Kacheln, teils Quadrate, statt gleich großer Karten. Entwürfe auf dem Design-Canvas:
 - Reihe „Dashboard-Raster · 4 Varianten zur Auswahl“: A Held + zwei Quadrate, **B Bento in drei Spalten** (Woche als großes 2×2-Quadrat, Streak und Level als kleine Quadrate, Volumen und Quests breit), C Quests hochkant, D alles auf einen Blick. **Joshi findet B sehr clean.**
 - Reihe „Raster B · andere Kennzahlen“: B1 Kraft und Rekorde (Streak, Rekorde, Kraftkurve), B2 Fleiß diese Woche (Sätze, Stunden, Muskelbalance), B3 Rückblick (Level, Ø Trainings/Woche, letztes Training). Claudes Empfehlung: B3 (passt zu „Erscheinen zählt mehr als Masse“); B2 doppelt sich mit den Bein-Quests, B1 belohnt Leistung.
 - **Umgesetzt (26.10.2026):** Joshi hat B1 gewählt (gegen Claudes Empfehlung B3, bewusst für Leistungsfeedback). Kopf, Überschrift, `BentoLayout` (großes Wochen-Quadrat + Streak + Rekorde diese Woche), breite Kraftkurve (geschätztes Maximum der häufigsten Übung, 8 Wochen, neutral formuliert: „+X kg“, „Stabil“ oder „−X kg“), Quests mit Fortschritt. Im Comeback ersetzt die Comeback-Ansicht Überschrift und Raster, Kraftkurve und Quests bleiben.
 
-### Strong-Import (26.10.2026, für alle Nutzer, umgesetzt, ungetestet)
+### Strong-Import (26.10.2026, für alle Nutzer, umgesetzt, läuft laut Joshi)
 
 Joshi will, dass Wechsler aus Strong ihren Verlauf mitnehmen können. Gebaut gegen Joshis echten Export (Datei nicht im Repo).
 - **Format (echt geprüft):** CSV, Komma, eine Zeile pro Satz. Spaltennamen hängen von der Strong-Sprache ab: deutsch `Datum,Workout-Name,Dauer,Name der Übung,Reihenfolge festlegen,Gewicht,Wiederh.,Entfernung,Sekunden,RPE`, englisch `Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,…`. Bei anderen Sprachen gilt die feste Reihenfolge der ersten 7 Spalten. Datum `yyyy-MM-dd HH:mm:ss`, Dauer `1h 8min`/`47min`/`4.320h 7min`. Satztypen `W` (Aufwärmen, wird übersprungen), `D`, `F`, Zahlen. Keine Einheit in der Datei, deshalb kg/lbs-Auswahl.
@@ -158,7 +156,6 @@ Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kan
 
 ## Offene Punkte
 
-0. Dashboard-Raster B1 und Strong-Import auf dem Mac prüfen (beide umgesetzt am 26.10.2026). Beim Import mit vielen Trainings auf Ruckeln achten.
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
