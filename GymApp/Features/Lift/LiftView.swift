@@ -24,6 +24,9 @@ struct LiftView: View {
     @State private var entry: EntryKind?
     @State private var showPicker = false
     @State private var itemsBeforePicker: Set<PersistentIdentifier> = []
+    /// Bestwerte aus allen früheren Trainings. Ändert sich während des Trainings nicht,
+    /// wird deshalb nur einmal berechnet statt bei jedem Tippen auf − / +.
+    @State private var historyBook = HistoryBookCache()
 
     private enum EntryKind: String, Identifiable {
         case weight, reps
@@ -55,7 +58,14 @@ struct LiftView: View {
 
     /// Bestwerte aus allen früheren Trainings plus den heute schon erledigten Sätzen.
     private func recordBook() -> RecordBook {
-        var book = RecordBook(workouts: history, excluding: workout)
+        let base: RecordBook
+        if let cached = historyBook.book {
+            base = cached
+        } else {
+            base = RecordBook(workouts: history, excluding: workout)
+            historyBook.book = base
+        }
+        var book = base
         for item in workout.orderedItems {
             for set in item.orderedSets where set.done {
                 book.register(name: item.name, weight: set.weight, reps: set.reps)
@@ -682,4 +692,10 @@ struct LiftView: View {
             }
         }
     }
+}
+
+/// Hält die Rekordliste der früheren Trainings für die Dauer des Lift-Fensters.
+/// Eine Klasse, damit das Füllen beim ersten Zugriff kein Neuzeichnen auslöst.
+final class HistoryBookCache {
+    var book: RecordBook?
 }

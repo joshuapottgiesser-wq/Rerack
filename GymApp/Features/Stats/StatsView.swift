@@ -14,7 +14,7 @@ struct StatsView: View {
     private let muscleTarget = 10
 
     var body: some View {
-        let engine = ProgressEngine(workouts: workouts, weeklyGoal: weeklyGoal)
+        let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
         let tracked = engine.trackedExercises
         let exercise = selectedExercise ?? tracked.first
 

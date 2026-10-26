@@ -11,7 +11,7 @@ struct DashboardView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
     var body: some View {
-        let engine = ProgressEngine(workouts: workouts, weeklyGoal: weeklyGoal)
+        let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
         let doneThisWeek = engine.fullTrainingsThisWeek
         let remaining = max(0, weeklyGoal - doneThisWeek)
         let quests = engine.quests

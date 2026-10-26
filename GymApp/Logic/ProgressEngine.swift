@@ -42,6 +42,57 @@ struct RecordBook {
     }
 }
 
+/// Kopie eines Trainings als einfache Werte. Jeder Zugriff auf ein SwiftData-Feld geht durch die
+/// Datenbank-Schicht und ist vergleichsweise teuer. Bei Hunderten Trainings mit Tausenden Sätzen summiert
+/// sich das (gemessen am 26.10.2026: 537 ms für 336 Trainings). Deshalb liest die Engine jedes Training
+/// genau einmal und rechnet danach nur noch mit diesen Kopien.
+struct SetSnapshot {
+    let weight: Double
+    let reps: Int
+    let completedAt: Date?
+
+    /// Geschätztes Maximalgewicht (Epley-Formel), wie `SetEntry.e1RM`.
+    var e1RM: Double { weight * (1 + Double(reps) / 30) }
+}
+
+struct ItemSnapshot {
+    let name: String
+    let muscle: String
+    /// Nur erledigte Sätze, in Satz-Reihenfolge.
+    let doneSets: [SetSnapshot]
+}
+
+struct WorkoutSnapshot {
+    let id: ObjectIdentifier
+    let startedAt: Date
+    /// Übungen in Trainings-Reihenfolge.
+    let items: [ItemSnapshot]
+    let doneSetCount: Int
+    let volume: Double
+
+    init(_ workout: Workout) {
+        id = ObjectIdentifier(workout)
+        startedAt = workout.startedAt
+        var built: [(order: Int, item: ItemSnapshot)] = []
+        var count = 0
+        var total = 0.0
+        for item in workout.items {
+            var sets: [(index: Int, set: SetSnapshot)] = []
+            for set in item.sets where set.done {
+                let copy = SetSnapshot(weight: set.weight, reps: set.reps, completedAt: set.completedAt)
+                sets.append((set.index, copy))
+                total += copy.weight * Double(copy.reps)
+            }
+            count += sets.count
+            let ordered = sets.sorted { $0.index < $1.index }.map(\.set)
+            built.append((item.order, ItemSnapshot(name: item.name, muscle: item.muscle, doneSets: ordered)))
+        }
+        items = built.sorted { $0.order < $1.order }.map(\.item)
+        doneSetCount = count
+        volume = total
+    }
+}
+
 struct WeekValue: Identifiable {
     let weekStart: Date
     let value: Double
@@ -248,7 +299,7 @@ struct XPLedger {
 
     var level: Int { XP.level(for: totalXP).level }
 
-    static func build(workouts: [Workout], weeklyGoal: Int, calendar: Calendar, now: Date) -> XPLedger {
+    static func build(workouts: [WorkoutSnapshot], weeklyGoal: Int, calendar: Calendar, now: Date) -> XPLedger {
         var ledger = XPLedger()
         var book = RecordBook()
         var lastDay: Date?
@@ -293,8 +344,8 @@ struct XPLedger {
 
             // Rekorde
             var records = 0
-            for item in workout.orderedItems {
-                for set in item.orderedSets where set.done {
+            for item in workout.items {
+                for set in item.doneSets {
                     if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
                         records += 1
                     }
@@ -344,7 +395,7 @@ struct XPLedger {
             let subtotal = lines.reduce(0) { $0 + $1.xp }
             ledger.totalXP += subtotal * multiplier
             let levelAfter = ledger.level
-            ledger.entries[ObjectIdentifier(workout)] = WorkoutXP(
+            ledger.entries[workout.id] = WorkoutXP(
                 lines: lines,
                 subtotal: subtotal,
                 multiplier: multiplier,
@@ -388,9 +439,11 @@ struct ProgressEngine {
     let now: Date
     let calendar: Calendar
     let ledger: XPLedger
+    /// Dieselben Trainings als Kopie (gleiche Reihenfolge wie `workouts`). Alle Berechnungen laufen hierüber.
+    let snapshots: [WorkoutSnapshot]
     /// Trainings nach Kalenderwoche, einmal vorsortiert. Vorher wurde für jede Wochenabfrage
     /// der ganze Verlauf durchsucht (Streak, Kraftkurve, Volumen), das wächst mit vielen Trainings.
-    private let byWeek: [Date: [Workout]]
+    private let byWeek: [Date: [WorkoutSnapshot]]
 
     init(workouts: [Workout], weeklyGoal: Int, now: Date = .now) {
         #if DEBUG
@@ -409,10 +462,18 @@ struct ProgressEngine {
         self.weeklyGoal = goal
         self.now = now
         self.calendar = cal
-        self.ledger = XPLedger.build(workouts: finished, weeklyGoal: goal, calendar: cal, now: now)
+        #if DEBUG
+        let readStart = Date()
+        #endif
+        let snapshots = finished.map(WorkoutSnapshot.init)
+        #if DEBUG
+        let readMs = Date().timeIntervalSince(readStart) * 1000
+        #endif
+        self.snapshots = snapshots
+        self.ledger = XPLedger.build(workouts: snapshots, weeklyGoal: goal, calendar: cal, now: now)
 
-        var groups: [Date: [Workout]] = [:]
-        for workout in finished {
+        var groups: [Date: [WorkoutSnapshot]] = [:]
+        for workout in snapshots {
             let start = cal.dateInterval(of: .weekOfYear, for: workout.startedAt)?.start ?? cal.startOfDay(for: workout.startedAt)
             groups[start, default: []].append(workout)
         }
@@ -423,7 +484,7 @@ struct ProgressEngine {
         // Ein Bild hat bei 60 Hz etwa 16 ms. Bleibt die Konsole still, ist alles unter 4 ms.
         let ms = Date().timeIntervalSince(measureStart) * 1000
         if ms > 4 {
-            print("⏱ ProgressEngine: \(finished.count) Trainings in \(String(format: "%.1f", ms)) ms")
+            print("⏱ ProgressEngine: \(finished.count) Trainings in \(String(format: "%.1f", ms)) ms (davon Daten lesen \(String(format: "%.1f", readMs)) ms)")
         }
         #endif
     }
@@ -436,11 +497,11 @@ struct ProgressEngine {
 
     var currentWeekStart: Date { weekStart(now) }
 
-    func sessions(inWeekOf start: Date) -> [Workout] {
+    func sessions(inWeekOf start: Date) -> [WorkoutSnapshot] {
         byWeek[start] ?? []
     }
 
-    var workoutsThisWeek: [Workout] { sessions(inWeekOf: currentWeekStart) }
+    var workoutsThisWeek: [WorkoutSnapshot] { sessions(inWeekOf: currentWeekStart) }
 
     func weeksBack(_ count: Int) -> [Date] {
         (0..<count).reversed().compactMap {
@@ -529,9 +590,9 @@ struct ProgressEngine {
     var recordDates: [(name: String, date: Date)] {
         var book = RecordBook()
         var result: [(name: String, date: Date)] = []
-        for workout in workouts {
-            for item in workout.orderedItems {
-                for set in item.orderedSets where set.done {
+        for workout in snapshots {
+            for item in workout.items {
+                for set in item.doneSets {
                     if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
                         result.append((item.name, set.completedAt ?? workout.startedAt))
                     }
@@ -576,7 +637,7 @@ struct ProgressEngine {
         let span = max(goalXP - dropXP, 1)
         let progress = min(max(Double(totalXP - dropXP) / Double(span), 0), 1)
         let done = ledger.comebackStart.map { start in
-            Set(workouts
+            Set(snapshots
                 .filter { $0.startedAt >= start && $0.doneSetCount >= XP.minSetsForWorkout }
                 .map { calendar.startOfDay(for: $0.startedAt) }).count
         } ?? 0
@@ -595,7 +656,7 @@ struct ProgressEngine {
     /// Grobe XP pro Training ohne Muscle Memory: Training + übliche Satzzahl + Anteil am Wochenziel.
     /// Quests und Rekorde bleiben außen vor, damit die Schätzung eher vorsichtig ist.
     private var estimatedXPPerTraining: Int {
-        let recent = workouts.suffix(10)
+        let recent = snapshots.suffix(10)
         let avgSets = recent.isEmpty ? 15 : recent.reduce(0) { $0 + $1.doneSetCount } / recent.count
         return XP.perWorkout + min(avgSets, XP.maxSetsPerWorkout) * XP.perSet + XP.weeklyGoal / weeklyGoal
     }
@@ -642,7 +703,7 @@ struct ProgressEngine {
     var trackedExercises: [String] {
         Self.measure("Übungsliste") { () -> [String] in
             var counts: [String: Int] = [:]
-            for workout in workouts {
+            for workout in snapshots {
                 for item in workout.items where item.doneSets.contains(where: { $0.weight > 0 }) {
                     counts[item.name, default: 0] += 1
                 }
@@ -677,7 +738,7 @@ struct ProgressEngine {
             // der ganze Verlauf durchsucht und das Volumen jedes Trainings mehrfach berechnet.
             var volumeByDay: [Date: Double] = [:]
             var allVolumes: [Double] = []
-            for workout in workouts {
+            for workout in snapshots {
                 let volume = workout.volume
                 if volume > 0 { allVolumes.append(volume) }
                 volumeByDay[calendar.startOfDay(for: workout.startedAt), default: 0] += volume
@@ -712,7 +773,7 @@ struct ProgressEngine {
         #endif
     }
 
-    var totalVolume: Double { workouts.reduce(0) { $0 + $1.volume } }
+    var totalVolume: Double { snapshots.reduce(0) { $0 + $1.volume } }
 }
 
 /// Setzt die Rekord-Markierung aller Sätze neu, z. B. nachdem ein vergangenes Training bearbeitet wurde.

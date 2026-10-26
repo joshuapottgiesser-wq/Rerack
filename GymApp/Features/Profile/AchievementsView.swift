@@ -8,7 +8,7 @@ struct AchievementsView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
     var body: some View {
-        let engine = ProgressEngine(workouts: workouts, weeklyGoal: weeklyGoal)
+        let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
         let level = engine.level
 
         NavigationStack {

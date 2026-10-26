@@ -198,6 +198,8 @@ struct WorkoutEditView: View {
         }
         RecordRecalculator.recompute(finished)
         try? context.save()
+        // Ein vergangenes Training hat sich geändert: XP, Statistik und Rekorde neu berechnen.
+        ProgressCache.shared.invalidate()
     }
 
     private func hideKeyboard() {

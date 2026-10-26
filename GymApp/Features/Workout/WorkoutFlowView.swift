@@ -47,7 +47,8 @@ struct WorkoutFlowView: View {
             return
         }
         let others = finished.filter { $0 !== workout }
-        let before = ProgressEngine(workouts: others, weeklyGoal: weeklyGoal)
+        // Stand vor dem Training: meist schon im Zwischenspeicher, weil das Dashboard ihn berechnet hat.
+        let before = ProgressCache.shared.engine(workouts: others, weeklyGoal: weeklyGoal)
 
         // Offene Sätze und leere Übungen aufräumen.
         let openSets = workout.items.flatMap { $0.sets.filter { !$0.done } }
@@ -65,6 +66,7 @@ struct WorkoutFlowView: View {
         RestTimerService.stop()
 
         let after = ProgressEngine(workouts: others + [workout], weeklyGoal: weeklyGoal)
+        ProgressCache.shared.invalidate()
         path = []
         summary = WorkoutSummary.make(workout: workout, before: before, after: after)
         Haptics.success()
