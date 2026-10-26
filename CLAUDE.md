@@ -1,6 +1,6 @@
 # CLAUDE.md – Projektkontext GymApp
 
-Übergabe für neue Chats. Stand: 25. Oktober 2026. Antworte auf Deutsch, Joshi möchte „Joshi“ genannt werden.
+Übergabe für neue Chats. Stand: 26. Oktober 2026. Antworte auf Deutsch, Joshi möchte „Joshi“ genannt werden.
 
 ## Worum es geht
 
@@ -33,10 +33,13 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 Dashboard, Training starten (frei, Vorlagen, Wiederholen), Workout-Übersicht (Übungen hinzufügen, verschieben, eigene Übungen), Lift-Fenster (Sätze, Gewicht eintippen, Schritte je Gerät, Gedrückthalten, Pausentimer mit Live Activity, Rekorde, Technik-Fotos mit Tipps), Abschluss mit XP, Statistik, Verlauf mit Ansicht und Bearbeiten, Erfolge, Einstellungen (Hell/Dunkel, Sprache, Wochenziel, Pause).
 Details stehen in `README.md`.
 
+**Build-Stand:** Der Stand vom 25.10.2026 (XP-System, Comeback, entschlacktes Dashboard, Testszenarien) baut laut Joshi am 26.10.2026 fehlerfrei. Die einzelnen Funktionen sind damit noch nicht im Detail getestet.
+
 **Ungetestet seit dem letzten Build:**
+- Dashboard-Raster B1 (26.10.2026): `BentoLayout` in `DashboardView.swift` (Woche als großes Quadrat, Streak und Rekorde als kleine Quadrate), Kraftkurve der häufigsten Übung, Quests mit Fortschritt („4/6“, `Quest.progress/target`, `QuestPool.Definition.progress`, `XPLedger.weekProgress`). Level und Volumen sind nicht mehr auf dem Dashboard (Level in Erfolge und im Comeback-Ring, Volumen im Statistik-Tab).
 - Technik-Fotos im Lift-Fenster (`ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises`). Layout passt laut Joshi (25.10.2026). Joshi überlegt, die Bilder langfristig rauszunehmen. Empfehlung: nach dem TestFlight-Test mit Freunden entscheiden (Bilder sind nur 2,1 MB und einklappbar).
 - Dashboard: „Training starten“ fest unten über der Tab-Leiste (`safeAreaInset`), läuft ein Training, wird daraus „Training fortsetzen“ mit Name, Dauer und Sätzen. Die alte Karte „Training läuft“ oben ist weg (25.10.2026).
-- Dashboard entschlackt (25.10.2026, nach Design-Kritik): Kopf nur Datum + Einstellungen (Streak-/Level-Pillen weg), Hauptelement Wochenkarte („1 / 3 Trainings diese Woche“, Balken, Wochentage, Streak-Zeile) statt drei Ringen und Streak-Karte, darunter Quests, dann schmale Level-Zeile (im Comeback ausgeblendet). Volumen-Ring ist weg. Die Wochenkurve steht im Statistik-Tab (folgt dem Zeitraum-Schalter) und auf Joshis Wunsch („Dashboard zu leer“) auch wieder auf dem Dashboard, als letzter Block: neutrale 8-Wochen-Kurve, Tonnen diese Woche, **kein Ziel, kein Ring, keine grün/gelbe Trendbewertung**. `GoalRings`/`RingSpec` entfernt.
+- Dashboard entschlackt (25.10.2026, nach Design-Kritik): Kopf nur Datum + Einstellungen (Streak-/Level-Pillen weg), Hauptelement Wochenkarte („1 / 3 Trainings diese Woche“, Balken, Wochentage, Streak-Zeile) statt drei Ringen und Streak-Karte, darunter Quests, dann schmale Level-Zeile (im Comeback ausgeblendet). Volumen-Ring ist weg. Die Wochenkurve steht im Statistik-Tab (folgt dem Zeitraum-Schalter) und auf Joshis Wunsch („Dashboard zu leer“) auch wieder auf dem Dashboard, als letzter Block: neutrale 8-Wochen-Kurve, Tonnen diese Woche, **kein Ziel, kein Ring, keine grün/gelbe Trendbewertung**. `GoalRings`/`RingSpec` entfernt. Seit B1 (26.10.2026) ist die Volumenkurve wieder nur im Statistik-Tab.
 - Testszenarien (25.10.2026): Einstellungen → Entwicklung → Testszenarien, nur in Debug-Builds (`#if DEBUG`). `TestScenarios.swift` (Szenarien + `ScenarioBuilder`), `TestScenariosView.swift`. Ersetzt nur Trainings mit `isDemo`, eigene bleiben. Szenarien: Läuft gut, Wochenziel geschafft, Comeback 6 Wochen Pause, Comeback läuft, Veteran mit langer Pause (Deckel), Neustart ohne Daten. Ausgelegt auf Wochenziel 3.
 - Neues XP-System und Comeback (25.10.2026): `ProgressEngine.swift` (`XPLedger`, `Comeback`, `QuestPool`), `ComebackDashboard.swift` (Variante C), `WorkoutSummaryView.swift` + `WorkoutFlowView.swift` (Variante D), XP-Vorschau in `LiftView.swift`.
 
@@ -127,28 +130,28 @@ Snapshot: `.impeccable/critique/2026-10-25T21-51-52Z__gymapp-features-dashboard-
 - [P1] **Startscreen entschlacken** (Volumen raus, doppelte Werte weg, klare Reihenfolge): **erledigt am 25.10.2026**, ungetestet.
 - [P1] **Dynamic Type fehlt:** 165 feste Schriftgrößen. `AppFont` auf Textstile umstellen (`relativeTo:`), Zahlen und Ringe mit `@ScaledMetric`, bei Accessibility-Größen Karten untereinander. 11-pt-Untergrenze (Wochentags-Buchstaben im Dashboard schon auf 11 pt). Weiß auf Orange im Hauptbutton hat im Dark Mode nur 2,9:1 Kontrast. Befehl: `/impeccable typeset`, dann `/impeccable adapt`.
 - [P2] **Ruhetag-Zustand** fehlt: an trainingsfreien Tagen „Ruhetag. Deine Muskeln wachsen jetzt.“, wenn man im Plan ist (siehe auch offener Punkt 3). Befehl: `/impeccable clarify`.
-- [P2] **Quest-Kästchen** sehen wie Checkboxen aus, sind aber automatisch. Stattdessen Fortschritt zeigen („4/6 Sätze“ mit kleinem Balken), erledigt mit Häkchen ohne Rahmen. Braucht Fortschrittswerte aus `QuestPool`. Befehl: `/impeccable clarify`.
+- [P2] **erledigt am 26.10.2026 mit B1:** **Quest-Kästchen** sahen wie Checkboxen aus, sind aber automatisch. Stattdessen Fortschritt zeigen („4/6 Sätze“ mit kleinem Balken), erledigt mit Häkchen ohne Rahmen. Braucht Fortschrittswerte aus `QuestPool`. Befehl: `/impeccable clarify`.
 - [P3] Liquid Glass liegt auf allen Inhaltskarten. Apple sieht Glas für die Bedienebene vor (Leisten, Buttons), nicht für Inhalt. Prüfen, ob Inhaltskarten auf iOS 26 lieber eine feste Fläche bekommen.
 - [P3] Schnellstart: Lange-Drücken auf „Training starten“ für „Letztes Training wiederholen“; später Widget oder App-Kurzbefehl.
 - [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests). Befehl: `/impeccable onboard`.
 
-### Dashboard-Raster (Stand 25.10.2026, Entscheidung offen)
+### Dashboard-Raster (entschieden am 26.10.2026: **B1 · Kraft und Rekorde**, umgesetzt, ungetestet)
 
 Joshi will unterschiedlich große Kacheln, teils Quadrate, statt gleich großer Karten. Entwürfe auf dem Design-Canvas:
 - Reihe „Dashboard-Raster · 4 Varianten zur Auswahl“: A Held + zwei Quadrate, **B Bento in drei Spalten** (Woche als großes 2×2-Quadrat, Streak und Level als kleine Quadrate, Volumen und Quests breit), C Quests hochkant, D alles auf einen Blick. **Joshi findet B sehr clean.**
 - Reihe „Raster B · andere Kennzahlen“: B1 Kraft und Rekorde (Streak, Rekorde, Kraftkurve), B2 Fleiß diese Woche (Sätze, Stunden, Muskelbalance), B3 Rückblick (Level, Ø Trainings/Woche, letztes Training). Claudes Empfehlung: B3 (passt zu „Erscheinen zählt mehr als Masse“); B2 doppelt sich mit den Bein-Quests, B1 belohnt Leistung.
-- **Nächster Schritt:** Joshi wählt die Variante (auch gemischt möglich), dann in SwiftUI umsetzen (`DashboardView.swift`, Raster mit `Grid`/`LazyVGrid`, Quadrate über `aspectRatio(1, contentMode: .fit)`). In allen Entwürfen zeigen Quests Fortschritt („4/6“) statt Kästchen, das braucht Fortschrittswerte aus `QuestPool`.
+- **Umgesetzt (26.10.2026):** Joshi hat B1 gewählt (gegen Claudes Empfehlung B3, bewusst für Leistungsfeedback). Kopf, Überschrift, `BentoLayout` (großes Wochen-Quadrat + Streak + Rekorde diese Woche), breite Kraftkurve (geschätztes Maximum der häufigsten Übung, 8 Wochen, neutral formuliert: „+X kg“, „Stabil“ oder „−X kg“), Quests mit Fortschritt. Im Comeback ersetzt die Comeback-Ansicht Überschrift und Raster, Kraftkurve und Quests bleiben.
 
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
 ## Offene Punkte
 
-0. **Dashboard-Raster auswählen und umsetzen** (siehe Abschnitt „Dashboard-Raster“, B gefällt, B1–B3 zur Wahl).
+0. Dashboard-Raster B1 auf dem Mac prüfen (umgesetzt am 26.10.2026).
 1. **Wochen-Quests und Winter Arc festlegen:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
 2. XP-System und Comeback C + D auf dem Mac testen (seit 25.10.2026 umgesetzt, ungetestet).
 3. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“), noch nicht umgesetzt.
-3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Quest-Fortschritt, Glas auf Inhaltskarten, Schnellstart, leerer Zustand.
+3b. Offene Punkte aus der Design-Kritik Dashboard (siehe Abschnitt oben): Dynamic Type, Glas auf Inhaltskarten, Schnellstart, leerer Zustand. (Quest-Fortschritt ist mit B1 erledigt.)
 4. PR-Animation nach dem Training.
 5. CSV-Export.
 6. Kurz-Vorlagen als mögliche nächste Idee.

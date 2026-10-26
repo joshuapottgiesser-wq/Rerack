@@ -53,6 +53,9 @@ struct Quest: Identifiable {
     let title: String
     let xp: Int
     let done: Bool
+    /// Fortschritt in dieser Woche, z. B. 4 von 6 Sätzen.
+    let progress: Int
+    let target: Int
 }
 
 struct Plateau {
@@ -177,7 +180,13 @@ enum QuestPool {
         let id: String
         let xp: Int
         let title: () -> String
-        let isDone: (WeekProgress) -> Bool
+        /// Aktueller Stand und Ziel, z. B. (4, 6). Erledigt, sobald der Stand das Ziel erreicht.
+        let progress: (WeekProgress) -> (current: Int, target: Int)
+
+        func isDone(_ week: WeekProgress) -> Bool {
+            let p = progress(week)
+            return p.current >= p.target
+        }
     }
 
     static let perWeek = 3
@@ -188,7 +197,7 @@ enum QuestPool {
         [
             Definition(id: "record", xp: 50,
                        title: { L("Stelle einen Rekord auf", "Set a new record") },
-                       isDone: { $0.records > 0 }),
+                       progress: { (min($0.records, 1), 1) }),
             muscleSets(id: "legs", muscle: "Beine", german: "Beine", english: "leg"),
             muscleSets(id: "back", muscle: "Rücken", german: "Rücken", english: "back"),
             muscleSets(id: "chest", muscle: "Brust", german: "Brust", english: "chest")
@@ -198,7 +207,7 @@ enum QuestPool {
     private static func muscleSets(id: String, muscle: String, german: String, english: String, sets: Int = 6) -> Definition {
         Definition(id: id, xp: 75,
                    title: { L("Mach mindestens \(sets) Sätze \(german)", "Do at least \(sets) \(english) sets") },
-                   isDone: { ($0.muscleSets[muscle] ?? 0) >= sets })
+                   progress: { (min($0.muscleSets[muscle] ?? 0, sets), sets) })
     }
 
     /// Die Quests einer Kalenderwoche, immer dieselben für dieselbe Woche.
@@ -234,6 +243,8 @@ struct XPLedger {
     /// XP direkt nach dem letzten Level-Verlust, solange das Comeback läuft.
     private(set) var comebackDropXP: Int?
     private(set) var comebackStart: Date?
+    /// Stand jeder Kalenderwoche (Trainings, Rekorde, Sätze pro Muskel), für Quest-Fortschritt.
+    private(set) var weekProgress: [Date: WeekProgress] = [:]
 
     var level: Int { XP.level(for: totalXP).level }
 
@@ -353,6 +364,7 @@ struct XPLedger {
         if let lastDay {
             ledger.applyPause(from: lastDay, to: calendar.startOfDay(for: now), calendar: calendar, weeklyGoal: weeklyGoal, comebackStart: nil)
         }
+        ledger.weekProgress = weeks
         return ledger
     }
 
@@ -569,8 +581,10 @@ struct ProgressEngine {
 
     var quests: [Quest] {
         let done = ledger.questsDone[currentWeekStart] ?? []
+        let week = ledger.weekProgress[currentWeekStart] ?? WeekProgress()
         return QuestPool.quests(forWeekStarting: currentWeekStart, calendar: calendar).map {
-            Quest(id: $0.id, title: $0.title(), xp: $0.xp, done: done.contains($0.id))
+            let p = $0.progress(week)
+            return Quest(id: $0.id, title: $0.title(), xp: $0.xp, done: done.contains($0.id), progress: p.current, target: p.target)
         }
     }
 
