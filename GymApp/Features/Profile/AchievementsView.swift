@@ -13,6 +13,7 @@ struct AchievementsView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var workouts: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
+    @State private var showLevel = false
 
     var body: some View {
         let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
@@ -31,23 +32,38 @@ struct AchievementsView: View {
                             SettingsButton()
                         }
 
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("Level \(level.level)")
-                                    .font(AppFont.number(44))
-                                    .foregroundStyle(Theme.violet)
-                                Spacer()
-                                Text(L("\(Fmt.int(engine.totalXP)) XP gesamt", "\(Fmt.int(engine.totalXP)) XP total"))
+                        // Antippen öffnet die Level-Details (Joshi, 27.10.2026).
+                        Button {
+                            Haptics.tap()
+                            showLevel = true
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text("Level \(level.level)")
+                                        .font(AppFont.number(44))
+                                        .foregroundStyle(Theme.violet)
+                                    Spacer()
+                                    Text(L("\(Fmt.int(engine.totalXP)) XP gesamt", "\(Fmt.int(engine.totalXP)) XP total"))
+                                        .font(AppFont.label)
+                                        .foregroundStyle(Theme.muted)
+                                }
+                                ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.violet, height: 12)
+                                Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)",
+                                       "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
                                     .font(AppFont.label)
                                     .foregroundStyle(Theme.muted)
                             }
-                            ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.violet, height: 12)
-                            Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)",
-                                   "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
-                                .font(AppFont.label)
-                                .foregroundStyle(Theme.muted)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.muted)
+                                    .accessibilityHidden(true)
+                            }
+                            .glassCard(padding: 16)
+                            .contentShape(Rectangle())
                         }
-                        .glassCard(padding: 16)
+                        .buttonStyle(.plain)
+                        .accessibilityHint(L("Details zum Level öffnen", "Open level details"))
 
                         // Leerer Zustand: erklären, wie Level und Abzeichen funktionieren.
                         if workouts.isEmpty {
@@ -74,6 +90,9 @@ struct AchievementsView: View {
                 .scrollIndicators(.hidden)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showLevel) {
+                LevelDetailSheet(engine: engine)
+            }
         }
     }
 

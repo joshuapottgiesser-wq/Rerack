@@ -59,28 +59,47 @@ struct RootView: View {
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.modelContext) private var context
     @State private var showOnboarding = false
+    @State private var tab: AppTab = .today
+    /// +1, wenn der neue Tab rechts vom alten liegt, −1 links davon. Steuert die Richtung des Übergangs.
+    @State private var tabDirection: CGFloat = 1
+
+    /// Setzt die Richtung im selben Schritt wie den neuen Tab, damit der neue Tab sie beim Erscheinen schon kennt.
+    private var tabSelection: Binding<AppTab> {
+        Binding(
+            get: { tab },
+            set: { new in
+                tabDirection = new.rawValue >= tab.rawValue ? 1 : -1
+                tab = new
+            }
+        )
+    }
 
     var body: some View {
         @Bindable var coordinator = coordinator
 
         ZStack {
-            TabView {
+            TabView(selection: tabSelection) {
                 DashboardView()
-                    .modifier(TabEntrance())
+                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Heute", "Today"), systemImage: "house.fill") }
+                    .tag(AppTab.today)
                 StatsView()
-                    .modifier(TabEntrance())
+                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Statistik", "Stats"), systemImage: "chart.bar.fill") }
+                    .tag(AppTab.stats)
                 HistoryView()
-                    .modifier(TabEntrance())
+                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Verlauf", "History"), systemImage: "clock.fill") }
+                    .tag(AppTab.history)
                 AchievementsView()
-                    .modifier(TabEntrance())
+                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
+                    .tag(AppTab.awards)
                 if FeatureFlags.communityTeaser {
                     CommunityTeaserView()
-                        .modifier(TabEntrance())
+                        .modifier(TabEntrance(direction: tabDirection))
                         .tabItem { Label("Community", systemImage: "person.2.fill") }
+                        .tag(AppTab.community)
                 }
             }
             // Bei Sprachwechsel alle Bildschirme neu aufbauen.
@@ -132,18 +151,31 @@ struct RootView: View {
     }
 }
 
-/// Weicher Einstieg beim Tab-Wechsel statt hartem Schnitt: kurz einblenden und leicht nach oben gleiten.
-/// Mit „Bewegung reduzieren“ nur einblenden. Kurz gehalten (0,22 s), damit es nicht bremst.
+/// Die Tabs in ihrer Reihenfolge von links nach rechts (für die Richtung des Übergangs).
+enum AppTab: Int, Hashable {
+    case today, stats, history, awards, community
+}
+
+/// Übergang beim Tab-Wechsel (überarbeitet am 27.10.2026, Joshi fand den alten nicht flüssig):
+/// Der neue Tab gleitet aus der Richtung herein, in der er in der Tab-Leiste liegt (rechts → von rechts),
+/// und blendet dabei ein. Federnde Animation statt fester Dauer, wirkt weicher.
+/// Mit „Bewegung reduzieren“ nur Einblenden.
+// Grenze: TabView tauscht den alten Tab sofort aus, er kann nicht mit hinausgleiten.
+// Das ginge nur mit eigener Tab-Leiste, dann fiele die native (Liquid Glass ab iOS 26) weg.
 private struct TabEntrance: ViewModifier {
+    /// +1 = von rechts, −1 = von links.
+    var direction: CGFloat
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
+    @State private var enterFrom: CGFloat = 1
 
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 8)
+            .offset(x: shown || reduceMotion ? 0 : 36 * enterFrom)
             .onAppear {
-                withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.22)) {
+                enterFrom = direction
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.88)) {
                     shown = true
                 }
             }
