@@ -1,7 +1,8 @@
 //
 //  RootView.swift
 //
-//  Oberste Ansicht: die vier Tabs (Heute, Statistik, Verlauf, Erfolge) plus alle Fenster,
+//  Oberste Ansicht: die Tabs (Heute, Statistik, Verlauf, Erfolge, im Freundetest zusätzlich die
+//  Community-Vorschau, siehe `FeatureFlags`) plus alle Fenster,
 //  die von überall aus aufgehen können (Einstellungen, Training starten, laufendes Training).
 //  `WorkoutCoordinator` hält fest, welches dieser Fenster gerade offen ist.
 //
@@ -76,6 +77,11 @@ struct RootView: View {
                 AchievementsView()
                     .modifier(TabEntrance())
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
+                if FeatureFlags.communityTeaser {
+                    CommunityTeaserView()
+                        .modifier(TabEntrance())
+                        .tabItem { Label("Community", systemImage: "person.2.fill") }
+                }
             }
             // Bei Sprachwechsel alle Bildschirme neu aufbauen.
             .id(language)
