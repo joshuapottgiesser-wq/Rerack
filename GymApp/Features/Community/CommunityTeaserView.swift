@@ -71,6 +71,7 @@ struct CommunityTeaserView: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
+                .tabContentEntrance()
             }
             .toolbar(.hidden, for: .navigationBar)
         }

@@ -30,6 +30,7 @@ struct HistoryView: View {
                             .font(.system(size: 14, weight: .medium))
                             .foregroundStyle(Theme.muted)
                     }
+                    .tabContentEntrance()
                 } else {
                     List {
                         Text(L("Tippe auf ein Training, um es anzusehen. Wische nach links zum Löschen.",
@@ -51,6 +52,7 @@ struct HistoryView: View {
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
+                    .tabContentEntrance()
                 }
             }
             .navigationTitle(L("Verlauf", "History"))

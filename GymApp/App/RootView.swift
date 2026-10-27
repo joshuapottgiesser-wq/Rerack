@@ -80,28 +80,25 @@ struct RootView: View {
         ZStack {
             TabView(selection: tabSelection) {
                 DashboardView()
-                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Heute", "Today"), systemImage: "house.fill") }
                     .tag(AppTab.today)
                 StatsView()
-                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Statistik", "Stats"), systemImage: "chart.bar.fill") }
                     .tag(AppTab.stats)
                 HistoryView()
-                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Verlauf", "History"), systemImage: "clock.fill") }
                     .tag(AppTab.history)
                 AchievementsView()
-                    .modifier(TabEntrance(direction: tabDirection))
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
                     .tag(AppTab.awards)
                 if FeatureFlags.communityTeaser {
                     CommunityTeaserView()
-                        .modifier(TabEntrance(direction: tabDirection))
-                        .tabItem { Label("Community", systemImage: "person.2.fill") }
+                            .tabItem { Label("Community", systemImage: "person.2.fill") }
                         .tag(AppTab.community)
                 }
             }
+            // Richtung für den Übergang der Tab-Inhalte (`tabContentEntrance`).
+            .environment(\.tabDirection, tabDirection)
             // Bei Sprachwechsel alle Bildschirme neu aufbauen.
             .id(language)
         }
@@ -156,15 +153,13 @@ enum AppTab: Int, Hashable {
     case today, stats, history, awards, community
 }
 
-/// Übergang beim Tab-Wechsel (überarbeitet am 27.10.2026, Joshi fand den alten nicht flüssig):
-/// Der neue Tab gleitet aus der Richtung herein, in der er in der Tab-Leiste liegt (rechts → von rechts),
-/// und blendet dabei ein. Federnde Animation statt fester Dauer, wirkt weicher.
-/// Mit „Bewegung reduzieren“ nur Einblenden.
-// Grenze: TabView tauscht den alten Tab sofort aus, er kann nicht mit hinausgleiten.
-// Das ginge nur mit eigener Tab-Leiste, dann fiele die native (Liquid Glass ab iOS 26) weg.
-private struct TabEntrance: ViewModifier {
-    /// +1 = von rechts, −1 = von links.
-    var direction: CGFloat
+/// Übergang beim Tab-Wechsel, dritte Fassung (27.10.2026, 23:20). Joshi fand die vorige zu unruhig.
+/// Ursache: Der ganze Tab samt Hintergrund und Navigationsleiste blendete von 0 ein, dadurch blitzte
+/// kurz der leere Hintergrund auf und alles wackelte. Jetzt bleiben Hintergrund, Titelleiste und
+/// fester Hauptbutton stehen, nur der scrollbare Inhalt gleitet 10 pt aus der Richtung des Tabs
+/// herein und blendet kurz ein (0,2 s, ohne Federn). Mit „Bewegung reduzieren“ nur Einblenden.
+struct TabContentEntrance: ViewModifier {
+    @Environment(\.tabDirection) private var direction
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var enterFrom: CGFloat = 1
@@ -172,15 +167,34 @@ private struct TabEntrance: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .offset(x: shown || reduceMotion ? 0 : 36 * enterFrom)
+            .offset(x: shown || reduceMotion ? 0 : 10 * enterFrom)
             .onAppear {
                 enterFrom = direction
-                withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.88)) {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.2)) {
                     shown = true
                 }
             }
             .onDisappear {
                 shown = false
             }
+    }
+}
+
+private struct TabDirectionKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// +1, wenn der aktuelle Tab rechts vom vorigen liegt, −1 links davon.
+    var tabDirection: CGFloat {
+        get { self[TabDirectionKey.self] }
+        set { self[TabDirectionKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Für den scrollbaren Inhalt eines Tabs, nicht für Hintergrund oder feste Knöpfe.
+    func tabContentEntrance() -> some View {
+        modifier(TabContentEntrance())
     }
 }

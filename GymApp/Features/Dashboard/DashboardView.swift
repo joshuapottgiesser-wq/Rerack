@@ -67,6 +67,7 @@ struct DashboardView: View {
                     .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                .tabContentEntrance()
                 // Hauptaktion immer erreichbar, fest über der Tab-Leiste. Der Inhalt scrollt dahinter
                 // und bekommt automatisch genug Abstand, damit nichts verdeckt wird.
                 .safeAreaInset(edge: .bottom, spacing: 0) {

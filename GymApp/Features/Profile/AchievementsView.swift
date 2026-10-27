@@ -88,6 +88,7 @@ struct AchievementsView: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
+                .tabContentEntrance()
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLevel) {
