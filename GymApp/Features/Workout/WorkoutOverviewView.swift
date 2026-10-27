@@ -58,6 +58,8 @@ struct WorkoutOverviewView: View {
                                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                                     .strokeBorder(Theme.trackStrong, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
                             )
+                            // Ganze Fläche antippbar, nicht nur Text und Symbol (Joshi, 27.10.2026).
+                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     }
                     .buttonStyle(.plain)
 
