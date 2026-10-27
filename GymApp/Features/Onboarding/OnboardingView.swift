@@ -149,6 +149,11 @@ struct OnboardingView: View {
     private var conceptStep: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
+                Text(L("Von Liftern für Lifter", "By lifters, for lifters"))
+                    .font(.system(size: 13, weight: .heavy))
+                    .tracking(0.8)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.ember)
                 Text(L("Schön, dass du da bist.", "Glad you’re here."))
                     .font(AppFont.title(32))
                     .foregroundStyle(Theme.fg)
@@ -182,8 +187,8 @@ struct OnboardingView: View {
                     color: Theme.goldInk,
                     soft: Theme.goldSoft,
                     title: L("Pausen werden verziehen", "Breaks are forgiven"),
-                    text: L("Nach einer längeren Pause holst du dein altes Level mit doppelten XP zurück.",
-                            "After a longer break you win your old level back with double XP.")
+                    text: L("Nach einer längeren Pause greift dein Muscle Memory: Mit doppelten XP holst du dein altes Level schnell zurück.",
+                            "After a longer break your muscle memory kicks in: double XP win your old level back fast.")
                 )
             }
         }
@@ -292,12 +297,14 @@ struct OnboardingView: View {
         }
     }
 
+    /// Einordnung des Wochenziels. Bewusst ohne bestimmten Trainingsplan (kein Push/Pull/Beine als Vorgabe).
     private var goalHint: String {
         switch weeklyGoal {
         case 1: return L("Ein guter Anfang. Hauptsache regelmäßig.", "A good start. Consistency is what matters.")
-        case 2: return L("Gut für den Einstieg oder volle Wochen.", "Good for getting started or busy weeks.")
-        case 3: return L("Der Klassiker, z. B. Push, Pull, Beine.", "The classic, e.g. push, pull, legs.")
-        case 4: return L("Ambitioniert. Plane deine Ruhetage mit ein.", "Ambitious. Plan your rest days too.")
+        case 2: return L("Gut für den Einstieg.", "Good for getting started.")
+        case 3: return L("Solide Basis, auch in vollen Wochen machbar.", "A solid base, doable even in busy weeks.")
+        case 4: return L("Der Klassiker für spürbaren Fortschritt.", "The classic for noticeable progress.")
+        case 5: return L("Ambitioniert. Plane deine Ruhetage mit ein.", "Ambitious. Plan your rest days too.")
         default: return L("Sehr viel. Erholung gehört zum Training dazu.", "That’s a lot. Recovery is part of training.")
         }
     }
@@ -316,12 +323,12 @@ struct OnboardingView: View {
     private var importStep: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(L("Kommst du von Strong?", "Coming from Strong?"))
+                Text(L("Verlauf mitnehmen?", "Bring your history?"))
                     .font(AppFont.title(30))
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(L("Nimm deinen ganzen Verlauf mit. Rekorde, Level und Serie werden daraus berechnet. Du kannst das auch später in den Einstellungen machen.",
-                       "Bring your whole history. Records, level and streak are calculated from it. You can also do this later in Settings."))
+                Text(L("Du hast bisher mit Strong getrackt? Dann nimm deinen ganzen Verlauf über den CSV-Export mit. Rekorde, Level und Serie werden daraus berechnet. Das geht auch später in den Einstellungen.",
+                       "Tracked with Strong so far? Bring your whole history via its CSV export. Records, level and streak are calculated from it. You can also do this later in Settings."))
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
