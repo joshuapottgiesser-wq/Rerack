@@ -232,6 +232,9 @@ Alle Nutzer machen dieselbe Challenge, wer sie schafft, nimmt an einem Gewinnspi
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
+### Idee: Makro-Tracker (Joshi, 27.10.2026, später)
+Joshis Motivation: Gym- und Makro-Tracker sind heute getrennte Apps mit je einem Abo; eine App mit einem Abo für beides. Einschätzung von Claude: technisch machbar, aber eigentlich ein zweites Produkt (Datenbank-Pflege ist der Hauptaufwand). Quellen: BLS 4.0 (Max Rubner-Institut, 7.140 Lebensmittel, inzwischen ohne Lizenzgebühr, genaue Lizenz noch prüfen; keine Markenprodukte), Open Food Facts (Barcodes, ODbL, Nutzerdaten ohne Gewähr, API max. 15 Produkt- bzw. 10 Suchanfragen pro Minute und IP, eigener User-Agent nötig). Live-Abfragen schicken Daten vom iPhone weg („Fair & privat“, Privacy Manifest). Keine XP fürs Weniger-Essen. Vorschlag in Stufen: 1. Apple Health lesen (Makros aus Yazio/MFP anzeigen), 2. nur Eiweiß, 3. voller Tracker mit Barcode-Scanner. Im Freundetest fragen, ob und womit die Tester Ernährung tracken. „Coming Soon“-Fenster: höchstens in TestFlight, im App Store riskant (Platzhalter-Funktionen).
+
 ## Offene Punkte
 
 1. **Wochen-Quests festlegen** (Vorschläge und Abstimmung siehe „Weekly Challenges und Community“), **danach Winter Arc:** welche Quests es gibt (inkl. Cardio-Challenges und „Gut erholt“), dazu das erste Event Winter Arc (Zeitraum, Ziel, Abzeichen, ca. 500 XP am Ende). Danach Platzhalter in `QuestPool.all` ersetzen und Events mit Abzeichen umsetzen, relativ früh.
