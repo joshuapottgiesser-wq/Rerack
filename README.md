@@ -55,7 +55,7 @@ GymApp/
 ├── App/            Einstieg, Tab-Navigation, Workout-Koordinator
 ├── Design/         Farben (Light/Dark), Schrift, Glas-Karte, 3D-Button, Ringe, Haptik
 ├── Model/          SwiftData-Modelle, Übungsbibliothek, Vorlagen, Testszenarien
-├── Logic/          ProgressEngine: XP, Level, Streak, Rekorde, Quests, Statistiken
+├── Logic/          ProgressEngine: XP, Level, Streak, Rekorde, Quests, Statistiken; ActivityStore/ActivityQuests: Cardio, Schritte, Apple Health
 └── Features/
     ├── Dashboard/
     ├── Workout/    Start-Sheet, Übersicht, Übungsbibliothek, Ablauf, Abschluss
@@ -72,10 +72,12 @@ GymApp/
 | Training abgeschlossen | 100 | ab 3 Sätzen, max. 1 volles Training pro Tag |
 | Neuer Rekord | 25 | max. 2 pro Training |
 | Wochenziel erreicht | 250 | einmal pro Woche; zählt nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag), ebenso die Streak |
-| Wochen-Quest | 50–75 | 3 pro Woche, deterministisch aus der Kalenderwoche (Quest-Liste noch vorläufig) |
+| Wochen-Quest „Früher Start“ | 50 | erstes volles Training bis Mittwoch; nur wer in den letzten 8 Wochen schon mal Mo–Mi trainiert hat (oder gar nicht) |
+| Wochen-Quest Cardio | 75 | 2× mind. 20 Min., aus Apple Health oder selbst eingetragen |
+| Wochen-Quest Schritte | 50 | an 4 Tagen mind. 8.000 Schritte, nur über Apple Health |
 | Level-Kosten | 800 + 200 × (Level − 1) | |
 
-XP werden immer aus dem Verlauf berechnet (`XPLedger` in `ProgressEngine.swift`), nichts wird gespeichert.
+XP werden aus dem Verlauf berechnet (`XPLedger` in `ProgressEngine.swift`). Gespeichert werden nur erledigte Cardio- und Schritte-Quests und eigene Cardio-Einträge (`ActivityStore`, Datei `activity.json`, nicht in der Datenbank).
 Rekord = mehr Wiederholungen bei gleichem Gewicht oder ein neues Maximalgewicht.
 Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht die Serie nicht.
 

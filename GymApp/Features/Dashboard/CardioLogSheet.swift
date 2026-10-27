@@ -1,0 +1,169 @@
+//
+//  CardioLogSheet.swift
+//
+//  Cardio selbst eintragen, für die Wochen-Quest „2× Cardio“ (Joshi, 27.10.2026).
+//  Öffnet sich über die Cardio-Quest im Dashboard. Zeigt darunter die eigenen Einträge dieser Woche.
+//  Was Apple Health schon aufgezeichnet hat (z. B. mit der Apple Watch), zählt automatisch und
+//  sollte hier nicht noch einmal eingetragen werden, sonst zählt es doppelt.
+//
+
+import SwiftUI
+
+struct CardioLogSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var kind: CardioKind = .running
+    @State private var minutes = 30
+    @State private var date = Date.now
+
+    private let store = ActivityStore.shared
+    private let tracker = ActivityQuestTracker.shared
+    private let presets = [20, 30, 45, 60]
+
+    /// Einträge sind nur für diese und die letzte Woche sinnvoll, ältere Wochen sind abgeschlossen.
+    private var earliestDate: Date {
+        let calendar = ProgressEngine.makeCalendar()
+        let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start ?? .now
+        return calendar.date(byAdding: .weekOfYear, value: -1, to: thisWeek) ?? thisWeek
+    }
+
+    private var thisWeekEntries: [CardioEntry] {
+        let calendar = ProgressEngine.makeCalendar()
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: .now) else { return [] }
+        return store.cardio(in: week)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                GlowBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L("Zählt ab \(ActivityQuest.cardioMinutes) Minuten. Was deine Uhr schon in Apple Health aufzeichnet, zählt automatisch und muss nicht hierher.",
+                               "Counts from \(ActivityQuest.cardioMinutes) minutes. Anything your watch already records in Apple Health counts automatically, no need to add it here."))
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        SectionTitle(title: L("Art", "Type"))
+                            .padding(.top, 4)
+                        FlowLayout(spacing: 8) {
+                            ForEach(CardioKind.allCases) { option in
+                                FilterChip(title: option.title, selected: kind == option, selectedFill: Theme.teal) {
+                                    Haptics.tap()
+                                    kind = option
+                                }
+                            }
+                        }
+
+                        SectionTitle(title: L("Dauer", "Duration"), detail: L("\(minutes) Min.", "\(minutes) min"))
+                            .padding(.top, 6)
+                        VStack(alignment: .leading, spacing: 12) {
+                            FlowLayout(spacing: 8) {
+                                ForEach(presets, id: \.self) { value in
+                                    FilterChip(title: L("\(value) Min.", "\(value) min"), selected: minutes == value, selectedFill: Theme.ember) {
+                                        Haptics.tap()
+                                        minutes = value
+                                    }
+                                }
+                            }
+                            Stepper(value: $minutes, in: 5...300, step: 5) {
+                                Text(L("Genau einstellen", "Fine-tune"))
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Theme.fg)
+                            }
+                            if minutes < ActivityQuest.cardioMinutes {
+                                Text(L("Unter \(ActivityQuest.cardioMinutes) Minuten wird gespeichert, zählt aber nicht für die Quest.",
+                                       "Under \(ActivityQuest.cardioMinutes) minutes is saved but doesn't count for the quest."))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(Theme.goldInk)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .glassCard(padding: 16)
+
+                        DatePicker(L("Wann", "When"), selection: $date, in: earliestDate...Date.now, displayedComponents: [.date])
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                            .glassCard(padding: 16)
+
+                        if !thisWeekEntries.isEmpty {
+                            SectionTitle(title: L("Eingetragen diese Woche", "Logged this week"))
+                                .padding(.top, 6)
+                            VStack(spacing: 0) {
+                                ForEach(thisWeekEntries) { entry in
+                                    entryRow(entry)
+                                }
+                            }
+                            .glassCard(padding: 8)
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button(L("Cardio speichern", "Save cardio")) {
+                    save()
+                }
+                .buttonStyle(ChunkyButtonStyle())
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+            }
+            .navigationTitle(L("Cardio eintragen", "Log cardio"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Abbrechen", "Cancel")) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func entryRow(_ entry: CardioEntry) -> some View {
+        let entryKind = CardioKind(rawValue: entry.kind) ?? .other
+        return HStack(spacing: 12) {
+            Image(systemName: entryKind.symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Theme.teal)
+                .frame(width: 36, height: 36)
+                .background(Theme.tealSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entryKind.title + " · " + L("\(entry.minutes) Min.", "\(entry.minutes) min"))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Text(Fmt.longDay(entry.date))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 4)
+            Button {
+                Haptics.tap()
+                store.deleteCardio(entry)
+                Task { await tracker.refresh() }
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(L("Eintrag löschen", "Delete entry"))
+        }
+        .padding(.horizontal, 8)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func save() {
+        Haptics.success()
+        // Heute: aktuelle Uhrzeit. Anderer Tag: Mittag, damit der Eintrag sicher in diesem Tag liegt.
+        let calendar = ProgressEngine.makeCalendar()
+        let when = calendar.isDateInToday(date)
+            ? Date.now
+            : calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
+        store.addCardio(date: when, minutes: minutes, kind: kind)
+        Task { await tracker.refresh() }
+        dismiss()
+    }
+}

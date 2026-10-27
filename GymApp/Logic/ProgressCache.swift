@@ -48,6 +48,8 @@ final class ProgressCache {
         let weeklyGoal: Int
         let day: Date
         let version: Int
+        /// Stand der gespeicherten Quests außerhalb des Gyms (Cardio, Schritte).
+        let activityVersion: Int
     }
 
     private init() {}
@@ -60,7 +62,10 @@ final class ProgressCache {
             ids: Set(finished.map(ObjectIdentifier.init)),
             weeklyGoal: weeklyGoal,
             day: Calendar.current.startOfDay(for: .now),
-            version: version
+            version: version,
+            // Liest `ActivityStore.version` mit, damit Ansichten nach einer erledigten Cardio-
+            // oder Schritte-Quest neu zeichnen. Die Kopien der Trainings bleiben dabei erhalten.
+            activityVersion: ActivityStore.shared.version
         )
         if let cached, cachedKey == key {
             return cached
@@ -77,7 +82,8 @@ final class ProgressCache {
             }
             return result
         }
-        let engine = ProgressEngine(workouts: finished, weeklyGoal: weeklyGoal) { workout in
+        let engine = ProgressEngine(workouts: finished, completions: ActivityStore.shared.completions,
+                                    weeklyGoal: weeklyGoal) { workout in
             table[ObjectIdentifier(workout)] ?? WorkoutSnapshot(workout)
         }
         cached = engine

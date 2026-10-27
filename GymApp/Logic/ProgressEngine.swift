@@ -125,6 +125,8 @@ struct Quest: Identifiable {
     /// Fortschritt in dieser Woche, z. B. 4 von 6 Sätzen.
     let progress: Int
     let target: Int
+    /// Nicht mehr zu schaffen (z. B. „Früher Start“ ab Donnerstag).
+    var expired = false
 }
 
 struct Plateau {
@@ -244,16 +246,19 @@ struct WeekProgress {
     var sessions = 0
     var records = 0
     var muscleSets: [String: Int] = [:]
+    /// Mindestens ein volles Training von Montag bis Mittwoch (Quest „Früher Start“).
+    var earlyStart = false
 }
 
-/// Wochen-Quests. Pro Kalenderwoche werden `perWeek` Quests deterministisch ausgewählt,
-/// damit XP weiter aus dem Verlauf berechnet werden können.
+/// Wochen-Quests aus dem Trainingsverlauf (seit 27.10.2026, Joshi). Die Quests außerhalb des Gyms
+/// (Cardio, Schritte) stehen in `ActivityQuest` und werden gespeichert statt berechnet.
+/// Die alten Platzhalter (Rekord, je 6 Sätze Beine/Rücken/Brust) sind entfernt.
 enum QuestPool {
     struct Definition {
         let id: String
         let xp: Int
         let title: () -> String
-        /// Aktueller Stand und Ziel, z. B. (4, 6). Erledigt, sobald der Stand das Ziel erreicht.
+        /// Aktueller Stand und Ziel, z. B. (0, 1). Erledigt, sobald der Stand das Ziel erreicht.
         let progress: (WeekProgress) -> (current: Int, target: Int)
 
         func isDone(_ week: WeekProgress) -> Bool {
@@ -262,37 +267,26 @@ enum QuestPool {
         }
     }
 
-    static let perWeek = 3
+    /// Früher Start: erstes volles Training bis Mittwoch.
+    static let earlyStart = Definition(
+        id: "earlyStart", xp: 50,
+        title: { L("Erstes Training bis Mittwoch", "First workout by Wednesday") },
+        progress: { ($0.earlyStart ? 1 : 0, 1) }
+    )
 
-    /// PLATZHALTER: Welche Quests es gibt, ist noch offen (CLAUDE.md, offener Punkt 1).
-    /// Bis dahin nur die bisherigen Quests (Rekord, Beine) und dieselbe Satz-Quest für Brust und Rücken.
-    static var all: [Definition] {
-        [
-            Definition(id: "record", xp: 50,
-                       title: { L("Stelle einen Rekord auf", "Set a new record") },
-                       progress: { (min($0.records, 1), 1) }),
-            muscleSets(id: "legs", muscle: "Beine", german: "Beine", english: "leg"),
-            muscleSets(id: "back", muscle: "Rücken", german: "Rücken", english: "back"),
-            muscleSets(id: "chest", muscle: "Brust", german: "Brust", english: "chest")
-        ]
-    }
+    /// Wochentag-Index (Montag = 0) bis einschließlich dem „Früher Start“ zählt.
+    static let earlyStartLastWeekday = 2
+    /// So viele Wochen zurück wird geschaut, ob „Früher Start“ zu jemandem passt.
+    static let lookbackWeeks = 8
 
-    private static func muscleSets(id: String, muscle: String, german: String, english: String, sets: Int = 6) -> Definition {
-        Definition(id: id, xp: 75,
-                   title: { L("Mach mindestens \(sets) Sätze \(german)", "Do at least \(sets) \(english) sets") },
-                   progress: { (min($0.muscleSets[muscle] ?? 0, sets), sets) })
-    }
-
-    /// Die Quests einer Kalenderwoche, immer dieselben für dieselbe Woche.
-    // Deterministisch: Jahr und Kalenderwoche ergeben einen Startpunkt im Pool, von dort werden
-    // `perWeek` Quests der Reihe nach genommen. Gleiche Woche = gleiche Quests, auf jedem Gerät und bei jeder Neuberechnung.
-    static func quests(forWeekStarting week: Date, calendar: Calendar) -> [Definition] {
-        let pool = all
-        guard !pool.isEmpty else { return [] }
-        let year = calendar.component(.yearForWeekOfYear, from: week)
-        let number = calendar.component(.weekOfYear, from: week)
-        let seed = (year * 53 + number) % pool.count
-        return (0..<min(perWeek, pool.count)).map { pool[(seed + $0) % pool.count] }
+    /// Die Trainings-Quests einer Woche. `previousWeeks` = Wochenstand der `lookbackWeeks` Wochen davor.
+    // „Früher Start“ nur für Leute, die in den letzten 8 Wochen schon mal Mo–Mi trainiert haben, sonst
+    // bestraft es reine Wochenend-Trainierer. Wer in den 8 Wochen gar nicht trainiert hat (neu oder nach
+    // langer Pause), bekommt sie auch, weil man über ihn noch nichts weiß.
+    static func quests(previousWeeks: [WeekProgress]) -> [Definition] {
+        let trained = previousWeeks.filter { $0.sessions > 0 }
+        let fits = trained.isEmpty || trained.contains { $0.earlyStart }
+        return fits ? [earlyStart] : []
     }
 }
 
@@ -309,7 +303,8 @@ struct ComebackStatus {
     let trainingsLeft: Int
 }
 
-/// Rechnet alle XP chronologisch aus dem Verlauf nach. Es wird nichts gespeichert.
+/// Rechnet alle XP chronologisch aus dem Verlauf nach. Gespeichert sind nur die erledigten Quests
+/// außerhalb des Gyms (`QuestCompletion`), alles andere kommt aus den Trainings.
 struct XPLedger {
     private(set) var totalXP = 0
     private(set) var bestLevel = 1
@@ -323,8 +318,13 @@ struct XPLedger {
 
     var level: Int { XP.level(for: totalXP).level }
 
-    static func build(workouts: [WorkoutSnapshot], weeklyGoal: Int, calendar: Calendar, now: Date) -> XPLedger {
+    static func build(workouts: [WorkoutSnapshot], completions: [QuestCompletion] = [],
+                      weeklyGoal: Int, calendar: Calendar, now: Date) -> XPLedger {
         var ledger = XPLedger()
+        // Gespeicherte Quests (Cardio, Schritte) in zeitlicher Reihenfolge. Sie werden zwischen die
+        // Trainings einsortiert, damit Muscle Memory (×2) und Level genauso wirken wie bei Trainings.
+        let activity = completions.filter { $0.completedAt <= now }.sorted { $0.completedAt < $1.completedAt }
+        var nextActivity = 0
         var book = RecordBook()
         var lastDay: Date?
         var fullTrainingDays = Set<Date>()
@@ -335,6 +335,34 @@ struct XPLedger {
             calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
         }
 
+        func previousWeeks(before week: Date) -> [WeekProgress] {
+            (1...QuestPool.lookbackWeeks).map { offset in
+                calendar.date(byAdding: .weekOfYear, value: -offset, to: week).flatMap { weeks[$0] } ?? WeekProgress()
+            }
+        }
+
+        // Alle gespeicherten Quests bis `limit` gutschreiben. Eine Pause, die in dieselbe Zeit fällt,
+        // wird erst beim nächsten Training abgezogen (wie bisher), die Quest-XP kommen also davor.
+        func creditActivity(until limit: Date) {
+            while nextActivity < activity.count, activity[nextActivity].completedAt < limit {
+                let completion = activity[nextActivity]
+                nextActivity += 1
+                var done = ledger.questsDone[completion.weekStart] ?? []
+                guard !done.contains(completion.questID) else { continue }
+                done.insert(completion.questID)
+                ledger.questsDone[completion.weekStart] = done
+                let best = ledger.bestLevel
+                let multiplier = ledger.level < best ? XP.muscleMemoryFactor : 1
+                ledger.totalXP += completion.xp * multiplier
+                let after = ledger.level
+                ledger.bestLevel = max(best, after)
+                if after >= best {
+                    ledger.comebackDropXP = nil
+                    ledger.comebackStart = nil
+                }
+            }
+        }
+
         // Ablauf pro Training, streng chronologisch:
         // 1. Pause seit dem letzten Training abziehen (`applyPause`), dabei kann das Level sinken.
         // 2. Muscle Memory: Liegt man unter der Bestmarke, zählt alles doppelt (`multiplier`).
@@ -342,6 +370,7 @@ struct XPLedger {
         // 4. Wochenstand fortschreiben, dann Wochenziel und Quests gutschreiben (jeweils einmal pro Woche).
         // 5. Summe × Multiplikator auf das Konto, Aufschlüsselung für den Abschluss merken.
         for workout in workouts {
+            creditActivity(until: workout.startedAt)
             let day = calendar.startOfDay(for: workout.startedAt)
             if let lastDay {
                 ledger.applyPause(from: lastDay, to: day, calendar: calendar, weeklyGoal: weeklyGoal, comebackStart: workout.startedAt)
@@ -401,6 +430,11 @@ struct XPLedger {
             // Fürs Wochenziel zählen nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag).
             if lines.contains(where: { $0.id == "workout" && $0.xp > 0 }) {
                 progress.sessions += 1
+                // Wochentag mit Montag = 0 (der Kalender beginnt am Montag).
+                let weekday = (calendar.component(.weekday, from: day) - calendar.firstWeekday + 7) % 7
+                if weekday <= QuestPool.earlyStartLastWeekday {
+                    progress.earlyStart = true
+                }
             }
             progress.records += records
             for item in workout.items {
@@ -414,7 +448,7 @@ struct XPLedger {
             }
 
             var done = ledger.questsDone[week] ?? []
-            let weekQuests = QuestPool.quests(forWeekStarting: week, calendar: calendar)
+            let weekQuests = QuestPool.quests(previousWeeks: previousWeeks(before: week))
             for quest in weekQuests where !done.contains(quest.id) && quest.isDone(progress) {
                 done.insert(quest.id)
                 lines.append(XPLine(id: "quest-\(quest.id)", title: L("Quest: ", "Quest: ") + quest.title(), xp: quest.xp))
@@ -440,6 +474,8 @@ struct XPLedger {
             }
             lastDay = day
         }
+
+        creditActivity(until: now.addingTimeInterval(1))
 
         // Laufende Pause bis heute: Das Level sinkt schon, bevor das nächste Training startet.
         if let lastDay {
@@ -478,7 +514,17 @@ struct ProgressEngine {
 
     /// `snapshot` liefert die Kopie eines Trainings. Standard: jedes Mal frisch aus der Datenbank lesen.
     /// `ProgressCache` übergibt hier seinen Zwischenspeicher, dann wird nur gelesen, was neu ist.
-    init(workouts: [Workout], weeklyGoal: Int, now: Date = .now,
+    /// Kalender für alle Wochen-Berechnungen: Woche beginnt am Montag, ISO-Kalenderwochen.
+    /// Auch `ActivityQuestTracker` nutzt ihn, damit gespeicherte Quests in derselben Woche landen.
+    static func makeCalendar() -> Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        cal.minimumDaysInFirstWeek = 4
+        cal.locale = Locale(identifier: "de_DE")
+        return cal
+    }
+
+    init(workouts: [Workout], completions: [QuestCompletion] = [], weeklyGoal: Int, now: Date = .now,
          snapshot: (Workout) -> WorkoutSnapshot = WorkoutSnapshot.init) {
         #if DEBUG
         let measureStart = Date()
@@ -487,10 +533,7 @@ struct ProgressEngine {
             .filter { $0.finishedAt != nil }
             .sorted { $0.startedAt < $1.startedAt }
         let goal = max(1, weeklyGoal)
-        var cal = Calendar(identifier: .gregorian)
-        cal.firstWeekday = 2
-        cal.minimumDaysInFirstWeek = 4
-        cal.locale = Locale(identifier: "de_DE")
+        let cal = Self.makeCalendar()
 
         self.workouts = finished
         self.weeklyGoal = goal
@@ -504,7 +547,7 @@ struct ProgressEngine {
         let readMs = Date().timeIntervalSince(readStart) * 1000
         #endif
         self.snapshots = snapshots
-        self.ledger = XPLedger.build(workouts: snapshots, weeklyGoal: goal, calendar: cal, now: now)
+        self.ledger = XPLedger.build(workouts: snapshots, completions: completions, weeklyGoal: goal, calendar: cal, now: now)
 
         var groups: [Date: [WorkoutSnapshot]] = [:]
         for workout in snapshots {
@@ -718,13 +761,29 @@ struct ProgressEngine {
 
     // MARK: Quests
 
+    /// Trainings-Quests dieser Woche (heute nur „Früher Start“). Cardio und Schritte zeigt das Dashboard
+    /// über `ActivityQuestTracker`, erledigt sind sie, wenn sie in `questsDone` stehen.
     var quests: [Quest] {
         let done = ledger.questsDone[currentWeekStart] ?? []
         let week = ledger.weekProgress[currentWeekStart] ?? WeekProgress()
-        return QuestPool.quests(forWeekStarting: currentWeekStart, calendar: calendar).map {
-            let p = $0.progress(week)
-            return Quest(id: $0.id, title: $0.title(), xp: $0.xp, done: done.contains($0.id), progress: p.current, target: p.target)
+        let previous = (1...QuestPool.lookbackWeeks).map { offset in
+            calendar.date(byAdding: .weekOfYear, value: -offset, to: currentWeekStart)
+                .flatMap { ledger.weekProgress[$0] } ?? WeekProgress()
         }
+        return QuestPool.quests(previousWeeks: previous).map {
+            let p = $0.progress(week)
+            let isDone = done.contains($0.id)
+            var quest = Quest(id: $0.id, title: $0.title(), xp: $0.xp, done: isDone, progress: p.current, target: p.target)
+            if $0.id == QuestPool.earlyStart.id && !isDone {
+                quest.expired = todayIndex > QuestPool.earlyStartLastWeekday
+            }
+            return quest
+        }
+    }
+
+    /// Ist eine gespeicherte Quest (Cardio, Schritte) in dieser Woche erledigt?
+    func isActivityQuestDone(_ quest: ActivityQuest) -> Bool {
+        ledger.questsDone[currentWeekStart]?.contains(quest.rawValue) ?? false
     }
 
     // MARK: Muskeln

@@ -17,6 +17,9 @@ struct DashboardView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var running: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showCardioLog = false
+    private let tracker = ActivityQuestTracker.shared
 
     var body: some View {
         let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
@@ -56,7 +59,7 @@ struct DashboardView: View {
 
                         strengthCard(engine: engine)
 
-                        questCard(quests: quests)
+                        questCard(quests: quests, engine: engine)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -78,6 +81,14 @@ struct DashboardView: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            // Cardio und Schritte prüfen: beim Öffnen und jedes Mal, wenn die App wieder nach vorn kommt.
+            .task { await tracker.refresh() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await tracker.refresh() } }
+            }
+            .sheet(isPresented: $showCardioLog) {
+                CardioLogSheet()
+            }
         }
     }
 
@@ -172,6 +183,8 @@ struct DashboardView: View {
             xpGuideRow(xp: XP.perWorkout, text: L("pro Training ab \(XP.minSetsForWorkout) Sätzen", "per workout with \(XP.minSetsForWorkout)+ sets"))
             xpGuideRow(xp: XP.weeklyGoal, text: L("wenn du dein Wochenziel schaffst", "when you hit your weekly goal"))
             xpGuideRow(xp: XP.perRecord, text: L("pro neuem Rekord", "per new record"))
+            xpGuideRow(xp: QuestPool.earlyStart.xp + ActivityQuest.allCases.reduce(0) { $0 + $1.xp },
+                       text: L("pro Woche, wenn du alle Wochen-Quests schaffst", "per week if you finish all weekly quests"))
             xpGuideRow(xp: XP.perSet, text: L("pro erledigtem Satz", "per completed set"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -371,29 +384,106 @@ struct DashboardView: View {
 
     // MARK: Quests
 
-    private func questCard(quests: [Quest]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionTitle(title: L("Wochen-Quests", "Weekly quests"), detail: L("\(quests.filter(\.done).count) von \(quests.count)", "\(quests.filter(\.done).count) of \(quests.count)"))
+    /// Drei Quests pro Woche (Joshi, 27.10.2026): „Früher Start“ aus dem Training, dazu Cardio und
+    /// Schritte außerhalb des Gyms. Cardio antippen öffnet den Eintrag, ohne Apple Health gibt es
+    /// einen Knopf zum Verbinden.
+    private func questCard(quests: [Quest], engine: ProgressEngine) -> some View {
+        let activity: [Quest] = ActivityQuest.allCases.map { quest in
+            Quest(id: quest.rawValue, title: quest.title, xp: quest.xp,
+                  done: engine.isActivityQuestDone(quest),
+                  progress: tracker.progress(quest), target: quest.target)
+        }
+        let all = quests + activity
+        return VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: L("Wochen-Quests", "Weekly quests"), detail: L("\(all.filter(\.done).count) von \(all.count)", "\(all.filter(\.done).count) of \(all.count)"))
             ForEach(quests) { quest in
-                HStack(spacing: 10) {
-                    questBadge(quest)
-                    Text(quest.title)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(quest.done ? Theme.muted : Theme.fg)
-                        .strikethrough(quest.done)
-                    Spacer(minLength: 4)
-                    Text("+\(quest.xp)")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(Theme.violet)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(quest.title)
-                .accessibilityValue(quest.done
-                    ? L("erledigt, \(quest.xp) XP", "done, \(quest.xp) XP")
-                    : L("\(quest.progress) von \(quest.target), \(quest.xp) XP", "\(quest.progress) of \(quest.target), \(quest.xp) XP"))
+                questRow(quest)
             }
+            ForEach(activity) { quest in
+                if quest.id == ActivityQuest.cardio.rawValue {
+                    Button {
+                        Haptics.tap()
+                        showCardioLog = true
+                    } label: {
+                        questRow(quest, trailingSymbol: "plus.circle.fill")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(L("Cardio eintragen", "Log cardio"))
+                } else {
+                    questRow(quest)
+                }
+            }
+            healthHint
         }
         .glassCard(padding: 16)
+    }
+
+    private func questRow(_ quest: Quest, trailingSymbol: String? = nil) -> some View {
+        HStack(spacing: 10) {
+            questBadge(quest)
+            Text(quest.title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(quest.done || quest.expired ? Theme.muted : Theme.fg)
+                .strikethrough(quest.done)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Text("+\(quest.xp)")
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(quest.expired ? Theme.muted : Theme.violet)
+            if let trailingSymbol {
+                Image(systemName: trailingSymbol)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Theme.teal)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(quest.title)
+        .accessibilityValue(questValue(quest))
+    }
+
+    private func questValue(_ quest: Quest) -> String {
+        if quest.done { return L("erledigt, \(quest.xp) XP", "done, \(quest.xp) XP") }
+        if quest.expired { return L("diese Woche nicht mehr möglich", "no longer possible this week") }
+        return L("\(quest.progress) von \(quest.target), \(quest.xp) XP", "\(quest.progress) of \(quest.target), \(quest.xp) XP")
+    }
+
+    /// Hinweis unter den Quests, je nachdem ob Apple Health verbunden werden kann.
+    @ViewBuilder
+    private var healthHint: some View {
+        if !tracker.healthAvailable {
+            Text(L("Schritte zählen über Apple Health. Das kommt in einem späteren Update, Cardio kannst du schon selbst eintragen.",
+                   "Steps are counted via Apple Health. That comes in a later update, you can already log cardio yourself."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if tracker.healthFailed {
+            Text(L("Apple Health ließ sich nicht verbinden. Cardio kannst du selbst eintragen.",
+                   "Couldn't connect Apple Health. You can log cardio yourself."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.goldInk)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if !tracker.healthConnected {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Mit Apple Health zählen Schritte und Cardio von deiner Uhr automatisch. Die Daten bleiben auf deinem iPhone.",
+                       "With Apple Health, steps and cardio from your watch count automatically. The data stays on your iPhone."))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Haptics.tap()
+                    Task { await tracker.connectHealth() }
+                } label: {
+                    Label(L("Apple Health verbinden", "Connect Apple Health"), systemImage: "heart.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .tint(Theme.teal)
+            }
+        }
     }
 
     /// Erledigt: Häkchen. Offen: Fortschritt wie „4/6“. Bewusst keine leere Checkbox,
@@ -401,7 +491,13 @@ struct DashboardView: View {
     @ViewBuilder
     private func questBadge(_ quest: Quest) -> some View {
         let shape = Capsule()
-        if quest.done {
+        if quest.expired {
+            Image(systemName: "minus")
+                .font(.system(size: 12, weight: .heavy))
+                .foregroundStyle(Theme.muted)
+                .frame(width: 38, height: 24)
+                .background(shape.fill(Theme.track))
+        } else if quest.done {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
                 .foregroundStyle(Theme.bg)
