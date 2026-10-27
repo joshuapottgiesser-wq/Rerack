@@ -135,7 +135,12 @@ enum Names {
         // Trainings
         "Freies Training": "Free Workout",
         "Push": "Push",
-        "Pull": "Pull"
+        "Pull": "Pull",
+        // Standard-Vorlagen seit 27.10.2026
+        "Ganzkörper A": "Full Body A",
+        "Ganzkörper B": "Full Body B",
+        "Oberkörper": "Upper Body",
+        "Unterkörper": "Lower Body"
     ]
 
     /// Anzeigename für einen gespeicherten (deutschen) Namen. Eigene Namen bleiben unverändert.

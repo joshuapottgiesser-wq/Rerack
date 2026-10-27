@@ -297,15 +297,28 @@ struct OnboardingView: View {
         }
     }
 
-    /// Einordnung des Wochenziels. Bewusst ohne bestimmten Trainingsplan (kein Push/Pull/Beine als Vorgabe).
+    /// Einordnung des Wochenziels mit einem passenden Aufbau. Faustregel dahinter: jede Muskelgruppe
+    /// etwa zweimal pro Woche. Die genannten Vorlagen liegen unter „Training starten“ (`SeedData.templates`).
     private var goalHint: String {
         switch weeklyGoal {
-        case 1: return L("Ein guter Anfang. Hauptsache regelmäßig.", "A good start. Consistency is what matters.")
-        case 2: return L("Gut für den Einstieg.", "Good for getting started.")
-        case 3: return L("Solide Basis, auch in vollen Wochen machbar.", "A solid base, doable even in busy weeks.")
-        case 4: return L("Der Klassiker für spürbaren Fortschritt.", "The classic for noticeable progress.")
-        case 5: return L("Ambitioniert. Plane deine Ruhetage mit ein.", "Ambitious. Plan your rest days too.")
-        default: return L("Sehr viel. Erholung gehört zum Training dazu.", "That’s a lot. Recovery is part of training.")
+        case 1:
+            return L("Ein guter Anfang. Mach daraus ein Ganzkörper-Training, dann ist jeder Muskel dabei. Aus 1 werden oft schnell 2.",
+                     "A good start. Make it a full-body session so every muscle gets work. One often turns into two.")
+        case 2:
+            return L("Perfekt für Full Body: zweimal Ganzkörper, jeder Muskel zweimal pro Woche. Dafür gibt es die Vorlagen Ganzkörper A und B.",
+                     "Perfect for full body: two full-body sessions, every muscle twice a week. Templates Full Body A and B are made for it.")
+        case 3:
+            return L("Hier kannst du schon aufteilen. Versuch trotzdem, jede Muskelgruppe zweimal pro Woche zu treffen, z. B. Oberkörper, Unterkörper und einmal Ganzkörper.",
+                     "Now you can split things up. Still try to hit every muscle group twice a week, e.g. upper, lower and one full-body day.")
+        case 4:
+            return L("Zeit für Upper/Lower: zweimal Oberkörper, zweimal Unterkörper. Die passenden Vorlagen findest du unter „Training starten“.",
+                     "Time for upper/lower: two upper and two lower days. You’ll find matching templates under “Start workout”.")
+        case 5:
+            return L("Ambitioniert. Plane deine Ruhetage bewusst ein, denn Muskeln wachsen in der Pause, nicht im Gym.",
+                     "Ambitious. Plan your rest days on purpose: muscles grow during recovery, not in the gym.")
+        default:
+            return L("Sehr viel. Hör auf deinen Körper, Erholung gehört genauso zum Training wie die Sätze.",
+                     "That’s a lot. Listen to your body, recovery is as much part of training as the sets.")
         }
     }
 

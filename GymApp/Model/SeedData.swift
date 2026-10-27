@@ -37,9 +37,13 @@ enum SeedData {
     static let muscles = ["Brust", "Rücken", "Beine", "Schultern", "Arme", "Rumpf"]
 
     static let templates: [(name: String, exercises: [String])] = [
-        ("Push", ["Schulterdrücken", "Bankdrücken", "Schrägbankdrücken", "Seitheben", "Trizepsdrücken"]),
-        ("Pull", ["Klimmzüge", "Langhantelrudern", "Latzug", "Face Pulls", "Bizepscurls"]),
-        ("Beine", ["Kniebeuge", "Rumänisches Kreuzheben", "Beinpresse", "Wadenheben"])
+        // Seit 27.10.2026 statt Push/Pull/Beine (Joshi): Ganzkörper A/B für 2–3 Trainings pro Woche,
+        // Ober-/Unterkörper für 4. So wird jede Muskelgruppe zweimal pro Woche trainiert.
+        // Bessere und mehr Vorlagen kommen später.
+        ("Ganzkörper A", ["Kniebeuge", "Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Plank"]),
+        ("Ganzkörper B", ["Rumänisches Kreuzheben", "Schrägbankdrücken", "Latzug", "Beinpresse", "Face Pulls"]),
+        ("Oberkörper", ["Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Latzug", "Bizepscurls", "Trizepsdrücken"]),
+        ("Unterkörper", ["Kniebeuge", "Rumänisches Kreuzheben", "Beinpresse", "Wadenheben", "Plank"])
     ]
 
     static func startWeight(for name: String) -> Double {

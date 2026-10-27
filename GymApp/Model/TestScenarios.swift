@@ -146,7 +146,7 @@ enum ScenarioBuilder {
 
     @MainActor
     private static func insertWorkouts(on days: [Date], context: ModelContext, now: Date) {
-        let rotation = ["Push", "Pull", "Beine"]
+        let rotation = ["Ganzkörper A", "Ganzkörper B", "Oberkörper", "Unterkörper"]
         for (index, day) in days.enumerated() {
             // Abends um 18 Uhr, heute höchstens vor 2 Stunden.
             var start = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day) ?? day
