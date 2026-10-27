@@ -117,6 +117,10 @@ struct LiftView: View {
                             .foregroundStyle(Theme.muted)
                     }
 
+                    // Notiz zur Übung, z. B. Einstellung der Maschine (Joshi, 27.10.2026).
+                    ExerciseNoteRow(exercise: current.name)
+                        .id("note-" + current.name)
+
                     if let guide = ExerciseGuide.forExercise(current.name) {
                         ExerciseDemoCard(name: current.name, guide: guide, collapsed: $hideDemo)
                             .id(current.name)
