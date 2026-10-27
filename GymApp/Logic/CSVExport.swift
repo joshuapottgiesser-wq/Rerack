@@ -95,12 +95,13 @@ enum CSVExport {
         return formatter
     }()
 
-    /// Dateiname wie „GymApp-Export-2026-10-26.csv“.
+    /// Dateiname wie „Rerack-Export-2026-10-26.csv“ (App-Name aus `BuildInfo.appName`).
     static func fileName(now: Date = .now) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        return "GymApp-Export-\(formatter.string(from: now)).csv"
+        let name = BuildInfo.appName.replacingOccurrences(of: " ", with: "-")
+        return "\(name)-Export-\(formatter.string(from: now)).csv"
     }
 }
 

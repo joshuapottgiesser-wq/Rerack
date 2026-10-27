@@ -251,7 +251,7 @@ struct SettingsView: View {
 
                         // Code-Stand: zeigt nach dem Neustart, ob das Update wirklich angekommen ist.
                         VStack(spacing: 3) {
-                            Text("GymApp \(BuildInfo.appVersion) (\(BuildInfo.buildNumber))")
+                            Text("\(BuildInfo.appName) \(BuildInfo.appVersion) (\(BuildInfo.buildNumber))")
                             Text(L("Code-Stand \(BuildInfo.stamp)", "Code version \(BuildInfo.stamp)"))
                             if let built = BuildInfo.builtAt {
                                 Text(L("Gebaut \(built.formatted(date: .numeric, time: .shortened))",
