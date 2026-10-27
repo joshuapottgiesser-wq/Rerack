@@ -93,7 +93,7 @@ struct RootView: View {
                     .tag(AppTab.awards)
                 if FeatureFlags.communityTeaser {
                     CommunityTeaserView()
-                            .tabItem { Label("Community", systemImage: "person.2.fill") }
+                        .tabItem { Label("Community", systemImage: "person.2.fill") }
                         .tag(AppTab.community)
                 }
             }
