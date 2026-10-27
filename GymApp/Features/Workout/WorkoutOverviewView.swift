@@ -60,6 +60,10 @@ struct WorkoutOverviewView: View {
                             )
                     }
                     .buttonStyle(.plain)
+
+                    // Cardio im Training (Joshi, 27.10.2026): Timer oder Hinweis auf Uhr/Apple Health.
+                    // Unter „Übung hinzufügen“, weil Gym-Übungen die Hauptsache bleiben.
+                    CardioCard(workoutStart: workout.startedAt)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)

@@ -57,6 +57,25 @@ enum CardioKind: String, CaseIterable, Identifiable {
     }
 }
 
+/// Ein laufender Cardio-Timer (aus dem Trainingsfenster gestartet). Wird gespeichert, damit er
+/// Minimieren, Sperrbildschirm und einen Neustart der App übersteht. Die Zeit läuft über Datumswerte,
+/// nicht über einen Zähler im Hintergrund.
+struct RunningCardio: Codable, Hashable {
+    /// `CardioKind.rawValue`
+    var kind: String
+    var startedAt: Date
+    /// Gesetzt, solange pausiert ist.
+    var pausedAt: Date?
+    /// Summe aller abgeschlossenen Pausen in Sekunden.
+    var pausedSeconds: Double = 0
+
+    /// Reine Cardio-Zeit ohne Pausen.
+    func elapsed(at now: Date = .now) -> TimeInterval {
+        let end = pausedAt ?? now
+        return max(0, end.timeIntervalSince(startedAt) - pausedSeconds)
+    }
+}
+
 /// Eine erledigte Quest, die nicht aus dem Trainingsverlauf berechnet wird.
 struct QuestCompletion: Codable, Hashable {
     /// `ActivityQuest.rawValue`
@@ -76,12 +95,15 @@ final class ActivityStore {
 
     private(set) var cardio: [CardioEntry] = []
     private(set) var completions: [QuestCompletion] = []
+    private(set) var runningCardio: RunningCardio?
     /// Wird bei jeder Änderung hochgezählt. `ProgressCache` rechnet XP neu, wenn sich die Zahl ändert.
     private(set) var version = 0
 
     private struct Payload: Codable {
         var cardio: [CardioEntry] = []
         var completions: [QuestCompletion] = []
+        /// Optional, damit Dateien ohne dieses Feld (Stand 13:52) weiter lesbar sind.
+        var runningCardio: RunningCardio?
     }
 
     private let fileURL: URL
@@ -112,6 +134,50 @@ final class ActivityStore {
         cardio.filter { interval.contains($0.date) }
     }
 
+    // MARK: Cardio-Timer
+
+    func startCardio(kind: CardioKind) {
+        runningCardio = RunningCardio(kind: kind.rawValue, startedAt: .now)
+        changed()
+    }
+
+    func pauseCardio() {
+        guard var running = runningCardio, running.pausedAt == nil else { return }
+        running.pausedAt = .now
+        runningCardio = running
+        changed()
+    }
+
+    func resumeCardio() {
+        guard var running = runningCardio, let pausedAt = running.pausedAt else { return }
+        running.pausedSeconds += Date.now.timeIntervalSince(pausedAt)
+        running.pausedAt = nil
+        runningCardio = running
+        changed()
+    }
+
+    /// Beendet den Timer und speichert die Einheit. Unter einer Minute wird nichts gespeichert.
+    /// Gibt die gespeicherten Minuten zurück (0 = nichts gespeichert).
+    @discardableResult
+    func finishCardio() -> Int {
+        guard let running = runningCardio else { return 0 }
+        runningCardio = nil
+        let minutes = Int((running.elapsed() / 60).rounded())
+        if minutes >= 1 {
+            cardio.append(CardioEntry(date: running.startedAt, minutes: min(minutes, 600),
+                                      kind: running.kind))
+            cardio.sort { $0.date > $1.date }
+        }
+        changed()
+        return minutes >= 1 ? minutes : 0
+    }
+
+    func discardCardio() {
+        guard runningCardio != nil else { return }
+        runningCardio = nil
+        changed()
+    }
+
     // MARK: Quests
 
     func isCompleted(_ questID: String, weekStart: Date) -> Bool {
@@ -138,6 +204,7 @@ final class ActivityStore {
             let payload = try JSONDecoder().decode(Payload.self, from: data)
             cardio = payload.cardio.sorted { $0.date > $1.date }
             completions = payload.completions
+            runningCardio = payload.runningCardio
         } catch {
             #if DEBUG
             print("ActivityStore: Datei nicht lesbar: \(error)")
@@ -147,7 +214,7 @@ final class ActivityStore {
 
     private func save() {
         do {
-            let data = try JSONEncoder().encode(Payload(cardio: cardio, completions: completions))
+            let data = try JSONEncoder().encode(Payload(cardio: cardio, completions: completions, runningCardio: runningCardio))
             try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
             #if DEBUG

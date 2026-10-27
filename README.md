@@ -73,7 +73,7 @@ GymApp/
 | Neuer Rekord | 25 | max. 2 pro Training |
 | Wochenziel erreicht | 250 | einmal pro Woche; zählt nur volle Trainings (ab 3 Sätzen, max. 1 pro Tag), ebenso die Streak |
 | Wochen-Quest „Früher Start“ | 50 | erstes volles Training bis Mittwoch; nur wer in den letzten 8 Wochen schon mal Mo–Mi trainiert hat (oder gar nicht) |
-| Wochen-Quest Cardio | 75 | 2× mind. 20 Min., aus Apple Health oder selbst eingetragen |
+| Wochen-Quest Cardio | 75 | 2× mind. 20 Min., aus Apple Health, selbst eingetragen oder mit dem Cardio-Timer im Training |
 | Wochen-Quest Schritte | 50 | an 4 Tagen mind. 8.000 Schritte, nur über Apple Health |
 | Level-Kosten | 800 + 200 × (Level − 1) | |
 

@@ -70,6 +70,9 @@ struct WorkoutFlowView: View {
     }
 
     private func finish() {
+        // Ein noch laufender Cardio-Timer endet mit dem Training und wird gespeichert (zählt für die
+        // Cardio-Quest, auch wenn das Training selbst ohne Sätze verworfen wird).
+        finishCardio()
         guard workout.doneSetCount > 0 else {
             discard()
             return
@@ -106,7 +109,14 @@ struct WorkoutFlowView: View {
         Haptics.success()
     }
 
+    private func finishCardio() {
+        guard ActivityStore.shared.runningCardio != nil else { return }
+        ActivityStore.shared.finishCardio()
+        Task { await ActivityQuestTracker.shared.refresh() }
+    }
+
     private func discard() {
+        finishCardio()
         coordinator.resumeItem = nil
         RestTimerService.stop()
         context.delete(workout)
