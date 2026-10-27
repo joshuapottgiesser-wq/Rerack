@@ -218,6 +218,14 @@ Joshi will: Ein einmal verdientes Abzeichen bleibt für immer, jedes Abzeichen g
 ### Später: Pausen-Timer mit Ton (Joshi, 26.10.2026)
 Heute gibt es am Pausenende in der App nur Vibration, außerhalb der App die Mitteilung mit Standardton. Gewünscht: ein eigener Ton am Pausenende, auch wenn die App offen ist. Zu klären: Ton auch bei Stummschalter? (`AVAudioSession`-Kategorie, z. B. `.ambient` respektiert den Stummschalter), eigener kurzer Sound statt Systemton, Einstellung zum Abschalten.
 
+### Idee: Winter Arc als Community-Challenge mit Gewinnspiel (Joshi, 27.10.2026, noch nicht entschieden)
+Alle Nutzer machen dieselbe Challenge, wer sie schafft, nimmt an einem Gewinnspiel teil. Einschätzung von Claude:
+- **Kein eigener Server nötig.** Die Challenge selbst rechnet die App lokal aus dem Verlauf (wie XP). Für das Gewinnspiel reicht die öffentliche CloudKit-Datenbank (gleicher Container wie In-App-Feedback).
+- **Ablauf mit wenig Daten:** Nach geschaffter Challenge Knopf „Am Gewinnspiel teilnehmen“ (freiwillig, Teilnahmebedingungen bestätigen) → App schreibt ein Los mit zufälligem Code nach CloudKit (nur Joshi kann lesen, ein Los pro iCloud-Konto). Joshi zieht die Gewinner, veröffentlicht die Gewinner-Codes in einem öffentlichen Datensatz, die App zeigt „Gewonnen“ an, der Gewinner meldet sich mit dem Code. Erst dann gibt es Kontaktdaten.
+- **Schummeln:** nicht wirklich verhinderbar, auch mit Server nicht (Sätze kann man immer erfinden). Abmildern: nur live in der App erfasste Trainings im Zeitraum zählen (keine Importe, keine nachträglich angelegten), Preise eher klein.
+- **Pflichten:** Apple 5.3.1/5.3.2 (Gewinnspiel vom Entwickler selbst, offizielle Regeln in der App, Hinweis dass Apple nicht Sponsor ist); Teilnahmebedingungen; Datenschutzerklärung und `NSPrivacyCollectedDataTypes`; Mindestalter festlegen. Kostenlose Teilnahme ohne Kauf ist in Deutschland nach Claudes Kenntnis kein Glücksspiel (kein Einsatz); keine Rechtsberatung.
+- **Voraussetzungen:** Developer Account, CloudKit, Events-Funktion mit Abzeichen (noch nicht gebaut). Ein eigener Server wird erst nötig für geprüfte Ranglisten, Android oder Influencer-Communities.
+
 ### Idee: Cardio-Challenges pro Woche
 Joshi möchte Cardio über wöchentliche Cardio-Challenges belohnen. Die App kann Cardio bisher nicht erfassen. Nötig wäre entweder eine einfache Cardio-Eingabe (Art + Minuten) oder später Apple Health.
 
