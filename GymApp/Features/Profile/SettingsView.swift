@@ -29,6 +29,7 @@ struct SettingsView: View {
     @State private var exportDocument: CSVDocument?
     @State private var showExporter = false
     @State private var exportMessage: String?
+    @State private var showIntro = false
 
     /// Nur Trainings aus Strong. Wiederhergestellte eigene Sicherungen (`backup`) gehören nicht dazu.
     private var strongWorkouts: [Workout] {
@@ -88,6 +89,29 @@ struct SettingsView: View {
                             .padding(.vertical, 8)
                         }
                         .glassCard(padding: 14)
+
+                        Button {
+                            showIntro = true
+                        } label: {
+                            HStack {
+                                Label(L("Einführung ansehen", "View introduction"), systemImage: "sparkles")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
+                        .fullScreenCover(isPresented: $showIntro) {
+                            OnboardingView {
+                                showIntro = false
+                            }
+                        }
 
                         SectionTitle(title: L("Daten", "Data"))
                             .padding(.top, 8)

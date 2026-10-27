@@ -17,11 +17,11 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | **Statistik** | Kennzahlen, Volumen pro Woche, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J / Alle (seit dem ersten Training), Trainingskalender, Muskelbalance, Plateau-Hinweis |
 | **Verlauf** | Alle Trainings, Wischen zum Löschen; Tippen öffnet die Ansicht (Kennzahlen, Übungen, Sätze, Rekorde), „Bearbeiten“ öffnet das Bearbeiten-Fenster (Name, Übungen, Sätze; Beginn und Dauer fest) |
 | **Erfolge** | Level und Abzeichen |
-| **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Beispieldaten löschen |
+| **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Einführung ansehen, Strong-Import, CSV-Export, Beispieldaten löschen (nur bei alten Installationen sichtbar) |
 | **Strong-Import** | Einstellungen → Daten → „Aus Strong importieren“: CSV-Export aus Strong wählen, Vorschau (Trainings, Zeitraum, Sätze), kg/lbs, Import. Aufwärmsätze werden übersprungen, Übungen zugeordnet oder als eigene angelegt, doppelte Trainings erkannt. Läuft nur auf dem iPhone. Unter Einstellungen → Daten → „Strong-Import entfernen“ lässt sich alles aus Strong wieder löschen, eigene Trainings bleiben |
 | **CSV-Export** | Einstellungen → Daten → „Trainings exportieren (CSV)“: alle abgeschlossenen Trainings im Strong-Format plus Muskelgruppe und Gerät, gespeichert, wo du willst (z. B. Dateien, iCloud Drive). Lässt sich über „Aus Strong importieren“ wieder einlesen, z. B. auf einem neuen iPhone. Schutz gegen Formel-Injection in Excel/Numbers |
 
-Beim ersten Start legt die App **Beispiel-Trainings der letzten 10 Wochen** an, damit Dashboard und Statistik direkt etwas zeigen. Unter **Einstellungen → Beispieldaten löschen** sind sie mit einem Tap weg.
+Beim ersten Start zeigt die App eine **Einführung** in drei Schritten: worum es geht, eigenes Wochenziel, optional Strong-Import. Danach startet man bei null, es gibt keine Beispiel-Trainings mehr (seit 27.10.2026). Dashboard und Erfolge erklären vor dem ersten Training, wofür es XP gibt. Die Einführung lässt sich unter **Einstellungen → Einführung ansehen** erneut öffnen.
 
 In Builds direkt aus Xcode gibt es zusätzlich **Einstellungen → Entwicklung → Testszenarien**: Beispieldaten für typische Fälle (Wochenziel fast geschafft, Comeback nach Pause, Veteran mit langer Pause, leerer Start). Eigene Trainings bleiben dabei erhalten. In TestFlight und im App Store ist der Punkt nicht sichtbar.
 
@@ -54,7 +54,7 @@ RestTimerWidget/    Widget-Erweiterung: Pausentimer auf Sperrbildschirm & Dynami
 GymApp/
 ├── App/            Einstieg, Tab-Navigation, Workout-Koordinator
 ├── Design/         Farben (Light/Dark), Schrift, Glas-Karte, 3D-Button, Ringe, Haptik
-├── Model/          SwiftData-Modelle, Übungsbibliothek, Vorlagen, Beispieldaten
+├── Model/          SwiftData-Modelle, Übungsbibliothek, Vorlagen, Testszenarien
 ├── Logic/          ProgressEngine: XP, Level, Streak, Rekorde, Quests, Statistiken
 └── Features/
     ├── Dashboard/

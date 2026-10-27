@@ -49,6 +49,16 @@ struct AchievementsView: View {
                         }
                         .glassCard(padding: 16)
 
+                        // Leerer Zustand: erklären, wie Level und Abzeichen funktionieren.
+                        if workouts.isEmpty {
+                            Text(L("Jedes Training bringt XP, damit steigst du im Level auf. Abzeichen zeigen, was du schon geschafft hast. Die grauen sind deine nächsten Ziele.",
+                                   "Every workout earns XP, which levels you up. Badges show what you have achieved. The grey ones are your next goals."))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 4)
+                        }
+
                         SectionTitle(title: L("Abzeichen", "Badges"))
                             .padding(.top, 4)
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {

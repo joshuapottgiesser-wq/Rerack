@@ -40,6 +40,13 @@ Details stehen in `README.md`.
 
 **Build vom 26.10.2026, Code-Stand 15:16:** baut laut Joshi fehlerfrei, die App startet mit der neuen Datenbank-Versionierung (`SchemaV1`, Einstellungen erreichbar). Kurz geprüft und laut Joshi in Ordnung: schnellerer Abschluss, Pausenende nur mit Vibration, CSV-Export und Wiedereinlesen. Ausführlicher Test im nächsten Training. Der Rest kompiliert, ist aber inhaltlich noch nicht im Detail getestet.
 
+**Vorbereitung TestFlight mit Freunden (Joshi, 27.10.2026):** Jetzt die App für den Test mit Freunden fertig machen. Quests vielleicht erst später, Community kommt als Update. Code-Stand siehe BuildInfo, ungetestet:
+- **Keine Beispiel-Trainings mehr** (`SeedData.seedIfNeeded` legt nur Übungen und Vorlagen an, `seedDemoHistory` gelöscht). Grund: `isDemo` wurde nur beim Löschen und Strong-Import beachtet, sonst zählten die Beispiele für XP, Level, Abzeichen, Rekorde, Wochenziel und vorbelegte Gewichte. Bestehende Installationen ändern sich nicht.
+- **Startbildschirm** `Features/Onboarding/OnboardingView.swift`: 1. Konzept (Erscheinen zählt, Wochenziel statt Tagesserie, Pausen werden verziehen), 2. Wochenziel 1–7, 3. Strong-Import (`StrongImportView` per NavigationLink). Erscheint über `RootView` (`fullScreenCover`), solange `@AppStorage("onboardingDone")` falsch ist und es keine Trainings gibt; wer schon Trainings hat, wird still als eingeführt markiert. Einstellungen → „Einführung ansehen“ öffnet ihn erneut (zum Testen für Joshi).
+- **Leere Zustände:** Dashboard zeigt vor dem ersten Training die Karte „So sammelst du XP“ (Werte aus `XP`), Erfolge einen Erklärsatz. Statistik und Verlauf hatten schon einen.
+- **Noch offen für TestFlight:** App-Icon fehlt (`AppIcon.appiconset` ohne Bild, Upload wird sonst abgelehnt), `ITSAppUsesNonExemptEncryption = NO` setzen, Build-Nummer pro Upload erhöhen, Team/Signing in Xcode, eigenes Komplett-Training mit dem aktuellen Stand. Startgewichte der Bibliothek (Bankdrücken 60 kg, Kniebeuge 70 kg, Kreuzheben 90 kg) sind für Anfänger hoch.
+- **Name:** Joshi überlegt „Liftas“ (27.10.2026). Bedenken: klingt fast wie die Gym-Tracker-App „Lyfta“ (laut eigener Seite 7 Mio.+ Nutzer, iOS und Android), englisch als „lift ass“ lesbar, litauisch = Aufzug. Markenrecherche (DPMA/EUIPO) steht aus. Icon soll gemeinsam entstehen, sinnvoll erst nach der Namensentscheidung oder als Symbol ohne Buchstaben.
+
 **Funktional noch ungetestet (alles vom 26.10.2026):**
 - **Wünsche aus dem Training (26.10.2026, nachmittags):**
   - Übung im laufenden Training entfernen: in der Übersicht immer per Papierkorb (mit erledigten Sätzen nur nach Rückfrage), im Lift-Fenster über das neue „…“-Menü oben rechts. Danach geht es mit der nächsten Übung weiter, bei der letzten zurück zur Übersicht. `LiftView.init` liest nichts mehr von einer gelöschten Start-Übung.
@@ -159,7 +166,7 @@ Snapshot: `.impeccable/critique/2026-10-25T21-51-52Z__gymapp-features-dashboard-
 - [P2] Quest-Fortschritt statt Checkboxen: erledigt mit B1 (26.10.2026).
 - [P3] Liquid Glass liegt auf allen Inhaltskarten. Apple sieht Glas für die Bedienebene vor (Leisten, Buttons), nicht für Inhalt. Prüfen, ob Inhaltskarten auf iOS 26 lieber eine feste Fläche bekommen.
 - [P3] Schnellstart: Lange-Drücken auf „Training starten“ für „Letztes Training wiederholen“; später Widget oder App-Kurzbefehl.
-- [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests). Befehl: `/impeccable onboard`.
+- [P3] Leerer Zustand ohne Beispieldaten erklärt nichts (Level, Quests): erledigt am 27.10.2026 mit Startbildschirm und XP-Karte (ungetestet).
 
 ### Dashboard-Raster (entschieden am 26.10.2026: **B1 · Kraft und Rekorde**, umgesetzt, läuft laut Joshi)
 

@@ -55,6 +55,9 @@ struct RootView: View {
     @State private var coordinator = WorkoutCoordinator()
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
+    @Environment(\.modelContext) private var context
+    @State private var showOnboarding = false
 
     var body: some View {
         @Bindable var coordinator = coordinator
@@ -81,6 +84,29 @@ struct RootView: View {
         .environment(coordinator)
         .environment(\.locale, AppLanguage.locale)
         .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
+        // Startbildschirm beim allerersten Öffnen. Wer schon Trainings hat (z. B. nach einem Update),
+        // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
+        .task {
+            guard !onboardingDone else { return }
+            let count = (try? context.fetchCount(FetchDescriptor<Workout>())) ?? 0
+            if count > 0 {
+                onboardingDone = true
+            } else {
+                // Ohne Animation, damit das Dashboard nicht erst kurz aufblitzt.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    showOnboarding = true
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView {
+                showOnboarding = false
+            }
+            .environment(\.locale, AppLanguage.locale)
+            .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
+        }
         .sheet(isPresented: $coordinator.showSettings) {
             SettingsView()
                 .environment(coordinator)

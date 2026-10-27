@@ -49,6 +49,11 @@ struct DashboardView: View {
                             }
                         }
 
+                        // Leerer Zustand: Vor dem ersten Training erklären, wofür es XP gibt.
+                        if workouts.isEmpty {
+                            xpGuideCard
+                        }
+
                         strengthCard(engine: engine)
 
                         questCard(quests: quests)
@@ -150,6 +155,43 @@ struct DashboardView: View {
     }
 
     // MARK: Kacheln
+
+    /// Nur vor dem ersten Training: wofür es XP gibt. Werte kommen aus `XP`, damit sie nie veralten.
+    private var xpGuideCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L("So sammelst du XP", "How you earn XP"))
+                    .font(.system(size: 17, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+                Text(L("Mit XP steigst du im Level auf. Erscheinen bringt am meisten.",
+                       "XP levels you up. Showing up earns the most."))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            xpGuideRow(xp: XP.perWorkout, text: L("pro Training ab \(XP.minSetsForWorkout) Sätzen", "per workout with \(XP.minSetsForWorkout)+ sets"))
+            xpGuideRow(xp: XP.weeklyGoal, text: L("wenn du dein Wochenziel schaffst", "when you hit your weekly goal"))
+            xpGuideRow(xp: XP.perRecord, text: L("pro neuem Rekord", "per new record"))
+            xpGuideRow(xp: XP.perSet, text: L("pro erledigtem Satz", "per completed set"))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(padding: 16)
+    }
+
+    private func xpGuideRow(xp: Int, text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("+\(xp)")
+                .font(AppFont.number(22))
+                .foregroundStyle(Theme.violet)
+                .monospacedDigit()
+                .frame(minWidth: 52, alignment: .leading)
+            Text(text)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.fg)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     /// Großes Quadrat: Trainings dieser Woche mit Wochentagen.
     private func weekTile(engine: ProgressEngine, done: Int) -> some View {

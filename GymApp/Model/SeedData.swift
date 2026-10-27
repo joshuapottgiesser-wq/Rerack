@@ -1,8 +1,8 @@
 //
 //  SeedData.swift
 //
-//  Startdaten: Übungsbibliothek, Muskelgruppen, Vorlagen und Beispiel-Trainings der letzten
-//  zehn Wochen. Dazu `WorkoutBuilder`, der neue Übungen mit den Werten vom letzten Mal vorbelegt.
+//  Startdaten: Übungsbibliothek, Muskelgruppen und Vorlagen. Beispiel-Trainings gibt es seit dem
+//  27.10.2026 nicht mehr. Dazu `WorkoutBuilder`, der neue Übungen mit den Werten vom letzten Mal vorbelegt.
 //
 
 import Foundation
@@ -58,58 +58,10 @@ enum SeedData {
         for (index, template) in templates.enumerated() {
             context.insert(WorkoutTemplate(name: template.name, exerciseNames: template.exercises, sortIndex: index))
         }
-        seedDemoHistory(context)
+        // Keine Beispiel-Trainings mehr (Joshi, 27.10.2026): Sie zählten überall wie echte Trainings
+        // (XP, Level, Abzeichen, Rekorde, vorbelegte Gewichte). Ein neuer Nutzer startet jetzt bei null.
+        // Zum Ausprobieren mit Verlauf gibt es in Debug-Builds die Testszenarien.
         try? context.save()
-    }
-
-    /// Beispiel-Trainings der letzten 10 Wochen, damit Dashboard und Statistik direkt etwas zeigen.
-    /// Lassen sich unter „Erfolge“ mit einem Tap löschen.
-    @MainActor
-    static func seedDemoHistory(_ context: ModelContext) {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.firstWeekday = 2
-        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: .now)?.start else { return }
-
-        let rotation = ["Push", "Pull", "Beine"]
-        var sessionIndex = 0
-
-        for weeksAgo in stride(from: 10, through: 0, by: -1) {
-            if weeksAgo == 6 { continue } // eine Woche Pause, wie im echten Leben
-            guard let weekStart = calendar.date(byAdding: .weekOfYear, value: -weeksAgo, to: thisWeek) else { continue }
-            let progress = Double(10 - weeksAgo)
-
-            for dayOffset in [0, 2, 4] {
-                guard let day = calendar.date(byAdding: .day, value: dayOffset, to: weekStart),
-                      let start = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: day),
-                      start < Date.now.addingTimeInterval(-3600) else { continue }
-
-                let name = rotation[sessionIndex % rotation.count]
-                sessionIndex += 1
-                guard let template = templates.first(where: { $0.name == name }) else { continue }
-
-                let workout = Workout(title: name, startedAt: start, isDemo: true)
-                context.insert(workout)
-
-                for (order, exerciseName) in template.exercises.enumerated() {
-                    let item = WorkoutExercise(order: order, name: exerciseName, muscle: muscle(for: exerciseName))
-                    workout.items.append(item)
-                    let base = startWeight(for: exerciseName)
-                    let weight = roundToPlate(base * (1 + 0.025 * progress))
-                    let repsPlan = [8, 8, 6]
-                    for (setIndex, reps) in repsPlan.enumerated() {
-                        let set = SetEntry(
-                            index: setIndex,
-                            weight: weight,
-                            reps: reps,
-                            done: true,
-                            completedAt: start.addingTimeInterval(Double(order * 600 + setIndex * 150))
-                        )
-                        item.sets.append(set)
-                    }
-                }
-                workout.finishedAt = start.addingTimeInterval(52 * 60)
-            }
-        }
     }
 
     static func roundToPlate(_ value: Double) -> Double {
