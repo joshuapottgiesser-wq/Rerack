@@ -10,24 +10,27 @@ import SwiftData
 
 enum SeedData {
     /// Übungsbibliothek: Name, Muskelgruppe, Gerät, Startgewicht in kg.
+    /// Startgewicht gilt nur, solange es für die Übung noch keinen Verlauf gibt. Bewusst niedrig
+    /// (Langhantel = leere Stange, 20 kg), damit Anfänger nicht mit 60 kg Bankdrücken starten
+    /// (Joshi, 27.10.2026). Hochstellen geht schnell, zu schwer vorbelegt wirkt abschreckend.
     static let library: [(name: String, muscle: String, equipment: String, startWeight: Double)] = [
-        ("Bankdrücken", "Brust", "Langhantel", 60),
-        ("Schrägbankdrücken", "Brust", "Kurzhantel", 22.5),
-        ("Butterfly", "Brust", "Maschine", 40),
+        ("Bankdrücken", "Brust", "Langhantel", 20),
+        ("Schrägbankdrücken", "Brust", "Kurzhantel", 10),
+        ("Butterfly", "Brust", "Maschine", 20),
         ("Dips", "Brust", "Körpergewicht", 0),
         ("Klimmzüge", "Rücken", "Körpergewicht", 0),
-        ("Langhantelrudern", "Rücken", "Langhantel", 50),
-        ("Latzug", "Rücken", "Kabelzug", 50),
-        ("Face Pulls", "Schultern", "Kabelzug", 20),
-        ("Kniebeuge", "Beine", "Langhantel", 70),
-        ("Beinpresse", "Beine", "Maschine", 120),
-        ("Rumänisches Kreuzheben", "Beine", "Langhantel", 70),
-        ("Kreuzheben", "Rücken", "Langhantel", 90),
-        ("Wadenheben", "Beine", "Maschine", 60),
-        ("Schulterdrücken", "Schultern", "Kurzhantel", 18),
-        ("Seitheben", "Schultern", "Kurzhantel", 8),
-        ("Bizepscurls", "Arme", "Kurzhantel", 12),
-        ("Trizepsdrücken", "Arme", "Kabelzug", 25),
+        ("Langhantelrudern", "Rücken", "Langhantel", 20),
+        ("Latzug", "Rücken", "Kabelzug", 30),
+        ("Face Pulls", "Schultern", "Kabelzug", 10),
+        ("Kniebeuge", "Beine", "Langhantel", 20),
+        ("Beinpresse", "Beine", "Maschine", 60),
+        ("Rumänisches Kreuzheben", "Beine", "Langhantel", 20),
+        ("Kreuzheben", "Rücken", "Langhantel", 20),
+        ("Wadenheben", "Beine", "Maschine", 30),
+        ("Schulterdrücken", "Schultern", "Kurzhantel", 8),
+        ("Seitheben", "Schultern", "Kurzhantel", 4),
+        ("Bizepscurls", "Arme", "Kurzhantel", 8),
+        ("Trizepsdrücken", "Arme", "Kabelzug", 15),
         ("Plank", "Rumpf", "Körpergewicht", 0)
     ]
 
