@@ -111,6 +111,8 @@ struct AchievementsView: View {
         let records = engine.recordDates.count
         let tons = engine.totalVolume / 1000
         return [
+            // Erstes Abzeichen schon mit dem Startbildschirm (Joshi, 27.10.2026: nicht bei null anfangen).
+            Badge(id: "arrived", title: L("Angekommen", "Arrived"), detail: L("Einführung", "Intro"), symbol: "flag.checkered", unlocked: StarterStep.arrivedBadgeUnlocked),
             Badge(id: "first", title: L("Erster Schritt", "First step"), detail: L("1 Training", "1 workout"), symbol: "figure.strengthtraining.traditional", unlocked: count >= 1),
             Badge(id: "ten", title: L("Dranbleiber", "Regular"), detail: L("10 Trainings", "10 workouts"), symbol: "10.circle.fill", unlocked: count >= 10),
             Badge(id: "fifty", title: L("Eiserner Wille", "Iron will"), detail: L("50 Trainings", "50 workouts"), symbol: "50.circle.fill", unlocked: count >= 50),

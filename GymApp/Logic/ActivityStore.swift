@@ -184,6 +184,11 @@ final class ActivityStore {
         completions.contains { $0.questID == questID && $0.weekStart == weekStart }
     }
 
+    /// Wurde die Quest jemals erledigt, egal in welcher Woche? Für einmalige Startschritte.
+    func hasCompleted(_ questID: String) -> Bool {
+        completions.contains { $0.questID == questID }
+    }
+
     /// Speichert eine erledigte Quest, höchstens einmal pro Woche.
     func complete(_ questID: String, weekStart: Date, at date: Date, xp: Int) {
         guard !isCompleted(questID, weekStart: weekStart) else { return }

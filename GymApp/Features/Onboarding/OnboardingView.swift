@@ -5,6 +5,9 @@
 //  1. Worum es geht (Erscheinen zählt, Wochenziel statt Tagesserie, Pausen werden verziehen).
 //  2. Eigenes Wochenziel festlegen.
 //  3. Optional den Verlauf aus Strong mitnehmen.
+//  Spielerisch ab dem ersten Schritt (Joshi, 27.10.2026): Nach dem Wochenziel ploppt „+50 XP“ auf,
+//  am Ende das Abzeichen „Angekommen“ (`BadgePopView`). Die XP sind echte Startschritte (`StarterStep`),
+//  damit niemand bei 0 XP anfängt. Jeder Schritt zählt nur einmal.
 //  Erscheint nur, solange `onboardingDone` nicht gesetzt ist und es noch keine Trainings gibt
 //  (siehe `RootView`). Über die Einstellungen lässt er sich jederzeit noch einmal ansehen.
 //
@@ -24,6 +27,13 @@ struct OnboardingView: View {
     @State private var step = 0
     /// Richtung der letzten Bewegung, damit der Übergang beim Zurückgehen andersherum läuft.
     @State private var forward = true
+    /// XP für das Wochenziel, gerade frisch verdient. Zeigt kurz „+50 XP“ im nächsten Schritt.
+    @State private var goalReward: Int?
+    /// Abzeichen „Angekommen“ am Ende. `xp` ist `nil`, wenn es schon früher verdient wurde.
+    @State private var showArrived = false
+    @State private var arrivedXP: Int?
+    /// Lässt die „+50 XP“-Kapsel kurz nach dem Wechsel auf Schritt 3 aufploppen.
+    @State private var showGoalPill = false
 
     static let doneKey = "onboardingDone"
     private let stepCount = 3
@@ -61,6 +71,20 @@ struct OnboardingView: View {
                     .padding(.bottom, 8)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay {
+                if showArrived {
+                    BadgePopView(
+                        symbol: "flag.checkered",
+                        title: L("Angekommen", "Arrived"),
+                        subtitle: L("Dein erstes Abzeichen. Du startest nicht bei null.", "Your first badge. You’re not starting from zero."),
+                        xp: arrivedXP,
+                        buttonTitle: L("Zum Training", "Let’s train")
+                    ) {
+                        onFinish()
+                    }
+                    .transition(.opacity)
+                }
+            }
         }
         .tint(Theme.ember)
     }
@@ -111,6 +135,11 @@ struct OnboardingView: View {
     private var primaryButton: some View {
         Button {
             if step < stepCount - 1 {
+                // Wochenziel bestätigt: erster echter Fortschritt.
+                if step == 1, StarterStep.goal.complete() {
+                    goalReward = StarterStep.goal.xp
+                    Haptics.success()
+                }
                 go(to: step + 1)
             } else {
                 finish()
@@ -138,10 +167,15 @@ struct OnboardingView: View {
         }
     }
 
+    /// Letzter Schritt: Einführung abhaken und das Abzeichen „Angekommen“ aufploppen lassen.
+    /// Geschlossen wird erst über den Knopf im Abzeichen.
     private func finish() {
         onboardingDone = true
-        Haptics.success()
-        onFinish()
+        let isNew = StarterStep.intro.complete()
+        arrivedXP = isNew ? StarterStep.intro.xp : nil
+        withAnimation(.easeOut(duration: 0.2)) {
+            showArrived = true
+        }
     }
 
     // MARK: Schritt 1: Worum es geht
@@ -335,6 +369,24 @@ struct OnboardingView: View {
 
     private var importStep: some View {
         VStack(alignment: .leading, spacing: 20) {
+            if let goalReward, showGoalPill {
+                // Kleine Belohnung fürs Wochenziel, ploppt beim Wechsel auf diesen Schritt auf.
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.good)
+                    Text(L("Wochenziel steht", "Weekly goal set"))
+                        .foregroundStyle(Theme.fg)
+                    Text("+\(goalReward) XP")
+                        .foregroundStyle(Theme.violet)
+                }
+                .font(.system(size: 15, weight: .heavy))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(Theme.violetSoft))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
+
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Verlauf mitnehmen?", "Bring your history?"))
                     .font(AppFont.title(30))
@@ -378,8 +430,8 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .glassCard(padding: 14)
 
-                Text(L("Kein Strong? Dann tipp einfach auf „Los geht’s“ und starte bei null.",
-                       "No Strong? Just tap “Let’s go” and start fresh."))
+                Text(L("Kein Strong? Dann tipp einfach auf „Los geht’s“.",
+                       "No Strong? Just tap “Let’s go”."))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -399,6 +451,14 @@ struct OnboardingView: View {
                   systemImage: "lock.fill")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.muted)
+        }
+        .task {
+            // Kurz warten, bis der Schritt hereingeglitten ist, dann die Belohnung aufploppen lassen.
+            guard goalReward != nil, !showGoalPill else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.55)) {
+                showGoalPill = true
+            }
         }
     }
 }

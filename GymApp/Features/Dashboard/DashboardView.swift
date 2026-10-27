@@ -40,7 +40,7 @@ struct DashboardView: View {
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
                         } else {
-                            Text(headline(remaining: remaining))
+                            Text(workouts.isEmpty ? starterHeadline : headline(remaining: remaining))
                                 .font(AppFont.title(26))
                                 .foregroundStyle(Theme.fg)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -52,9 +52,10 @@ struct DashboardView: View {
                             }
                         }
 
-                        // Leerer Zustand: Vor dem ersten Training erklären, wofür es XP gibt.
+                        // Vor dem ersten Training: Startschritte statt leerer Karten (Joshi, 27.10.2026,
+                        // „nicht bei null anfangen“). Ersetzt die frühere Karte „So sammelst du XP“.
                         if workouts.isEmpty {
-                            xpGuideCard
+                            starterCard(engine: engine)
                         }
 
                         strengthCard(engine: engine)
@@ -168,43 +169,91 @@ struct DashboardView: View {
     // MARK: Kacheln
 
     /// Nur vor dem ersten Training: wofür es XP gibt. Werte kommen aus `XP`, damit sie nie veralten.
-    private var xpGuideCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L("So sammelst du XP", "How you earn XP"))
-                    .font(.system(size: 17, weight: .heavy))
-                    .foregroundStyle(Theme.fg)
-                Text(L("Mit XP steigst du im Level auf. Erscheinen bringt am meisten.",
-                       "XP levels you up. Showing up earns the most."))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+    // MARK: Startschritte
+
+    /// Startschritte, die gerade zählen. Apple Health nur, wenn die App es überhaupt nutzen kann.
+    private var starterSteps: [StarterStep] {
+        tracker.healthAvailable ? [.intro, .goal, .health, .firstWorkout] : [.intro, .goal, .firstWorkout]
+    }
+
+    private func starterDone(_ step: StarterStep) -> Bool {
+        step == .firstWorkout ? !workouts.isEmpty : step.isDone
+    }
+
+    private var starterHeadline: String {
+        let done = starterSteps.filter(starterDone).count
+        return L("\(done) von \(starterSteps.count) Startschritten geschafft", "\(done) of \(starterSteps.count) starter steps done")
+    }
+
+    /// Checkliste der Startschritte mit Level-Balken. Der Balken ist nach der Einführung schon gefüllt,
+    /// damit sich der Anfang nach Fortschritt anfühlt und nicht nach null.
+    private func starterCard(engine: ProgressEngine) -> some View {
+        let level = engine.level
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Level \(level.level)")
+                        .font(AppFont.number(24))
+                        .foregroundStyle(Theme.violet)
+                    Spacer()
+                    Text("\(Fmt.int(level.into)) / \(Fmt.int(level.needed)) XP")
+                        .font(AppFont.label)
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                }
+                ProgressBar(value: Double(level.into) / Double(max(level.needed, 1)), color: Theme.violet, height: 10)
             }
-            xpGuideRow(xp: XP.perWorkout, text: L("pro Training ab \(XP.minSetsForWorkout) Sätzen", "per workout with \(XP.minSetsForWorkout)+ sets"))
-            xpGuideRow(xp: XP.weeklyGoal, text: L("wenn du dein Wochenziel schaffst", "when you hit your weekly goal"))
-            xpGuideRow(xp: XP.perRecord, text: L("pro neuem Rekord", "per new record"))
-            xpGuideRow(xp: QuestPool.earlyStart.xp + ActivityQuest.allCases.reduce(0) { $0 + $1.xp },
-                       text: L("pro Woche, wenn du alle Wochen-Quests schaffst", "per week if you finish all weekly quests"))
-            xpGuideRow(xp: XP.perSet, text: L("pro erledigtem Satz", "per completed set"))
+            .accessibilityElement(children: .combine)
+
+            ForEach(starterSteps) { step in
+                starterRow(step)
+            }
+
+            Text(L("Wofür es sonst XP gibt: im Tab „Erfolge“ aufs Level tippen.",
+                   "What else earns XP: tap your level in the Awards tab."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 16)
     }
 
-    private func xpGuideRow(xp: Int, text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("+\(xp)")
-                .font(AppFont.number(22))
-                .foregroundStyle(Theme.violet)
-                .monospacedDigit()
-                .frame(minWidth: 52, alignment: .leading)
-            Text(text)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.fg)
-                .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder
+    private func starterRow(_ step: StarterStep) -> some View {
+        let done = starterDone(step)
+        HStack(spacing: 10) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(done ? Theme.good : Theme.trackStrong)
+                .accessibilityHidden(true)
+            Text(step == .firstWorkout && !done ? L("Erstes Training starten", "Start your first workout") : step.title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(done ? Theme.muted : Theme.fg)
+            Spacer(minLength: 4)
+            if step == .health && !done {
+                Button {
+                    Haptics.tap()
+                    Task { await tracker.connectHealth() }
+                } label: {
+                    Text(L("Verbinden", "Connect"))
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 6)
+                }
+                .buttonStyle(.bordered)
+                .tint(Theme.teal)
+            } else if step.xp > 0 {
+                Text("+\(step.xp)")
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundStyle(done ? Theme.muted : Theme.violet)
+            }
         }
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(done ? L("erledigt", "done") : L("offen", "open"))
     }
+
 
     /// Großes Quadrat: Trainings dieser Woche mit Wochentagen.
     private func weekTile(engine: ProgressEngine, done: Int) -> some View {

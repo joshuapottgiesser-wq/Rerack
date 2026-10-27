@@ -174,6 +174,7 @@ final class ActivityQuestTracker {
         if await HealthService.shared.requestAccess() {
             healthAsked = true
             healthFailed = false
+            StarterStep.health.complete()
         } else {
             healthFailed = true
         }

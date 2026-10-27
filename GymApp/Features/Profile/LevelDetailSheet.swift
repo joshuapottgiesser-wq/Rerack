@@ -105,6 +105,7 @@ struct LevelDetailSheet: View {
                         SectionTitle(title: L("So bekommst du XP", "How you earn XP"))
                             .padding(.top, 6)
                         VStack(spacing: 0) {
+                            sourceRow(xp: "+\(StarterStep.goal.xp)", text: L("je Startschritt (einmalig): Einführung, Wochenziel, Apple Health", "per starter step (once): intro, weekly goal, Apple Health"))
                             sourceRow(xp: "+\(XP.perWorkout)", text: L("Training ab \(XP.minSetsForWorkout) Sätzen, eins pro Tag", "Workout with \(XP.minSetsForWorkout)+ sets, one per day"))
                             sourceRow(xp: "+\(XP.perSet)", text: L("pro Satz, bis \(XP.maxSetsPerWorkout) pro Training", "per set, up to \(XP.maxSetsPerWorkout) per workout"))
                             sourceRow(xp: "+\(XP.weeklyGoal)", text: L("Wochenziel geschafft", "Weekly goal reached"))
