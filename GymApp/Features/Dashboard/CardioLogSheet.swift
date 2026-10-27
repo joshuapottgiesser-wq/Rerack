@@ -15,6 +15,7 @@ struct CardioLogSheet: View {
     @State private var kind: CardioKind = .running
     @State private var minutes = 30
     @State private var date = Date.now
+    @State private var showMinutesEntry = false
 
     private let store = ActivityStore.shared
     private let tracker = ActivityQuestTracker.shared
@@ -56,28 +57,72 @@ struct CardioLogSheet: View {
                             }
                         }
 
-                        SectionTitle(title: L("Dauer", "Duration"), detail: L("\(minutes) Min.", "\(minutes) min"))
+                        SectionTitle(title: L("Dauer", "Duration"))
                             .padding(.top, 6)
-                        VStack(alignment: .leading, spacing: 12) {
-                            FlowLayout(spacing: 8) {
-                                ForEach(presets, id: \.self) { value in
-                                    FilterChip(title: L("\(value) Min.", "\(value) min"), selected: minutes == value, selectedFill: Theme.ember) {
-                                        Haptics.tap()
-                                        minutes = value
-                                    }
+                        // Wie Gewicht und Wiederholungen im Lift-Fenster: große Zahl in der Mitte,
+                        // antippen öffnet den Ziffernblock, darunter − und + (5 Min., Gedrückthalten zählt weiter),
+                        // darunter Schnellwahl (Joshi, 27.10.2026: Stepper war schwer lesbar).
+                        VStack(spacing: 12) {
+                            Button {
+                                showMinutesEntry = true
+                            } label: {
+                                VStack(spacing: 0) {
+                                    Text("\(minutes)")
+                                        .font(AppFont.number(56))
+                                        .foregroundStyle(Theme.fg)
+                                        .monospacedDigit()
+                                        .contentTransition(.numericText())
+                                    Text(L("Minuten · zum Eintippen antippen", "minutes · tap to type"))
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(Theme.muted)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L("Dauer eintippen", "Type duration"))
+                            .accessibilityValue(L("\(minutes) Minuten", "\(minutes) minutes"))
+
+                            HStack(spacing: 10) {
+                                RepeatStepButton(symbol: "−", accessibilityText: L("5 Minuten weniger", "5 minutes less")) {
+                                    withAnimation(.snappy) { minutes = max(5, minutes - 5) }
+                                }
+                                RepeatStepButton(symbol: "+", accessibilityText: L("5 Minuten mehr", "5 minutes more")) {
+                                    withAnimation(.snappy) { minutes = min(300, minutes + 5) }
                                 }
                             }
-                            Stepper(value: $minutes, in: 5...300, step: 5) {
-                                Text(L("Genau einstellen", "Fine-tune"))
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Theme.fg)
+
+                            HStack(spacing: 8) {
+                                ForEach(presets, id: \.self) { value in
+                                    let selected = minutes == value
+                                    Button {
+                                        Haptics.tap()
+                                        withAnimation(.snappy) { minutes = value }
+                                    } label: {
+                                        Text("\(value)")
+                                            .font(AppFont.number(20))
+                                            .monospacedDigit()
+                                            .foregroundStyle(selected ? Color.white : Theme.fg)
+                                            .frame(maxWidth: .infinity, minHeight: 44)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                    .fill(selected ? Theme.ember : Theme.track)
+                                            )
+                                            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(L("\(value) Minuten", "\(value) minutes"))
+                                    .accessibilityAddTraits(selected ? .isSelected : [])
+                                }
                             }
+
                             if minutes < ActivityQuest.cardioMinutes {
                                 Text(L("Unter \(ActivityQuest.cardioMinutes) Minuten wird gespeichert, zählt aber nicht für die Quest.",
                                        "Under \(ActivityQuest.cardioMinutes) minutes is saved but doesn't count for the quest."))
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(Theme.goldInk)
                                     .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                         .glassCard(padding: 16)
@@ -118,6 +163,11 @@ struct CardioLogSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheet(isPresented: $showMinutesEntry) {
+            NumberEntrySheet(title: L("Dauer", "Duration"), unit: L("Min.", "min"), initialValue: "\(minutes)", allowsDecimal: false) { value in
+                minutes = min(max(Int(value.rounded()), 1), 300)
+            }
+        }
     }
 
     private func entryRow(_ entry: CardioEntry) -> some View {
