@@ -168,6 +168,7 @@ struct TabContentEntrance: ViewModifier {
     @State private var shown = false
     @State private var enterFrom: CGFloat = 1
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         if Self.enabled {
             animated(content)
