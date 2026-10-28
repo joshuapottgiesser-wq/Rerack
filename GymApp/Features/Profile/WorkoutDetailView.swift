@@ -133,7 +133,7 @@ struct WorkoutDetailView: View {
                         .foregroundStyle(set.isRecord ? Color(red: 0.16, green: 0.10, blue: 0) : Theme.muted)
                         .frame(width: 26, height: 26)
                         .background(Circle().fill(set.isRecord ? Theme.gold : Theme.track))
-                    Text("\(Fmt.kg(set.weight)) kg × \(set.reps)")
+                    Text(set.side.text)
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(Theme.fg)
                         .monospacedDigit()

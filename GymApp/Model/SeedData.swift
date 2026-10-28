@@ -81,14 +81,33 @@ enum WorkoutBuilder {
     static func makeItem(order: Int, name: String, muscle: String, history: [Workout]) -> WorkoutExercise {
         let item = WorkoutExercise(order: order, name: name, muscle: muscle)
         let previous = lastSets(for: name, history: history)
+        let split = ExerciseSides.isSplit(name)
         if previous.isEmpty {
             let weight = SeedData.startWeight(for: name)
             for index in 0..<3 {
-                item.sets.append(SetEntry(index: index, weight: weight, reps: 8))
+                let set = SetEntry(index: index, weight: weight, reps: 8)
+                if split {
+                    set.rightWeight = weight
+                    set.rightReps = 8
+                }
+                item.sets.append(set)
             }
         } else {
             for (index, old) in previous.enumerated() {
-                item.sets.append(SetEntry(index: index, weight: old.weight, reps: old.reps))
+                if split {
+                    // Getrennte Seiten: Beide Seiten bekommen die Wiederholungen der stärkeren Seite vom
+                    // letzten Mal als Ziel. Der Rekord der einen Seite ist der Anspruch für die andere (Joshi).
+                    // War der Satz letztes Mal zusammen, starten beide Seiten mit demselben Wert.
+                    let target = max(old.side.left.reps, old.side.right.reps)
+                    let set = SetEntry(index: index, weight: old.weight, reps: target)
+                    set.rightWeight = old.side.right.weight
+                    set.rightReps = target
+                    item.sets.append(set)
+                } else {
+                    // Zusammen: der Standardwert (stärkere Seite), falls letztes Mal getrennt.
+                    let standard = old.side.standard
+                    item.sets.append(SetEntry(index: index, weight: standard.weight, reps: standard.reps))
+                }
             }
         }
         return item

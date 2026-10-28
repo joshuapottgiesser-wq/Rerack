@@ -178,7 +178,7 @@ struct WorkoutSummary {
         var records: [String] = []
         for item in workout.orderedItems {
             for set in item.orderedSets where set.isRecord {
-                records.append("\(Names.show(item.name)) · \(Fmt.kg(set.weight)) kg × \(set.reps)")
+                records.append("\(Names.show(item.name)) · \(set.side.text)")
             }
         }
 

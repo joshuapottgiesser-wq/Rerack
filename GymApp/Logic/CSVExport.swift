@@ -5,6 +5,9 @@
 //  Das Format entspricht dem Strong-Export (gleiche englische Spaltennamen), plus zwei Spalten
 //  `Muscle` und `Equipment`. Dadurch lässt sich die Datei über „Aus Strong importieren“ wieder einlesen,
 //  z. B. auf einem neuen iPhone, und eigene Übungen behalten ihre Muskelgruppe und ihr Gerät.
+//  Getrennte Seiten (28.10.2026): Strong kennt keine Seiten. In `Weight`/`Reps` steht deshalb die
+//  stärkere Seite als Standardwert, die Spalten `Weight Left` bis `Reps Right` enthalten beide Seiten
+//  (nur bei getrennten Sätzen gefüllt). Der eigene Import liest sie wieder ein, andere Apps ignorieren sie.
 //  Die Datei wird nur dorthin gespeichert, wo der Nutzer sie selbst ablegt. Nichts wird verschickt.
 //
 
@@ -14,7 +17,8 @@ import UniformTypeIdentifiers
 
 enum CSVExport {
     static let header = ["Date", "Workout Name", "Duration", "Exercise Name", "Set Order", "Weight", "Reps",
-                         "Distance", "Seconds", "RPE", "Muscle", "Equipment"]
+                         "Distance", "Seconds", "RPE", "Muscle", "Equipment",
+                         "Weight Left", "Reps Left", "Weight Right", "Reps Right"]
 
     /// Eine Zeile pro erledigtem Satz, Trainings in zeitlicher Reihenfolge. Gewicht immer in kg.
     static func make(workouts: [Workout], exercises: [Exercise]) -> String {
@@ -32,20 +36,25 @@ enum CSVExport {
             let duration = durationText(from: workout.startedAt, to: workout.finishedAt ?? workout.startedAt)
             for item in workout.orderedItems {
                 for (number, set) in item.orderedSets.filter({ $0.done }).enumerated() {
+                    let side = set.side
+                    let standard = side.standard
+                    let sideColumns = side.isSplit
+                        ? [weightText(side.left.weight), "\(side.left.reps)", weightText(side.right.weight), "\(side.right.reps)"]
+                        : ["", "", "", ""]
                     let row = [
                         date,
                         field(workout.title),
                         duration,
                         field(item.name),
                         "\(number + 1)",
-                        weightText(set.weight),
-                        "\(set.reps)",
+                        weightText(standard.weight),
+                        "\(standard.reps)",
                         "",
                         "",
                         "",
                         field(item.muscle),
                         field(equipmentByName[item.name] ?? "")
-                    ]
+                    ] + sideColumns
                     lines.append(row.joined(separator: ","))
                 }
             }

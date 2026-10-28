@@ -27,6 +27,10 @@ struct LiftView: View {
     @State private var current: WorkoutExercise
     @State private var weight: Double = 0
     @State private var reps: Int = 8
+    /// Wiederholungen rechts, wenn die Seiten getrennt getrackt werden. `reps` ist dann links.
+    @State private var repsRight: Int = 8
+    /// Aktuelle Übung wird mit getrennten Seiten getrackt (Einstellung pro Übung, `ExerciseSides`).
+    @State private var splitSides = false
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
     @State private var justRecord: String?
@@ -44,7 +48,7 @@ struct LiftView: View {
     }
 
     private enum EntryKind: String, Identifiable {
-        case weight, reps
+        case weight, reps, repsRight
         var id: String { rawValue }
     }
 
@@ -65,6 +69,15 @@ struct LiftView: View {
         let first = startItem.orderedSets.first { !$0.done }
         _weight = State(initialValue: first?.weight ?? SeedData.startWeight(for: startItem.name))
         _reps = State(initialValue: first?.reps ?? 8)
+        _repsRight = State(initialValue: first?.rightReps ?? first?.reps ?? 8)
+        _splitSides = State(initialValue: ExerciseSides.isSplit(startItem.name))
+    }
+
+    /// Die gerade eingestellten Werte, bei getrennten Seiten beide Seiten mit demselben Gewicht.
+    private var entered: SetSides {
+        splitSides
+            ? SetSides(weight: weight, reps: reps, rightWeight: weight, rightReps: repsRight)
+            : SetSides(weight: weight, reps: reps)
     }
 
     private var activeSet: SetEntry? {
@@ -90,7 +103,7 @@ struct LiftView: View {
         var book = historyRecordBook()
         for item in workout.orderedItems {
             for set in item.orderedSets where set.done {
-                book.register(name: item.name, weight: set.weight, reps: set.reps)
+                book.register(name: item.name, set.side)
             }
         }
         return book
@@ -132,6 +145,9 @@ struct LiftView: View {
 
                     if activeSet != nil {
                         steppers
+                        if splitSides {
+                            imbalanceHint
+                        }
                     }
 
                     if restEnd != nil {
@@ -177,9 +193,10 @@ struct LiftView: View {
             SetEditSheet(
                 number: (current.orderedSets.firstIndex { $0 === set } ?? 0) + 1,
                 weight: set.weight,
-                reps: set.reps
-            ) { newWeight, newReps in
-                saveEdit(set, weight: newWeight, reps: newReps)
+                reps: set.reps,
+                rightReps: set.rightReps
+            ) { newWeight, newReps, newRight in
+                saveEdit(set, weight: newWeight, reps: newReps, rightReps: newRight)
             }
         }
         .sheet(isPresented: $showPicker, onDismiss: afterPicker) {
@@ -189,7 +206,7 @@ struct LiftView: View {
 
     private func nextUpText() -> String {
         if let set = activeSet {
-            return L("Nächster Satz: ", "Next set: ") + "\(Fmt.kg(set.weight)) kg × \(set.reps)"
+            return L("Nächster Satz: ", "Next set: ") + set.side.text
         }
         if let item = nextItem {
             return L("Nächste Übung: ", "Next exercise: ") + Names.show(item.name)
@@ -251,6 +268,10 @@ struct LiftView: View {
 
             // Mehr-Menü: aktuelle Übung entfernen, z. B. wenn die falsche Übung gewählt wurde.
             Menu {
+                // Getrennte Seiten pro Übung (Joshi, 28.10.2026). Gilt ab jetzt für jedes Training mit dieser Übung.
+                Toggle(isOn: Binding(get: { splitSides }, set: { setSplitSides($0) })) {
+                    Label(L("Seiten getrennt tracken", "Track sides separately"), systemImage: "arrow.left.and.right")
+                }
                 Button(role: .destructive) {
                     if current.isStarted {
                         confirmRemoveCurrent = true
@@ -320,11 +341,55 @@ struct LiftView: View {
 
     private func recordHint() -> String? {
         let book = recordBook()
+        if splitSides {
+            return splitRecordHint(book)
+        }
         guard book.isRecord(name: current.name, weight: weight, reps: reps) else { return nil }
         if let best = book.bestReps(name: current.name, weight: weight) {
             return L("\(reps) Wdh. mit \(Fmt.kg(weight)) kg wären ein neuer Rekord (bisher \(best))", "\(reps) reps at \(Fmt.kg(weight)) kg would be a new record (so far \(best))")
         }
         return L("\(Fmt.kg(weight)) kg wären dein neues Maximalgewicht", "\(Fmt.kg(weight)) kg would be your new max weight")
+    }
+
+    /// Rekord-Hinweis pro Seite, z. B. „Links: 11 Wdh. mit 20 kg wären ein neuer Rekord (bisher 10)“.
+    private func splitRecordHint(_ book: RecordBook) -> String? {
+        let sides: [(side: RecordBook.Side, name: String, reps: Int)] = [
+            (.left, L("Links", "Left"), reps),
+            (.right, L("Rechts", "Right"), repsRight)
+        ]
+        let records = sides.filter { book.isRecord(name: current.name, side: $0.side, weight: weight, reps: $0.reps) }
+        guard !records.isEmpty else { return nil }
+        if records.count == 2 {
+            return L("Beide Seiten: \(Fmt.kg(weight)) kg wären ein neuer Rekord", "Both sides: \(Fmt.kg(weight)) kg would be a new record")
+        }
+        let hit = records[0]
+        if let best = book.bestReps(name: current.name, side: hit.side, weight: weight) {
+            return hit.name + ": " + L("\(hit.reps) Wdh. mit \(Fmt.kg(weight)) kg wären ein neuer Rekord (bisher \(best))", "\(hit.reps) reps at \(Fmt.kg(weight)) kg would be a new record (so far \(best))")
+        }
+        return hit.name + ": " + L("\(Fmt.kg(weight)) kg wären dein neues Maximalgewicht", "\(Fmt.kg(weight)) kg would be your new max weight")
+    }
+
+    /// Hinweis, wenn die Seiten mehr als 2 Wiederholungen auseinanderliegen (Joshi: Rep-Range ähnlich halten).
+    @ViewBuilder
+    private var imbalanceHint: some View {
+        let difference = abs(reps - repsRight)
+        if difference > 2 {
+            let weaker = reps < repsRight ? L("links", "left") : L("rechts", "right")
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "arrow.left.and.right")
+                    .foregroundStyle(Theme.violet)
+                    .accessibilityHidden(true)
+                Text(L("\(difference) Wdh. Unterschied. Versuch, beide Seiten nah beieinander zu halten: Die stärkere Seite ist das Ziel für \(weaker).",
+                       "\(difference) reps apart. Try to keep both sides close: the stronger side is the target for the \(weaker) side."))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violetSoft))
+            .transition(.opacity)
+        }
     }
 
     private func lastTimeText() -> String? {
@@ -335,7 +400,7 @@ struct LiftView: View {
         let sets = WorkoutBuilder.lastSets(for: current.name, history: history.filter { $0 !== workout })
         let text: String? = sets.isEmpty
             ? nil
-            : L("Letztes Mal: ", "Last time: ") + sets.prefix(4).map { "\(Fmt.kg($0.weight))×\($0.reps)" }.joined(separator: ", ")
+            : L("Letztes Mal: ", "Last time: ") + sets.prefix(4).map(Self.shortText).joined(separator: ", ")
         historyBook.lastTime[current.name] = .some(text)
         return text
     }
@@ -446,14 +511,75 @@ struct LiftView: View {
     }
 
     private func rowText(set: SetEntry, isActive: Bool) -> String {
-        if isActive { return "\(Fmt.kg(weight)) kg × \(reps)" }
-        if set.done { return "\(Fmt.kg(set.weight)) kg × \(set.reps)" }
+        if isActive { return entered.text }
+        if set.done { return set.side.text }
         return "\(Fmt.kg(set.weight)) kg × …"
+    }
+
+    /// Kurzform für „Letztes Mal“: „20×10“ bzw. „20×L10/R9“.
+    private static func shortText(_ set: SetEntry) -> String {
+        let side = set.side
+        guard side.isSplit else { return "\(Fmt.kg(side.weight))×\(side.reps)" }
+        return "\(Fmt.kg(side.weight))×L\(side.left.reps)/R\(side.right.reps)"
     }
 
     // MARK: Stepper
 
+    @ViewBuilder
     private var steppers: some View {
+        if splitSides {
+            splitSteppers
+        } else {
+            bothSteppers
+        }
+    }
+
+    /// Getrennte Seiten: Gewicht über die volle Breite, darunter Wiederholungen links und rechts.
+    private var splitSteppers: some View {
+        let step = weightStep
+        return VStack(spacing: 12) {
+            stepperCard(
+                title: L("KILO · BEIDE SEITEN", "KG · BOTH SIDES"),
+                value: Fmt.kg(weight),
+                hint: "± " + Fmt.kg(step) + " kg",
+                minus: { weight = InputLimits.weight(weight - step) },
+                plus: { weight = InputLimits.weight(weight + step) },
+                minusLabel: L("\(Fmt.kg(step)) kg weniger", "\(Fmt.kg(step)) kg less"),
+                plusLabel: L("\(Fmt.kg(step)) kg mehr", "\(Fmt.kg(step)) kg more"),
+                editLabel: L("Gewicht eintippen", "Type weight"),
+                onEdit: { entry = .weight }
+            )
+            HStack(spacing: 12) {
+                stepperCard(
+                    title: L("LINKS", "LEFT"),
+                    value: "\(reps)",
+                    hint: L("Wiederholungen", "reps"),
+                    minus: { reps = InputLimits.reps(reps - 1) },
+                    plus: { reps = InputLimits.reps(reps + 1) },
+                    minusLabel: L("Links eine Wiederholung weniger", "Left: one rep less"),
+                    plusLabel: L("Links eine Wiederholung mehr", "Left: one rep more"),
+                    editLabel: L("Wiederholungen links eintippen", "Type reps left"),
+                    onEdit: { entry = .reps }
+                )
+                stepperCard(
+                    title: L("RECHTS", "RIGHT"),
+                    value: "\(repsRight)",
+                    hint: L("Wiederholungen", "reps"),
+                    minus: { repsRight = InputLimits.reps(repsRight - 1) },
+                    plus: { repsRight = InputLimits.reps(repsRight + 1) },
+                    minusLabel: L("Rechts eine Wiederholung weniger", "Right: one rep less"),
+                    plusLabel: L("Rechts eine Wiederholung mehr", "Right: one rep more"),
+                    editLabel: L("Wiederholungen rechts eintippen", "Type reps right"),
+                    onEdit: { entry = .repsRight }
+                )
+            }
+        }
+        .sheet(item: $entry) { kind in
+            entrySheet(kind)
+        }
+    }
+
+    private var bothSteppers: some View {
         let step = weightStep
         return HStack(spacing: 12) {
             stepperCard(
@@ -480,15 +606,25 @@ struct LiftView: View {
             )
         }
         .sheet(item: $entry) { kind in
-            switch kind {
-            case .weight:
-                NumberEntrySheet(title: L("Gewicht", "Weight"), unit: "kg", initialValue: Fmt.kg(weight), allowsDecimal: true) { value in
-                    weight = InputLimits.weight(value)
-                }
-            case .reps:
-                NumberEntrySheet(title: L("Wiederholungen", "Reps"), unit: L("Wdh.", "reps"), initialValue: "\(reps)", allowsDecimal: false) { value in
-                    reps = InputLimits.reps(Int(value.rounded()))
-                }
+            entrySheet(kind)
+        }
+    }
+
+    @ViewBuilder
+    private func entrySheet(_ kind: EntryKind) -> some View {
+        switch kind {
+        case .weight:
+            NumberEntrySheet(title: L("Gewicht", "Weight"), unit: "kg", initialValue: Fmt.kg(weight), allowsDecimal: true) { value in
+                weight = InputLimits.weight(value)
+            }
+        case .reps:
+            NumberEntrySheet(title: splitSides ? L("Wiederholungen links", "Reps left") : L("Wiederholungen", "Reps"),
+                             unit: L("Wdh.", "reps"), initialValue: "\(reps)", allowsDecimal: false) { value in
+                reps = InputLimits.reps(Int(value.rounded()))
+            }
+        case .repsRight:
+            NumberEntrySheet(title: L("Wiederholungen rechts", "Reps right"), unit: L("Wdh.", "reps"), initialValue: "\(repsRight)", allowsDecimal: false) { value in
+                repsRight = InputLimits.reps(Int(value.rounded()))
             }
         }
     }
@@ -694,15 +830,18 @@ struct LiftView: View {
     private func completeSet() {
         guard let set = activeSet else { return }
         let book = recordBook()
-        let record = book.isRecord(name: current.name, weight: weight, reps: reps)
+        let values = entered
+        let record = book.isRecord(name: current.name, values)
 
         withAnimation(.snappy) {
             set.weight = weight
             set.reps = reps
+            set.rightWeight = values.rightWeight
+            set.rightReps = values.rightReps
             set.isRecord = record
             set.done = true
             set.completedAt = .now
-            justRecord = record ? "\(Fmt.kg(weight)) kg × \(reps)" : nil
+            justRecord = record ? values.text : nil
         }
 
         if record {
@@ -713,8 +852,7 @@ struct LiftView: View {
 
         if let next = activeSet {
             // Nächster Satz übernimmt das gerade benutzte Gewicht, wenn er gleich geplant war.
-            weight = next.weight
-            reps = next.reps
+            load(next)
         }
         let end = Date.now.addingTimeInterval(Double(restSeconds))
         restTotal = Double(restSeconds)
@@ -724,9 +862,13 @@ struct LiftView: View {
     }
 
     /// Übernimmt die Korrektur eines erledigten Satzes. Der Pausentimer bleibt unberührt und läuft weiter.
-    private func saveEdit(_ set: SetEntry, weight newWeight: Double, reps newReps: Int) {
+    private func saveEdit(_ set: SetEntry, weight newWeight: Double, reps newReps: Int, rightReps newRight: Int?) {
         set.weight = InputLimits.weight(newWeight)
         set.reps = InputLimits.reps(newReps)
+        if let newRight {
+            set.rightWeight = set.weight
+            set.rightReps = InputLimits.reps(newRight)
+        }
         recomputeSessionRecords()
         justRecord = nil
         try? context.save()
@@ -741,11 +883,11 @@ struct LiftView: View {
             .flatMap { item in item.sets.filter(\.done).map { (name: item.name, set: $0) } }
             .sorted { ($0.set.completedAt ?? .distantPast) < ($1.set.completedAt ?? .distantPast) }
         for entry in done {
-            let record = book.isRecord(name: entry.name, weight: entry.set.weight, reps: entry.set.reps)
+            let record = book.isRecord(name: entry.name, entry.set.side)
             if entry.set.isRecord != record {
                 entry.set.isRecord = record
             }
-            book.register(name: entry.name, weight: entry.set.weight, reps: entry.set.reps)
+            book.register(name: entry.name, entry.set.side)
         }
     }
 
@@ -787,20 +929,59 @@ struct LiftView: View {
         withAnimation(.snappy) {
             current = item
             justRecord = nil
-            let first = item.orderedSets.first { !$0.done }
-            weight = first?.weight ?? SeedData.startWeight(for: item.name)
-            reps = first?.reps ?? 8
+            splitSides = ExerciseSides.isSplit(item.name)
+            if let first = item.orderedSets.first(where: { !$0.done }) {
+                load(first)
+            } else {
+                weight = SeedData.startWeight(for: item.name)
+                reps = 8
+                repsRight = 8
+            }
         }
+    }
+
+    /// Werte eines offenen Satzes in die Stepper übernehmen.
+    private func load(_ set: SetEntry) {
+        weight = set.weight
+        reps = set.reps
+        repsRight = set.rightReps ?? set.reps
+    }
+
+    /// Getrennte Seiten für diese Übung ein- oder ausschalten. Gilt für die offenen Sätze und alle
+    /// künftigen Trainings mit dieser Übung. Erledigte Sätze bleiben, wie sie sind.
+    private func setSplitSides(_ split: Bool) {
+        Haptics.tap()
+        ExerciseSides.set(current.name, split: split)
+        withAnimation(.snappy) {
+            splitSides = split
+            for set in current.sets where !set.done {
+                if split {
+                    // Beide Seiten starten mit demselben Wert.
+                    set.rightWeight = set.weight
+                    set.rightReps = set.reps
+                } else {
+                    set.rightWeight = nil
+                    set.rightReps = nil
+                }
+            }
+            if split {
+                repsRight = reps
+            }
+        }
+        try? context.save()
     }
 
     private func addSet() {
         let last = current.orderedSets.last
         let set = SetEntry(index: (last?.index ?? -1) + 1, weight: last?.weight ?? weight, reps: last?.reps ?? reps)
+        if splitSides {
+            set.rightWeight = set.weight
+            set.rightReps = last?.rightReps ?? last?.reps ?? repsRight
+        }
         withAnimation(.snappy) {
             current.sets.append(set)
             if activeSet === set {
-                weight = set.weight
-                reps = set.reps
+                load(set)
             }
         }
         Haptics.tap()
@@ -826,8 +1007,7 @@ struct LiftView: View {
                 entry.index = index
             }
             if let active = activeSet {
-                weight = active.weight
-                reps = active.reps
+                load(active)
             }
         }
     }

@@ -122,7 +122,12 @@ final class WorkoutExercise {
     }
 
     var volume: Double {
-        doneSets.reduce(0) { $0 + $1.weight * Double($1.reps) }
+        doneSets.reduce(0) { $0 + $1.volume }
+    }
+
+    /// Mindestens ein Satz wurde mit getrennten Seiten getrackt.
+    var hasSplitSets: Bool {
+        sets.contains { $0.isSplit }
     }
 }
 
@@ -137,6 +142,12 @@ final class SetEntry {
     var isRecord: Bool
     var completedAt: Date?
     var item: WorkoutExercise?
+    /// Rechte Seite, wenn die Seiten getrennt getrackt werden (Joshi, 28.10.2026). Dann gelten `weight` und
+    /// `reps` für die linke Seite. `nil` = beide Seiten zusammen, wie bisher. Neu in `SchemaV2`.
+    /// Die App setzt heute für beide Seiten dasselbe Gewicht; `rightWeight` ist für später (z. B. Reha) schon da,
+    /// damit dafür keine weitere Migration nötig ist.
+    var rightWeight: Double? = nil
+    var rightReps: Int? = nil
 
     init(index: Int, weight: Double, reps: Int, done: Bool = false, completedAt: Date? = nil) {
         self.index = index
@@ -147,9 +158,65 @@ final class SetEntry {
         self.completedAt = completedAt
     }
 
-    /// Geschätztes Maximalgewicht (Epley-Formel).
-    var e1RM: Double {
-        weight * (1 + Double(reps) / 30)
+    /// Satz mit getrennten Seiten (links = `weight`/`reps`, rechts = `rightWeight`/`rightReps`).
+    var isSplit: Bool { rightReps != nil }
+
+    var side: SetSides {
+        SetSides(weight: weight, reps: reps, rightWeight: rightWeight, rightReps: rightReps)
+    }
+
+    /// Geschätztes Maximalgewicht (Epley-Formel), bei getrennten Seiten von der stärkeren Seite.
+    var e1RM: Double { side.e1RM }
+
+    /// Volumen dieses Satzes, bei getrennten Seiten der Mittelwert beider Seiten.
+    var volume: Double { side.volume }
+}
+
+/// Werte eines Satzes, mit oder ohne getrennte Seiten. Reine Werte, damit `SetEntry` und die Kopien
+/// in `ProgressEngine` (`SetSnapshot`) dieselbe Rechnung benutzen.
+struct SetSides {
+    let weight: Double
+    let reps: Int
+    var rightWeight: Double? = nil
+    var rightReps: Int? = nil
+
+    var isSplit: Bool { rightReps != nil }
+
+    /// Linke Seite bzw. der ganze Satz.
+    var left: (weight: Double, reps: Int) { (weight, reps) }
+    /// Rechte Seite. Ohne getrennte Seiten dieselben Werte wie links.
+    var right: (weight: Double, reps: Int) { (rightWeight ?? weight, rightReps ?? reps) }
+
+    /// Die stärkere Seite (höheres e1RM), bei Gleichstand links. Ohne getrennte Seiten der Satz selbst.
+    /// Gilt als „Standardwert“, wo nur ein Wert Platz hat: Kraftkurve, CSV-Export, „Letztes Mal“.
+    var standard: (weight: Double, reps: Int) {
+        guard isSplit else { return left }
+        return Self.e1RM(right) > Self.e1RM(left) ? right : left
+    }
+
+    var e1RM: Double { Self.e1RM(standard) }
+
+    /// Ein Satz mit getrennten Seiten zählt als ein Satz. Das Volumen ist deshalb der Mittelwert beider Seiten,
+    /// so wie bei einer Kurzhantel-Übung mit beiden Armen gleichzeitig: 10 kg × 10 = 100 kg.
+    var volume: Double {
+        guard isSplit else { return weight * Double(reps) }
+        return (left.weight * Double(left.reps) + right.weight * Double(right.reps)) / 2
+    }
+
+    /// Anzeige, z. B. „20 kg × 10“ oder bei getrennten Seiten „20 kg × L 10 · R 9“.
+    var text: String {
+        guard isSplit else { return "\(Fmt.kg(weight)) kg × \(reps)" }
+        if right.weight != left.weight {
+            return "L \(Fmt.kg(left.weight)) kg × \(left.reps) · R \(Fmt.kg(right.weight)) kg × \(right.reps)"
+        }
+        return "\(Fmt.kg(weight)) kg × L \(left.reps) · R \(right.reps)"
+    }
+
+    /// Unterschied der Wiederholungen zwischen links und rechts.
+    var repDifference: Int { abs(left.reps - right.reps) }
+
+    static func e1RM(_ value: (weight: Double, reps: Int)) -> Double {
+        value.weight * (1 + Double(value.reps) / 30)
     }
 }
 

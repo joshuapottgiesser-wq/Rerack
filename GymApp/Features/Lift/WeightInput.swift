@@ -195,18 +195,24 @@ struct NumberEntrySheet: View {
 // MARK: - Erledigten Satz bearbeiten
 
 /// Korrigiert Gewicht und Wiederholungen eines schon abgehakten Satzes (Joshi, 26.10.2026).
+/// Bei getrennten Seiten (`rightReps` gesetzt) gibt es ein zweites Feld für rechts, `reps` ist dann links.
 struct SetEditSheet: View {
     let number: Int
     let weight: Double
     let reps: Int
-    let onSave: (Double, Int) -> Void
+    var rightReps: Int? = nil
+    /// Gewicht, Wiederholungen (links bzw. beide), Wiederholungen rechts (`nil` ohne getrennte Seiten).
+    let onSave: (Double, Int, Int?) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var weightText = ""
     @State private var repsText = ""
+    @State private var rightText = ""
     @FocusState private var focus: Field?
 
-    private enum Field { case weight, reps }
+    private enum Field { case weight, reps, right }
+
+    private var isSplit: Bool { rightReps != nil }
 
     /// Komma oder Punkt als Dezimaltrennzeichen, keine Tausenderpunkte.
     private var parsedWeight: Double? {
@@ -216,7 +222,19 @@ struct SetEditSheet: View {
     }
 
     private var parsedReps: Int? {
-        guard let value = Int(repsText.trimmingCharacters(in: .whitespaces)), value >= 1 else { return nil }
+        Self.reps(repsText)
+    }
+
+    private var parsedRight: Int? {
+        Self.reps(rightText)
+    }
+
+    private var isValid: Bool {
+        parsedWeight != nil && parsedReps != nil && (!isSplit || parsedRight != nil)
+    }
+
+    private static func reps(_ text: String) -> Int? {
+        guard let value = Int(text.trimmingCharacters(in: .whitespaces)), value >= 1 else { return nil }
         return value
     }
 
@@ -225,18 +243,23 @@ struct SetEditSheet: View {
             VStack(spacing: 16) {
                 HStack(spacing: 12) {
                     field(title: L("KILO", "KG"), text: $weightText, keyboard: .decimalPad, kind: .weight)
-                    field(title: L("WIEDERHOLUNGEN", "REPS"), text: $repsText, keyboard: .numberPad, kind: .reps)
+                    if isSplit {
+                        field(title: L("LINKS", "LEFT"), text: $repsText, keyboard: .numberPad, kind: .reps)
+                        field(title: L("RECHTS", "RIGHT"), text: $rightText, keyboard: .numberPad, kind: .right)
+                    } else {
+                        field(title: L("WIEDERHOLUNGEN", "REPS"), text: $repsText, keyboard: .numberPad, kind: .reps)
+                    }
                 }
                 .padding(.horizontal, 16)
 
                 Button(L("Übernehmen", "Apply")) {
-                    guard let w = parsedWeight, let r = parsedReps else { return }
-                    onSave(w, r)
+                    guard isValid, let w = parsedWeight, let r = parsedReps else { return }
+                    onSave(w, r, isSplit ? parsedRight : nil)
                     dismiss()
                 }
                 .buttonStyle(ChunkyButtonStyle())
-                .disabled(parsedWeight == nil || parsedReps == nil)
-                .opacity(parsedWeight == nil || parsedReps == nil ? 0.45 : 1)
+                .disabled(!isValid)
+                .opacity(isValid ? 1 : 0.45)
                 .padding(.horizontal, 16)
 
                 Text(L("Der Pausentimer läuft weiter.", "The rest timer keeps running."))
@@ -259,6 +282,7 @@ struct SetEditSheet: View {
                 let text = CSVExport.weightText(weight)
                 weightText = AppLanguage.isEnglish ? text : text.replacingOccurrences(of: ".", with: ",")
                 repsText = "\(reps)"
+                rightText = rightReps.map { "\($0)" } ?? ""
                 focus = .weight
             }
         }

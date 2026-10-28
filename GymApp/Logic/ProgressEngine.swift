@@ -12,6 +12,12 @@ import Foundation
 
 /// Merkt sich Bestwerte pro Übung und erkennt neue Rekorde.
 /// Rekord = mehr Wiederholungen bei gleichem Gewicht oder ein neues Maximalgewicht.
+///
+/// Getrennte Seiten (Joshi, 28.10.2026): Jede Seite hat eigene Bestwerte unter `Name|L` und `Name|R`.
+/// Ein Satz mit beiden Seiten zusammen zählt für beide Seiten. Wer also aus Strong importiert oder bisher
+/// zusammen trainiert hat, startet mit getrennten Seiten nicht bei null, sondern beide Seiten haben
+/// denselben Stand und entwickeln sich danach getrennt. Ein Satz mit getrennten Seiten ist ein Rekord,
+/// wenn mindestens eine Seite ihren Bestwert schlägt (zählt als ein Rekord, wie ein normaler Satz).
 struct RecordBook {
     private var maxWeights: [String: Double] = [:]
     private var repsTable: [String: [Double: Int]] = [:]
@@ -25,9 +31,48 @@ struct RecordBook {
         for workout in sorted {
             for item in workout.items {
                 for set in item.doneSets {
-                    register(name: item.name, weight: set.weight, reps: set.reps)
+                    register(name: item.name, set.side)
                 }
             }
+        }
+    }
+
+    enum Side: String {
+        case left = "L", right = "R"
+    }
+
+    static func key(_ name: String, _ side: Side) -> String {
+        name + "|" + side.rawValue
+    }
+
+    /// Wäre dieser Satz ein Rekord? Bei getrennten Seiten pro Seite geprüft.
+    func isRecord(name: String, _ sides: SetSides) -> Bool {
+        guard sides.isSplit else { return isRecord(name: name, weight: sides.weight, reps: sides.reps) }
+        return isRecord(name: Self.key(name, .left), weight: sides.left.weight, reps: sides.left.reps)
+            || isRecord(name: Self.key(name, .right), weight: sides.right.weight, reps: sides.right.reps)
+    }
+
+    /// Rekord-Prüfung für eine einzelne Seite (für den Hinweis im Lift-Fenster).
+    func isRecord(name: String, side: Side, weight: Double, reps: Int) -> Bool {
+        isRecord(name: Self.key(name, side), weight: weight, reps: reps)
+    }
+
+    func bestReps(name: String, side: Side, weight: Double) -> Int? {
+        bestReps(name: Self.key(name, side), weight: weight)
+    }
+
+    /// Satz eintragen. Zusammen: zählt für die Übung und für beide Seiten. Getrennt: jede Seite für sich,
+    /// und beide Seiten zusätzlich für die Übung, falls man später wieder zusammen trainiert.
+    mutating func register(name: String, _ sides: SetSides) {
+        if sides.isSplit {
+            register(name: Self.key(name, .left), weight: sides.left.weight, reps: sides.left.reps)
+            register(name: Self.key(name, .right), weight: sides.right.weight, reps: sides.right.reps)
+            register(name: name, weight: sides.left.weight, reps: sides.left.reps)
+            register(name: name, weight: sides.right.weight, reps: sides.right.reps)
+        } else {
+            register(name: name, weight: sides.weight, reps: sides.reps)
+            register(name: Self.key(name, .left), weight: sides.weight, reps: sides.reps)
+            register(name: Self.key(name, .right), weight: sides.weight, reps: sides.reps)
         }
     }
 
@@ -63,12 +108,15 @@ struct RecordBook {
 /// sich das (gemessen am 26.10.2026: 537 ms für 336 Trainings). Deshalb liest die Engine jedes Training
 /// genau einmal und rechnet danach nur noch mit diesen Kopien.
 struct SetSnapshot {
-    let weight: Double
-    let reps: Int
+    /// Werte des Satzes, bei getrennten Seiten beide Seiten.
+    let side: SetSides
     let completedAt: Date?
 
+    /// Gewicht (links bzw. beide Seiten). Für Prüfungen wie „Übung mit Gewicht“.
+    var weight: Double { side.weight }
+
     /// Geschätztes Maximalgewicht (Epley-Formel), wie `SetEntry.e1RM`.
-    var e1RM: Double { weight * (1 + Double(reps) / 30) }
+    var e1RM: Double { side.e1RM }
 }
 
 struct ItemSnapshot {
@@ -97,9 +145,9 @@ struct WorkoutSnapshot {
         for item in workout.items {
             var sets: [(index: Int, set: SetSnapshot)] = []
             for set in item.sets where set.done {
-                let copy = SetSnapshot(weight: set.weight, reps: set.reps, completedAt: set.completedAt)
+                let copy = SetSnapshot(side: set.side, completedAt: set.completedAt)
                 sets.append((set.index, copy))
-                total += copy.weight * Double(copy.reps)
+                total += copy.side.volume
             }
             count += sets.count
             let ordered = sets.sorted { $0.index < $1.index }.map(\.set)
@@ -405,10 +453,10 @@ struct XPLedger {
             var records = 0
             for item in workout.items {
                 for set in item.doneSets {
-                    if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
+                    if book.isRecord(name: item.name, set.side) {
                         records += 1
                     }
-                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                    book.register(name: item.name, set.side)
                 }
             }
             let paidRecords = min(records, XP.maxRecordsPerWorkout)
@@ -691,10 +739,10 @@ struct ProgressEngine {
         for workout in snapshots {
             for item in workout.items {
                 for set in item.doneSets {
-                    if book.isRecord(name: item.name, weight: set.weight, reps: set.reps) {
+                    if book.isRecord(name: item.name, set.side) {
                         result.append((item.name, set.completedAt ?? workout.startedAt))
                     }
-                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                    book.register(name: item.name, set.side)
                 }
             }
         }
@@ -902,11 +950,11 @@ enum RecordRecalculator {
         for workout in finished {
             for item in workout.orderedItems {
                 for set in item.orderedSets where set.done {
-                    let record = book.isRecord(name: item.name, weight: set.weight, reps: set.reps)
+                    let record = book.isRecord(name: item.name, set.side)
                     if set.isRecord != record {
                         set.isRecord = record
                     }
-                    book.register(name: item.name, weight: set.weight, reps: set.reps)
+                    book.register(name: item.name, set.side)
                 }
             }
         }

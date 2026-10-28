@@ -306,6 +306,9 @@ struct ExerciseEditCard: View {
             done: true,
             completedAt: last?.completedAt ?? item.workout?.startedAt
         )
+        // Getrennte Seiten vom letzten Satz übernehmen.
+        set.rightWeight = last?.rightWeight
+        set.rightReps = last?.rightReps
         withAnimation(.snappy) {
             item.sets.append(set)
         }
@@ -359,13 +362,29 @@ struct SetEditRow: View {
                 .font(.system(size: 17, weight: .bold))
                 .monospacedDigit()
                 .padding(.horizontal, 10)
-                .frame(width: 64, height: 40)
+                .frame(width: set.isSplit ? 52 : 64, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.track))
-                .accessibilityLabel(L("Wiederholungen, Satz \(number)", "Reps, set \(number)"))
+                .overlay(alignment: .topTrailing) { if set.isSplit { sideTag("L") } }
+                .accessibilityLabel(set.isSplit
+                                    ? L("Wiederholungen links, Satz \(number)", "Reps left, set \(number)")
+                                    : L("Wiederholungen, Satz \(number)", "Reps, set \(number)"))
                 .onChange(of: set.reps) { _, new in
                     let clamped = InputLimits.reps(new)
                     if clamped != new { set.reps = clamped }
                 }
+
+            // Satz mit getrennten Seiten: zweites Feld für rechts.
+            if set.isSplit {
+                TextField("0", value: rightReps, format: .number)
+                    .keyboardType(.numberPad)
+                    .font(.system(size: 17, weight: .bold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .frame(width: 52, height: 40)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.track))
+                    .overlay(alignment: .topTrailing) { sideTag("R") }
+                    .accessibilityLabel(L("Wiederholungen rechts, Satz \(number)", "Reps right, set \(number)"))
+            }
 
             Button(action: onDelete) {
                 Image(systemName: "minus.circle.fill")
@@ -377,5 +396,26 @@ struct SetEditRow: View {
             .accessibilityLabel(L("Satz \(number) löschen", "Delete set \(number)"))
 
         }
+        // Gewicht gilt bei getrennten Seiten für beide Seiten (so wie im Lift-Fenster).
+        .onChange(of: set.weight) { _, new in
+            if set.isSplit { set.rightWeight = new }
+        }
+    }
+
+    /// Wiederholungen rechts, auf 1–200 begrenzt.
+    private var rightReps: Binding<Int> {
+        Binding(
+            get: { set.rightReps ?? set.reps },
+            set: { set.rightReps = InputLimits.reps($0) }
+        )
+    }
+
+    /// Kleines „L“ / „R“ in der Ecke des Feldes.
+    private func sideTag(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 9, weight: .heavy))
+            .foregroundStyle(Theme.muted)
+            .padding(4)
+            .accessibilityHidden(true)
     }
 }

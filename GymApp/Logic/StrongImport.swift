@@ -31,6 +31,8 @@ enum StrongImport {
         /// Nur in Dateien aus dem eigenen CSV-Export (Spalten `Muscle`, `Equipment`). Strong hat sie nicht.
         var muscle: String? = nil
         var equipment: String? = nil
+        /// Getrennte Seiten, nur aus dem eigenen Export (Spalten `Weight Left` … `Reps Right`).
+        var sides: (leftWeight: Double, leftReps: Int, rightWeight: Double, rightReps: Int)? = nil
     }
 
     struct ParsedWorkout {
@@ -122,8 +124,16 @@ enum StrongImport {
                 order.append(key)
                 groups[key] = (title.isEmpty ? "Strong" : title, start, row[columns.duration], [])
             }
+            // Beide Seiten nur übernehmen, wenn alle vier Werte da und gültig sind. Sonst gilt `Weight`/`Reps`.
+            var sides: (leftWeight: Double, leftReps: Int, rightWeight: Double, rightReps: Int)? = nil
+            if let lw = extra(columns.leftWeight).flatMap(number), let lr = extra(columns.leftReps).flatMap(number),
+               let rw = extra(columns.rightWeight).flatMap(number), let rr = extra(columns.rightReps).flatMap(number),
+               lr >= 1, rr >= 1 {
+                sides = (max(lw, 0), Int(lr.rounded()), max(rw, 0), Int(rr.rounded()))
+            }
             groups[key]?.sets.append(ParsedSet(exercise: exercise, weight: weight, reps: Int(repsValue.rounded()),
-                                               muscle: extra(columns.muscle), equipment: extra(columns.equipment)))
+                                               muscle: extra(columns.muscle), equipment: extra(columns.equipment),
+                                               sides: sides))
         }
 
         var estimated = 0
@@ -156,6 +166,8 @@ enum StrongImport {
         /// Nur im eigenen CSV-Export vorhanden.
         let muscle: Int?
         let equipment: Int?
+        /// Getrennte Seiten, nur im eigenen CSV-Export vorhanden.
+        let leftWeight, leftReps, rightWeight, rightReps: Int?
         var maxIndex: Int { [date, workout, duration, exercise, setOrder, weight, reps].max() ?? 0 }
 
         init?(header: [String]) {
@@ -188,6 +200,10 @@ enum StrongImport {
             reps = index[6]
             muscle = find(["muscle", "muskelgruppe"])
             equipment = find(["equipment", "gerät"])
+            leftWeight = find(["weight left"])
+            leftReps = find(["reps left"])
+            rightWeight = find(["weight right"])
+            rightReps = find(["reps right"])
         }
     }
 
@@ -432,13 +448,23 @@ enum StrongImport {
                     itemsByName[name] = item
                 }
                 setOffset += spacing
-                item.sets.append(SetEntry(
+                func convert(_ value: Double) -> Double {
+                    InputLimits.weight(((value * unit.factor) * 100).rounded() / 100)
+                }
+                let entry = SetEntry(
                     index: item.sets.count,
-                    weight: InputLimits.weight(((set.weight * unit.factor) * 100).rounded() / 100),
+                    weight: convert(set.weight),
                     reps: InputLimits.reps(set.reps),
                     done: true,
                     completedAt: parsed.startedAt.addingTimeInterval(setOffset)
-                ))
+                )
+                if let sides = set.sides {
+                    entry.weight = convert(sides.leftWeight)
+                    entry.reps = InputLimits.reps(sides.leftReps)
+                    entry.rightWeight = convert(sides.rightWeight)
+                    entry.rightReps = InputLimits.reps(sides.rightReps)
+                }
+                item.sets.append(entry)
             }
             workout.finishedAt = parsed.startedAt.addingTimeInterval(parsed.duration)
             imported += 1
