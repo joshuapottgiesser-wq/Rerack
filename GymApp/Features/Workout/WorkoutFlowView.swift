@@ -67,6 +67,7 @@ struct WorkoutFlowView: View {
         }
         // Auf dem Abschluss-Bildschirm nicht wegwischen, dort schließt „Weiter“.
         .interactiveDismissDisabled(summary != nil)
+        .focusProblemAlert(coordinator)
     }
 
     private func finish() {
@@ -97,6 +98,9 @@ struct WorkoutFlowView: View {
         workout.finishedAt = .now
         try? context.save()
         RestTimerService.stop()
+        // Fokus-Modus: Training vorbei, Fokus „Training“ per Kurzbefehl wieder aus (falls eingeschaltet).
+        TrainingSession.ended()
+        FocusShortcut.runIfEnabled(on: false)
 
         // Stand NACH dem Training über den Zwischenspeicher: Liest nur dieses eine Training neu,
         // alle anderen kommen als fertige Kopie. Vorher wurde hier der ganze Verlauf neu gelesen
@@ -121,6 +125,8 @@ struct WorkoutFlowView: View {
         RestTimerService.stop()
         context.delete(workout)
         try? context.save()
+        TrainingSession.ended()
+        FocusShortcut.runIfEnabled(on: false)
         coordinator.close()
     }
 }

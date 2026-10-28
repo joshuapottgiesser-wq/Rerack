@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
+    @AppStorage(FocusShortcut.enabledKey) private var focusEnabled = false
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -112,6 +113,28 @@ struct SettingsView: View {
                                 showIntro = false
                             }
                         }
+
+                        // Fokus-Modus Stufe 1 (Joshi, 28.10.2026): Fokus per Kurzbefehl, Instagram & Co. umleiten.
+                        NavigationLink {
+                            FocusSetupView()
+                        } label: {
+                            HStack {
+                                Label(L("Fokus beim Training", "Focus during workouts"), systemImage: "moon.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Spacer()
+                                Text(focusEnabled ? L("An", "On") : L("Aus", "Off"))
+                                    .font(AppFont.label)
+                                    .foregroundStyle(Theme.muted)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
 
                         SectionTitle(title: L("Daten", "Data"))
                             .padding(.top, 8)

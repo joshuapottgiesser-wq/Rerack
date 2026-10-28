@@ -23,6 +23,10 @@ final class WorkoutCoordinator {
     @ObservationIgnored var resumeItem: WorkoutExercise?
     /// Training, das geöffnet wird, sobald das Start-Fenster zu ist.
     private var pendingWorkout: Workout?
+    /// Letzte Rückmeldung der Kurzbefehle-App zum Fokus (für den Test in den Einstellungen).
+    var lastFocusCallback: FocusShortcut.Callback?
+    /// Fehlermeldung, wenn ein Fokus-Kurzbefehl fehlt oder scheitert. Wird als Hinweis gezeigt.
+    var focusProblem: String?
 
     /// Start-Fenster ohne Animation schließen und das Training öffnen, sobald es weg ist.
     /// Vorher: Start-Fenster animiert schließen, dann fest 0,35 s warten, dann erst das Training.
@@ -45,6 +49,19 @@ final class WorkoutCoordinator {
         guard let workout = pendingWorkout else { return }
         pendingWorkout = nil
         activeWorkout = workout
+        // Fokus-Modus (Stufe 1): Training läuft, auf Wunsch Fokus „Training“ per Kurzbefehl einschalten.
+        TrainingSession.started(at: workout.startedAt)
+        FocusShortcut.runIfEnabled(on: true)
+    }
+
+    /// Rückkehr aus der Kurzbefehle-App auswerten.
+    func handleFocusCallback(_ callback: FocusShortcut.Callback) {
+        lastFocusCallback = callback
+        if case .failed(let shortcut, let message) = callback {
+            focusProblem = L("Der Kurzbefehl „\(shortcut)“ hat nicht geklappt. Gibt es ihn in der Kurzbefehle-App mit genau diesem Namen?",
+                             "The shortcut “\(shortcut)” didn't work. Does it exist in the Shortcuts app with exactly this name?")
+                + (message.map { "\n\n" + $0 } ?? "")
+        }
     }
 
     func close() {
@@ -58,6 +75,7 @@ struct RootView: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showOnboarding = false
     @State private var tab: AppTab = .today
     /// +1, wenn der neue Tab rechts vom alten liegt, −1 links davon. Steuert die Richtung des Übergangs.
@@ -108,7 +126,22 @@ struct RootView: View {
         .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
         // Startbildschirm beim allerersten Öffnen. Wer schon Trainings hat (z. B. nach einem Update),
         // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
+        // Fokus-Modus: Rückkehr aus der Kurzbefehle-App (`rerack://fokus-…`).
+        .onOpenURL { url in
+            if let callback = FocusShortcut.handle(url) {
+                coordinator.handleFocusCallback(callback)
+            }
+        }
+        // Laufendes Training für die Kurzbefehl-Aktion abgleichen und „Zurück ins Rerack-Training“ ausführen.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { syncTrainingSession() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .rerackReturnToWorkout)) { _ in
+            syncTrainingSession()
+        }
+        .focusProblemAlert(coordinator)
         .task {
+            syncTrainingSession()
             guard !onboardingDone else { return }
             let count = (try? context.fetchCount(FetchDescriptor<Workout>())) ?? 0
             if count > 0 {
@@ -145,6 +178,52 @@ struct RootView: View {
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    /// Gleicht `TrainingSession` mit der Datenbank ab und öffnet bei Bedarf das laufende Training.
+    private func syncTrainingSession() {
+        var descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate<Workout> { $0.finishedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        let running = (try? context.fetch(descriptor))?.first
+        TrainingSession.sync(runningSince: running?.startedAt)
+
+        guard TrainingSession.consumeReturnRequest(), let running else { return }
+        // Nur öffnen, wenn gerade kein anderes Fenster offen ist. SwiftUI kann nicht zwei Fenster stapeln.
+        if coordinator.activeWorkout == nil && !coordinator.showStart && !coordinator.showSettings {
+            coordinator.activeWorkout = running
+            Haptics.tap()
+        }
+    }
+}
+
+/// Hinweis, wenn ein Fokus-Kurzbefehl fehlt. Hängt an der Wurzel, am laufenden Training und an den
+/// Einstellungen, weil SwiftUI einen Hinweis nur im obersten offenen Fenster zeigen kann.
+/// Bekommt den Koordinator direkt übergeben: In `RootView` hängt der Hinweis außen an der Kette,
+/// dort ist der Koordinator noch nicht in der Umgebung.
+private struct FocusProblemAlert: ViewModifier {
+    let coordinator: WorkoutCoordinator
+
+    func body(content: Content) -> some View {
+        content.alert(
+            L("Fokus", "Focus"),
+            isPresented: Binding(
+                get: { coordinator.focusProblem != nil },
+                set: { if !$0 { coordinator.focusProblem = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { coordinator.focusProblem = nil }
+        } message: {
+            Text(coordinator.focusProblem ?? "")
+        }
+    }
+}
+
+extension View {
+    func focusProblemAlert(_ coordinator: WorkoutCoordinator) -> some View {
+        modifier(FocusProblemAlert(coordinator: coordinator))
     }
 }
 
