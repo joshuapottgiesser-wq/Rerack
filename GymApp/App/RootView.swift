@@ -176,3 +176,67 @@ struct RootView: View {
         }
     }
 }
+
+/// Die Tabs in ihrer Reihenfolge von links nach rechts (für die Richtung des Übergangs).
+enum AppTab: Int, Hashable {
+    case today, stats, history, awards, community
+}
+
+/// Übergang beim Tab-Wechsel. **Zurzeit aus** (`enabled = false`, Joshi, 28.10.2026: „immer noch abgehackt“).
+/// Grund: Die native TabView tauscht den alten Tab sofort aus. Jede Animation betrifft nur den neuen Tab,
+/// der alte verschwindet schlagartig. Dieses einseitige Ein- ohne Ausblenden wirkt abgehackt, egal wie kurz.
+/// Ohne Animation wechselt der Tab sofort, wie in Apples eigenen Apps.
+/// Ein echtes Überblenden ginge nur mit eigenem Tab-Container und eigener Tab-Leiste (iOS 26: `.glassEffect`).
+/// Vorige Fassung (27.10.2026, 23:17): nur Inhalt, 10 pt aus der Tab-Richtung, 0,2 s easeOut.
+struct TabContentEntrance: ViewModifier {
+    /// Auf `true` setzen, um den Übergang wieder einzuschalten.
+    static let enabled = false
+
+    @Environment(\.tabDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var enterFrom: CGFloat = 1
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if Self.enabled {
+            animated(content)
+        } else {
+            content
+        }
+    }
+
+    private func animated(_ content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(x: shown || reduceMotion ? 0 : 10 * enterFrom)
+            .onAppear {
+                enterFrom = direction
+                withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.2)) {
+                    shown = true
+                }
+            }
+            .onDisappear {
+                shown = false
+            }
+    }
+}
+
+private struct TabDirectionKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// +1, wenn der aktuelle Tab rechts vom vorigen liegt, −1 links davon.
+    var tabDirection: CGFloat {
+        get { self[TabDirectionKey.self] }
+        set { self[TabDirectionKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Für den scrollbaren Inhalt eines Tabs, nicht für Hintergrund oder feste Knöpfe.
+    func tabContentEntrance() -> some View {
+        modifier(TabContentEntrance())
+    }
+}
