@@ -78,7 +78,7 @@ Keine XP direkt für Ruhetage, sonst bekommt man XP fürs Nichtstun. Stattdessen
 
 ## In-App-Feedback (festgelegt am 25.10.2026, noch nicht gebaut)
 
-Nutzer sollen selbst Feedback geben können, **ohne Mail** (Mail-Lösung hat Joshi abgelehnt). Umsetzung über **CloudKit**, sobald der Apple Developer Account da ist (kam laut Joshi am 25.10.2026 „in den nächsten Tagen“; aktuellen Stand bei Joshi erfragen).
+Nutzer sollen selbst Feedback geben können, **ohne Mail** (Mail-Lösung hat Joshi abgelehnt). Umsetzung über **CloudKit**, sobald der Apple Developer Account da ist (beantragt am 26.10.2026, Stand 29.10.2026 noch nicht freigeschaltet).
 - **Speicher:** öffentliche CloudKit-Datenbank im Container der App. Kein Drittanbieter, kein eigener Server, keine API-Schlüssel in der App. Schreiben geht nur mit iCloud-Anmeldung am iPhone (von Apple bestätigt). Ohne Anmeldung: klarer Hinweis statt stillem Fehler. Supabase wurde verworfen (Gratis-Projekte pausieren nach 7 Tagen Inaktivität, Drittanbieter, öffentlicher Schlüssel in der App).
 - **Einstieg:** „Feedback geben“ in den Einstellungen. In der Testphase optional ein einmaliger, wegklickbarer Hinweis im Abschluss nach dem 5. Training (noch nicht entschieden).
 - **Formular (ein Screen):** Typ (Fehler, Idee, Verwirrend, Lob), Bereich (optional, gleiche Liste wie im Feedback-Dashboard), Freitext. Die Leitfragen aus dem Dashboard stehen als antippbare Chips über dem Textfeld und setzen die Frage als Einstieg ein (optional). Darunter sichtbar, was mitgeschickt wird: App-Version, Build, iOS-Version, iPhone-Modell (abschaltbar). **Nie** Trainingsdaten, Gewichte, Verlauf oder eine Nutzer-ID. Button „Feedback senden“, danach Bestätigung in der App.
