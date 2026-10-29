@@ -138,6 +138,24 @@ enum Fmt {
 
 // MARK: - Haptik
 
+// MARK: - Bewegung
+
+/// Kurven und Dauern nach Emil Kowalskis Animations-Regeln (Skill `animate`, eingeführt 29.10.2026).
+/// Neue Animationen nehmen ihre Werte von hier, statt eigene Kurven zu erfinden.
+enum Motion {
+    /// Kräftiges Ease-out für Ein- und Ausblenden, entspricht cubic-bezier(0.23, 1, 0.32, 1).
+    /// UI-Animationen bleiben unter 300 ms.
+    static func easeOut(_ duration: Double) -> Animation {
+        .timingCurve(0.23, 1, 0.32, 1, duration: duration)
+    }
+
+    /// Feder für Elemente, die lebendig wirken sollen (Apple-Stil, wenig Nachschwingen).
+    static let alive: Animation = .spring(duration: 0.5, bounce: 0.2)
+
+    /// Abstand beim Nacheinander-Erscheinen. Laut Regel 30–80 ms, nie alles auf einmal.
+    static let stagger: Double = 0.08
+}
+
 enum Haptics {
     static func tap() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()

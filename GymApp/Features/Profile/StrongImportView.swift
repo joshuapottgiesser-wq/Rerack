@@ -3,6 +3,7 @@
 //
 //  Ablauf des Strong-Imports in drei Schritten: Anleitung, Datei wählen und Vorschau prüfen,
 //  importieren. Die eigentliche Logik (Datei lesen, Übungen zuordnen, speichern) steckt in `StrongImport`.
+//  Hat der Import Abzeichen freigeschaltet, folgt der Schmiede-Moment (`BadgeForgeView`, 29.10.2026).
 //
 
 import SwiftUI
@@ -24,6 +25,10 @@ struct StrongImportView: View {
     @State private var errorText: String?
     @State private var isImporting = false
     @State private var result: StrongImport.Result?
+    @AppStorage("weeklyGoal") private var weeklyGoal = 3
+    /// Abzeichen, die der Import neu freigeschaltet hat (Joshi, 29.10.2026: Wechsler belohnen).
+    @State private var forgedBadges: [AwardBadge] = []
+    @State private var showForge = false
 
     var body: some View {
         ZStack {
@@ -66,6 +71,15 @@ struct StrongImportView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showPicker, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { picked in
             load(picked)
+        }
+        // Eigenes Einblenden statt des Hochschiebens von unten, deshalb ohne System-Animation und mit klarem Hintergrund.
+        .fullScreenCover(isPresented: $showForge) {
+            BadgeForgeView(badges: forgedBadges) {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { showForge = false }
+            }
+            .presentationBackground(.clear)
         }
     }
 
@@ -283,14 +297,33 @@ struct StrongImportView: View {
         }
     }
 
+    /// Engine über alle abgeschlossenen Trainings, wie sie Dashboard und Erfolge sehen.
+    private func currentEngine() -> ProgressEngine {
+        let finished = (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate<Workout> { $0.finishedAt != nil }))) ?? []
+        return ProgressCache.shared.engine(workouts: finished, weeklyGoal: weeklyGoal)
+    }
+
     private func runImport(_ preview: StrongImport.Preview) {
         isImporting = true
         Task { @MainActor in
             // Kurz Zeit lassen, damit die Ladeanzeige erscheint. Hunderte Trainings brauchen ein paar Sekunden.
             try? await Task.sleep(nanoseconds: 50_000_000)
+            // Welche Abzeichen gab es vorher? Die Engine für den alten Stand liegt meist schon im Zwischenspeicher.
+            let before = BadgeCatalog.trainingUnlockedIDs(engine: currentEngine())
             result = StrongImport.run(preview, unit: unit, removeDemo: removeDemo && !demoWorkouts.isEmpty, context: context)
+            // Neu rechnen kostet bei vielen Trainings ein paar hundert Millisekunden, das Dashboard nutzt
+            // die Engine danach aus dem Zwischenspeicher weiter.
+            forgedBadges = BadgeCatalog.badges(engine: currentEngine())
+                .filter { $0.unlocked && $0.id != BadgeCatalog.introBadgeID && !before.contains($0.id) }
             isImporting = false
-            Haptics.success()
+            if forgedBadges.isEmpty {
+                Haptics.success()
+            } else {
+                // Der Schmiede-Moment vibriert selbst. Ohne System-Animation, er blendet sich selbst ein.
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { showForge = true }
+            }
         }
     }
 }
