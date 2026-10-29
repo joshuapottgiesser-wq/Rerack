@@ -135,10 +135,14 @@ struct WorkoutSnapshot {
     let items: [ItemSnapshot]
     let doneSetCount: Int
     let volume: Double
+    /// Aus Strong importiert. Rerack-eigene Abzeichen (Früher Vogel, Jahresringe, Jahrestag) zählen nur
+    /// Trainings in Rerack (Joshi, 29.10.2026). Eigene Sicherungen (`backup`) zählen als Rerack.
+    let fromStrong: Bool
 
     init(_ workout: Workout) {
         id = ObjectIdentifier(workout)
         startedAt = workout.startedAt
+        fromStrong = workout.importSource == StrongImport.sourceTag
         var built: [(order: Int, item: ItemSnapshot)] = []
         var count = 0
         var total = 0.0

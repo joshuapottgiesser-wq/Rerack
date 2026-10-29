@@ -311,6 +311,9 @@ struct StrongImportView: View {
             // Welche Abzeichen gab es vorher? Die Engine für den alten Stand liegt meist schon im Zwischenspeicher.
             let before = BadgeCatalog.trainingUnlockedIDs(engine: currentEngine())
             result = StrongImport.run(preview, unit: unit, removeDemo: removeDemo && !demoWorkouts.isEmpty, context: context)
+            // Der Import kann alte Trainings nachträglich als „Strong“ markieren und setzt Rekorde neu.
+            // Die zwischengespeicherten Kopien wissen davon nichts, deshalb einmal alles neu lesen.
+            ProgressCache.shared.invalidate()
             // Neu rechnen kostet bei vielen Trainings ein paar hundert Millisekunden, das Dashboard nutzt
             // die Engine danach aus dem Zwischenspeicher weiter.
             forgedBadges = BadgeCatalog.badges(engine: currentEngine())

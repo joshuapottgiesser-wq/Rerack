@@ -5,6 +5,8 @@
 //  für gesperrte Abzeichen. „Erfolge“ und der Moment nach dem Strong-Import nutzen dieselbe Liste.
 //  Alles wird bei jedem Öffnen aus dem Verlauf berechnet; dauerhaft speichern kommt mit `SchemaV3`.
 //  Der Strong-Import zählt mit (Joshi: Wechsler belohnen), Rekorde dabei wie bei den XP max. 2 pro Training.
+//  Ausnahme Rerack-eigene Abzeichen (Joshi, 29.10.2026): Früher Vogel, Jahresringe, Jahrestag und Gleichgewicht
+//  zählen nur Trainings in Rerack. Trainings, Serie, Gewicht, Rekorde und Comeback zählen den Import mit.
 //  Schwellen außer dem Kilo-Club sind Vorschläge (Stand `docs/ENTSCHEIDUNGEN.md` und Obsidian `badges.md`).
 //
 
@@ -225,7 +227,7 @@ enum BadgeCatalog {
                    .teal, .flag, unlocked: StarterStep.arrivedBadgeUnlocked),
             single("first", L("Erster Schritt", "First step"), L("Erstes volles Training", "First full workout"),
                    .teal, .footprint, unlocked: m.fullTrainings >= 1),
-            single("earlybird", L("Früher Vogel", "Early bird"), L("25× „Früher Start“ geschafft", "“Early start” 25 times"),
+            single("earlybird", L("Früher Vogel", "Early bird"), L("25 Wochen mit Training Mo–Mi in Rerack", "25 weeks training Mon–Wed in Rerack"),
                    .gold, .sunrise, label: L("25× MO–MI", "25× MON–WED"), unlocked: m.earlyWeeks >= 25,
                    progress: Double(m.earlyWeeks) / 25, text: "\(m.earlyWeeks) / 25"),
             single("balance", L("Gleichgewicht", "Balance"),
@@ -234,7 +236,7 @@ enum BadgeCatalog {
                    progress: Double(m.balancedExercises) / 3, text: "\(m.balancedExercises) / 3"),
             { () -> AwardBadge in
                 var badge = single("anniversary", m.anniversary ? L("Jahrestag", "Anniversary") : "???",
-                                   m.anniversary ? L("Training am Jahrestag deines ersten Trainings", "Workout on the anniversary of your first one")
+                                   m.anniversary ? L("Training am Jahrestag deines ersten Trainings in Rerack", "Workout on the anniversary of your first Rerack workout")
                                                  : L("Verstecktes Abzeichen", "Hidden badge"),
                                    .legend, .mystery, unlocked: m.anniversary)
                 badge.hidden = true
@@ -262,7 +264,7 @@ enum BadgeCatalog {
                         subtitle: L("Zurückkommen wird gefeiert, nicht bestraft.", "Coming back is celebrated, not punished."),
                         badges: comeback),
             BadgeFamily(id: "years", title: L("Jahresringe", "Tree rings"),
-                        subtitle: L("Ein Ring für jedes Jahr mit mindestens 40 Trainingswochen.", "One ring for every year with at least 40 training weeks."),
+                        subtitle: L("Ein Ring für jedes Jahr in Rerack mit mindestens 40 Trainingswochen. Importierte Trainings zählen hier nicht.", "One ring for every year in Rerack with at least 40 training weeks. Imported workouts don't count here."),
                         badges: years),
             BadgeFamily(id: "volume", title: L("Bewegtes Gewicht", "Weight moved"),
                         subtitle: L("Gesamtvolumen aller Sätze.", "Total volume of all sets."),
@@ -274,7 +276,7 @@ enum BadgeCatalog {
                         subtitle: L("Gesamtzeit Cardio aus deinen Einträgen und dem Timer.", "Total cardio time from your entries and the timer."),
                         badges: cardio),
             BadgeFamily(id: "special", title: L("Besondere", "Special"),
-                        subtitle: L("Einzelne Abzeichen ohne Stufen.", "Single badges without tiers."),
+                        subtitle: L("Einzelne Abzeichen ohne Stufen. Früher Vogel und das versteckte zählen nur Trainings in Rerack.", "Single badges without tiers. Early bird and the hidden one only count workouts in Rerack."),
                         badges: special)
         ]
     }
@@ -309,12 +311,22 @@ struct BadgeMetrics {
         longestStreak = engine.longestStreakWeeks
         volumeTons = engine.totalVolume / 1000
         cardioHours = Double(cardio.reduce(0) { $0 + $1.minutes }) / 60
-        earlyWeeks = engine.ledger.weekProgress.values.filter(\.earlyStart).count
 
         // Volle Trainings: ab 3 Sätzen, höchstens eins pro Tag (wie XP und Wochenziel).
         let fullDays = snapshots.filter { $0.doneSetCount >= XP.minSetsForWorkout }.map { calendar.startOfDay(for: $0.startedAt) }
         let uniqueDays = Array(Set(fullDays)).sorted()
         fullTrainings = uniqueDays.count
+
+        // Nur Trainings in Rerack, ohne Strong-Import: für Früher Vogel, Jahresringe und Jahrestag.
+        let rerackDays = Array(Set(snapshots
+            .filter { !$0.fromStrong && $0.doneSetCount >= XP.minSetsForWorkout }
+            .map { calendar.startOfDay(for: $0.startedAt) })).sorted()
+
+        // Früher Vogel: Wochen mit einem vollen Rerack-Training von Montag bis Mittwoch.
+        earlyWeeks = Set(rerackDays.filter { day in
+            let weekday = (calendar.component(.weekday, from: day) - calendar.firstWeekday + 7) % 7
+            return weekday <= QuestPool.earlyStartLastWeekday
+        }.map { engine.weekStart($0) }).count
 
         // Rekorde (max. 2 pro Training), Kilo-Club und Gleichgewicht in einem Durchlauf.
         var book = RecordBook()
@@ -331,7 +343,7 @@ struct BadgeMetrics {
                         bestE1RM[item.name] = max(bestE1RM[item.name] ?? 0, set.e1RM)
                     }
                     // Gleichgewicht: Bei getrennten Seiten gab es erst einen Unterschied, später gleich viele Wdh.
-                    if set.side.isSplit {
+                    if set.side.isSplit && !workout.fromStrong {
                         if set.side.repDifference > 0 {
                             sawImbalance.insert(item.name)
                         } else if sawImbalance.contains(item.name) {
@@ -376,19 +388,19 @@ struct BadgeMetrics {
             lastDay = day
         }
 
-        // Jahresringe: Jahre ab dem ersten Training mit mind. 40 Kalenderwochen mit vollem Training.
-        if let first = uniqueDays.first {
+        // Jahresringe: Jahre ab dem ersten Training in Rerack mit mind. 40 Kalenderwochen mit vollem Rerack-Training.
+        if let first = rerackDays.first {
             var start = first
             while start <= engine.now {
                 guard let end = calendar.date(byAdding: .year, value: 1, to: start) else { break }
-                let weeks = Set(uniqueDays.filter { $0 >= start && $0 < end }.map { engine.weekStart($0) })
+                let weeks = Set(rerackDays.filter { $0 >= start && $0 < end }.map { engine.weekStart($0) })
                 if weeks.count >= 40 { strongYears += 1 }
                 start = end
             }
 
-            // Jahrestag: ein Training an Tag und Monat des ersten Trainings, in einem späteren Jahr.
+            // Jahrestag: ein Rerack-Training an Tag und Monat des ersten Rerack-Trainings, in einem späteren Jahr.
             let firstParts = calendar.dateComponents([.year, .month, .day], from: first)
-            anniversary = uniqueDays.contains { day in
+            anniversary = rerackDays.contains { day in
                 let parts = calendar.dateComponents([.year, .month, .day], from: day)
                 return parts.month == firstParts.month && parts.day == firstParts.day && (parts.year ?? 0) > (firstParts.year ?? 0)
             }
