@@ -225,12 +225,7 @@ struct LiftView: View {
     // MARK: Kopfzeile
 
     private func topBar(items: [WorkoutExercise]) -> some View {
-        let sessionSets = workout.doneSetCount
-        let sessionRecords = workout.items.flatMap(\.sets).filter(\.isRecord).count
-        // Vorschau ohne Trainings-Bonus, Wochenziel, Quests und Muscle Memory. Die genaue Rechnung kommt im Abschluss.
-        let xp = min(sessionSets, XP.maxSetsPerWorkout) * XP.perSet + min(sessionRecords, XP.maxRecordsPerWorkout) * XP.perRecord
-
-        return HStack(spacing: 10) {
+        HStack(spacing: 10) {
             Button {
                 dismiss()
             } label: {
@@ -244,27 +239,8 @@ struct LiftView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L("Übersicht: Übungen hinzufügen oder verschieben", "Overview: add or move exercises"))
 
-            HStack(spacing: 4) {
-                ForEach(items) { item in
-                    Capsule()
-                        .fill(item.isComplete ? Theme.ember : Theme.track)
-                        .overlay(alignment: .leading) {
-                            if item === current && !item.isComplete {
-                                GeometryReader { geo in
-                                    Capsule()
-                                        .fill(Theme.ember)
-                                        .frame(width: geo.size.width * Double(item.doneSets.count) / Double(max(item.sets.count, 1)))
-                                }
-                            }
-                        }
-                        .frame(height: 8)
-                        .frame(maxWidth: item === current ? CGFloat.infinity : 18)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-
-            Pill(text: "+\(xp) XP", background: Theme.violetSoft)
+            // Eigene Ansicht: Zeichnet nur neu, wenn sich Sätze ändern, nicht bei jedem Tippen auf − / +.
+            LiftProgressStrip(workout: workout, current: current)
 
             // Mehr-Menü: aktuelle Übung entfernen, z. B. wenn die falsche Übung gewählt wurde.
             Menu {
@@ -1009,6 +985,47 @@ struct LiftView: View {
             if let active = activeSet {
                 load(active)
             }
+        }
+    }
+}
+
+/// Fortschrittsleiste der Übungen und XP-Vorschau oben im Lift-Fenster.
+/// Eigene Ansicht (29.10.2026), damit sie nur neu zeichnet, wenn sich Sätze ändern: SwiftUI rechnet eine
+/// Unteransicht nur neu, wenn sich ihre Eingaben oder die gelesenen Daten ändern. Vorher lief diese Rechnung
+/// (alle Sätze des Trainings durchgehen) bei jedem Tippen auf − / + mit.
+private struct LiftProgressStrip: View {
+    let workout: Workout
+    let current: WorkoutExercise
+
+    var body: some View {
+        let items = workout.orderedItems
+        let sessionSets = workout.doneSetCount
+        let sessionRecords = workout.items.flatMap(\.sets).filter(\.isRecord).count
+        // Vorschau ohne Trainings-Bonus, Wochenziel, Quests und Muscle Memory. Die genaue Rechnung kommt im Abschluss.
+        let xp = min(sessionSets, XP.maxSetsPerWorkout) * XP.perSet + min(sessionRecords, XP.maxRecordsPerWorkout) * XP.perRecord
+
+        HStack(spacing: 10) {
+            HStack(spacing: 4) {
+                ForEach(items) { item in
+                    Capsule()
+                        .fill(item.isComplete ? Theme.ember : Theme.track)
+                        .overlay(alignment: .leading) {
+                            if item === current && !item.isComplete {
+                                GeometryReader { geo in
+                                    Capsule()
+                                        .fill(Theme.ember)
+                                        .frame(width: geo.size.width * Double(item.doneSets.count) / Double(max(item.sets.count, 1)))
+                                }
+                            }
+                        }
+                        .frame(height: 8)
+                        .frame(maxWidth: item === current ? CGFloat.infinity : 18)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+
+            Pill(text: "+\(xp) XP", background: Theme.violetSoft)
         }
     }
 }

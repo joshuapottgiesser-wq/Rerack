@@ -310,7 +310,8 @@ struct WorkoutOverviewView: View {
         .padding(.leading, 12)
         .padding(.trailing, 10)
         .frame(minHeight: 64)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        // Inhaltskarte: im Training als feste Fläche (`solidCards`), sonst Glas.
+        .glassCard(radius: 22, padding: 0)
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .strokeBorder(Theme.ember, lineWidth: 2)

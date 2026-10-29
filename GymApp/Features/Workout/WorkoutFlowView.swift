@@ -16,8 +16,11 @@ struct WorkoutFlowView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(WorkoutCoordinator.self) private var coordinator
-    @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
-    private var finished: [Workout]
+    /// Abgeschlossene Trainings (Verlauf), einmal beim Öffnen gelesen. Vorher eine `@Query`: Die las nach
+    /// jedem Speichern (jeder abgehakte Satz, jede Korrektur) den ganzen Verlauf neu und zeichnete das
+    /// komplette Trainingsfenster neu (Joshi, 29.10.2026: Training „nicht 100 % clean und schnell“).
+    /// Während eines Trainings ändert sich der Verlauf nicht, deshalb reicht einmal.
+    @State private var finished: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
     @State private var path: [WorkoutExercise]
@@ -27,6 +30,7 @@ struct WorkoutFlowView: View {
     /// direkt wieder dort, ohne Umweg über die Übersicht. Nur wenn die Übung noch zu diesem Training gehört.
     init(workout: Workout, resumeItem: WorkoutExercise? = nil) {
         _workout = Bindable(workout)
+        _finished = State(initialValue: Self.loadHistory(workout.modelContext))
         if let item = resumeItem, !item.isDeleted, item.modelContext != nil,
            workout.items.contains(where: { $0 === item }) {
             _path = State(initialValue: [item])
@@ -67,6 +71,8 @@ struct WorkoutFlowView: View {
         }
         // Auf dem Abschluss-Bildschirm nicht wegwischen, dort schließt „Weiter“.
         .interactiveDismissDisabled(summary != nil)
+        // Feste Karten statt Glas im Training (siehe `FeatureFlags.solidWorkoutCards`).
+        .environment(\.solidCards, FeatureFlags.solidWorkoutCards)
     }
 
     private func finish() {
@@ -109,6 +115,18 @@ struct WorkoutFlowView: View {
         path = []
         summary = WorkoutSummary.make(workout: workout, before: before, after: after)
         Haptics.success()
+    }
+
+    /// Alle abgeschlossenen Trainings, älteste zuerst (wie vorher die `@Query`).
+    /// Hinweis: SwiftUI kann `init` öfter aufrufen, `State(initialValue:)` zählt aber nur beim ersten Mal.
+    /// Das Lesen kostet dann trotzdem kurz Zeit, passiert aber nur, wenn RootView neu zeichnet, nicht bei jedem Satz.
+    private static func loadHistory(_ context: ModelContext?) -> [Workout] {
+        guard let context else { return [] }
+        let descriptor = FetchDescriptor<Workout>(
+            predicate: #Predicate<Workout> { $0.finishedAt != nil },
+            sortBy: [SortDescriptor(\.startedAt)]
+        )
+        return (try? context.fetch(descriptor)) ?? []
     }
 
     private func finishCardio() {

@@ -62,12 +62,35 @@ private struct GlowSpot: View {
 struct GlassCard: ViewModifier {
     var radius: CGFloat = 24
     var padding: CGFloat = 16
+    @Environment(\.solidCards) private var solid
 
+    @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return content
-            .padding(padding)
-            .liquidGlass(in: shape)
+        if solid {
+            // Feste Fläche statt Glas: deutlich weniger Arbeit für die Grafik beim Scrollen und Animieren.
+            // Apple sieht Glas ohnehin für die Bedienebene (Leisten, Knöpfe) vor, nicht für Inhalt.
+            content
+                .padding(padding)
+                .background(shape.fill(Theme.solid))
+                .overlay(shape.strokeBorder(Theme.track, lineWidth: 1))
+        } else {
+            content
+                .padding(padding)
+                .liquidGlass(in: shape)
+        }
+    }
+}
+
+private struct SolidCardsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Inhaltskarten (`glassCard`) als feste Fläche statt Glas zeichnen. Knöpfe behalten ihr Glas.
+    var solidCards: Bool {
+        get { self[SolidCardsKey.self] }
+        set { self[SolidCardsKey.self] = newValue }
     }
 }
 

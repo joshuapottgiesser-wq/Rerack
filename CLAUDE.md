@@ -63,6 +63,12 @@ Details stehen in `README.md`.
 - Verlauf: Ansicht zeigt L/R, Bearbeiten hat bei getrennten Sätzen ein zweites Wdh.-Feld (R). `SetEditSheet` im Lift-Fenster ebenso.
 - **Nicht gemacht:** unterschiedliches Gewicht pro Seite in der Oberfläche (Feld `rightWeight` existiert schon, damit dafür keine weitere Migration nötig ist), Statistik-Vergleich links/rechts, Notizen ins Datenmodell (bleiben bewusst in der JSON-Datei, um die Migration minimal zu halten).
 
+**Training flüssiger (29.10.2026, Joshi: Workout-Screens „nicht 100 % clean und schnell“ bei −/+, „Satz geschafft“, Wechseln und Scrollen; getestet direkt aus Xcode mit Debugger, der ist grundsätzlich langsamer). Ungetestet, nichts gemessen:**
+- `WorkoutFlowView`: Verlauf wird einmal beim Öffnen gelesen (`loadHistory`) statt per `@Query`. Die `@Query` las nach jedem Speichern (jeder Satz) den ganzen Verlauf neu und zeichnete das ganze Trainingsfenster neu.
+- Karten im Training als feste Fläche statt Liquid Glass: `glassCard` liest `\.solidCards` (Environment), `WorkoutFlowView` setzt es aus `FeatureFlags.solidWorkoutCards` (Standard `true`, zum Vergleichen auf `false`). Übungszeilen der Übersicht nutzen jetzt ebenfalls `glassCard`. Knöpfe behalten Glas. Passt zu Design-Kritik P3.
+- Lift-Fenster: Fortschrittsleiste + XP-Vorschau als eigene Ansicht `LiftProgressStrip`, rechnet nicht mehr bei jedem −/+ mit.
+- Nicht geändert: Das Dashboard hinter dem Trainingsfenster hat weiter eine `@Query` und zeichnet nach jedem Satz unsichtbar neu (Schlüsselprüfung im `ProgressCache`). Nächster Kandidat, falls es noch hakt. Vorher in Release bzw. vom Homescreen testen und mit Instruments (Time Profiler, SwiftUI) messen.
+
 **Funktional noch ungetestet (alles vom 26.10.2026):**
 - **Wünsche aus dem Training (26.10.2026, nachmittags):**
   - Übung im laufenden Training entfernen: in der Übersicht immer per Papierkorb (mit erledigten Sätzen nur nach Rückfrage), im Lift-Fenster über das neue „…“-Menü oben rechts. Danach geht es mit der nächsten Übung weiter, bei der letzten zurück zur Übersicht. `LiftView.init` liest nichts mehr von einer gelöschten Start-Übung.
