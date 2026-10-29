@@ -18,8 +18,8 @@ struct FocusSetupView: View {
             GlowBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(L("Weniger Ablenkung im Training. Rerack kann dafür den iOS-Fokus „Training“ ein- und ausschalten und Instagram & Co. während des Trainings zurück zu Rerack schicken. Beides läuft über die Kurzbefehle-App und ist freiwillig.",
-                           "Fewer distractions while training. Rerack can turn the iOS Focus “Training” on and off and send Instagram & co. back to Rerack during a workout. Both run through the Shortcuts app and are optional."))
+                    Text(L("Weniger Ablenkung im Training, zwei getrennte Wege: Der Fokus „Training“ stellt Mitteilungen stumm. Die Umleitung schickt Instagram & Co. während des Trainings zurück zu Rerack. Beide laufen über die Kurzbefehle-App, sind freiwillig und funktionieren unabhängig voneinander.",
+                           "Fewer distractions while training, two separate options: the Focus “Training” silences notifications. The redirect sends Instagram & co. back to Rerack during a workout. Both run through the Shortcuts app, are optional and work independently."))
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -114,12 +114,20 @@ struct FocusSetupView: View {
                         .padding(.top, 6)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        step(1, L("Kurzbefehle-App → Automation → „+“ → „App“. Wähle Instagram, TikTok und was dich sonst ablenkt, dann „Wird geöffnet“ und „Sofort ausführen“.",
-                                  "Shortcuts app → Automation → “+” → “App”. Pick Instagram, TikTok and whatever distracts you, then “Is Opened” and “Run Immediately”."))
-                        step(2, L("Aktion „Läuft ein Rerack-Training?“ hinzufügen (unter Rerack).",
-                                  "Add the action “Läuft ein Rerack-Training?” (under Rerack)."))
-                        step(3, L("Darunter „Wenn“: Ergebnis ist wahr → Aktion „Zurück ins Rerack-Training“.",
-                                  "Below it add “If”: result is true → action “Zurück ins Rerack-Training”."))
+                        // Ablauf so, wie Joshi ihn am 29.10.2026 auf dem iPhone eingerichtet hat.
+                        Text(L("Funktioniert auch ohne den Fokus oben. Einmal einrichten:",
+                               "Works without the Focus above. Set up once:"))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        step(1, L("Kurzbefehle-App → Automation → neu → nach „App“ suchen → Instagram wählen. Über das „+“ im Feld fügst du weitere Apps hinzu, z. B. TikTok oder YouTube.",
+                                  "Shortcuts app → Automation → new → search “App” → pick Instagram. Use the “+” in the field to add more apps, e.g. TikTok or YouTube."))
+                        step(2, L("Nach „Läuft ein Rerack-Training?“ suchen und hinzufügen.",
+                                  "Search for “Läuft ein Rerack-Training?” and add it."))
+                        step(3, L("Nach „Wenn“ suchen und hinzufügen. Als Bedingung „Läuft ein Rerack-Training?“ … „Ja“ wählen.",
+                                  "Search for “If” and add it. Set the condition to “Läuft ein Rerack-Training?” … “Yes”."))
+                        step(4, L("„Zurück ins Rerack-Training“ hinzufügen und direkt unter „Wenn“ ziehen. Fertig.",
+                                  "Add “Zurück ins Rerack-Training” and drag it right below “If”. Done."))
                         Text(L("Die App blitzt kurz auf, dann bist du wieder im Training. Gilt nur, solange ein Training läuft (höchstens 4 Stunden). Ausschalten kannst du die Automation jederzeit in der Kurzbefehle-App.",
                                "The app flashes briefly, then you're back in your workout. Only while a workout is running (4 hours max). You can turn the automation off anytime in the Shortcuts app."))
                             .font(AppFont.label)
