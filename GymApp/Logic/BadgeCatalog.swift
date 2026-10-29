@@ -17,6 +17,9 @@ struct AwardBadge: Identifiable, Equatable {
     let unlocked: Bool
 }
 
+/// Auf dem Haupt-Thread, weil „Angekommen“ `StarterStep` liest (ebenfalls `@MainActor`).
+/// Aufgerufen wird es nur aus Ansichten und dem Import-Task, die dort ohnehin laufen.
+@MainActor
 enum BadgeCatalog {
     /// Abzeichen, das an der Einführung hängt, nicht an Trainings.
     static let introBadgeID = "arrived"

@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 29.10.2026
 
+**Fix Build-Fehler (Code-Stand 29.10.2026, 21:22):** `BadgeCatalog` jetzt `@MainActor`, weil es `StarterStep.arrivedBadgeUnlocked` (`@MainActor`) liest. Fehler von Joshi gemeldet: „Main actor-isolated static property 'arrivedBadgeUnlocked' can't be referenced from nonisolated context“.
+
 **Abzeichen-Moment nach dem Strong-Import (29.10.2026, Joshi, ungetestet, Code-Stand 29.10.2026, 21:20):** Nach dem Import erscheint „X Abzeichen geschmiedet“ (`Features/Profile/BadgeForgeView.swift`), wenn der Import neue Abzeichen freigeschaltet hat. Rohlinge grau, dann nacheinander geschmiedet (Aufglühen, Federn, Ring, Zahl zählt mit), Antippen neben der Karte überspringt, „Weiter“ schließt. Bewegung nach Emil Kowalskis Skill `animate`; Werte neu zentral in `Theme.swift` → `Motion` (`easeOut`, `alive`, `stagger`). Abzeichen-Liste aus `AchievementsView` nach `Logic/BadgeCatalog.swift` verschoben (`AwardBadge`), damit Erfolge und Import dieselben Regeln nutzen. Vergleich vorher/nachher in `StrongImportView.runImport`; das Neu-Rechnen kostet bei vielen Trainings einige hundert ms (Engine landet danach im Zwischenspeicher). Zeigt die heutigen 7 Abzeichen, die neuen Designs (Runde 2) kommen erst mit `SchemaV3`. **Testen:** Strong-Datei auf frischer Installation (oder nach „Strong-Import entfernen“) importieren; mit „Bewegung reduzieren“ prüfen; Ablauf mit langsamen Animationen ansehen.
 
 **Training flüssiger (29.10.2026, Joshi: Workout-Screens „nicht 100 % clean und schnell“ bei −/+, „Satz geschafft“, Wechseln und Scrollen; getestet direkt aus Xcode mit Debugger, der ist grundsätzlich langsamer). Ungetestet, nichts gemessen:**
