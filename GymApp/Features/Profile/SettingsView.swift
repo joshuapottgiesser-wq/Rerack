@@ -20,7 +20,6 @@ struct SettingsView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
-    @AppStorage(FocusShortcut.enabledKey) private var focusEnabled = false
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -114,18 +113,16 @@ struct SettingsView: View {
                             }
                         }
 
-                        // Fokus-Modus Stufe 1 (Joshi, 28.10.2026): Fokus per Kurzbefehl, Instagram & Co. umleiten.
+                        // Ablenkende Apps im Training umleiten (Joshi, 29.10.2026). Den Fokus per Kurzbefehl
+                        // gab es hier kurz, er ist wieder raus: Einen Fokus kann jeder selbst einschalten.
                         NavigationLink {
-                            FocusSetupView()
+                            RedirectSetupView()
                         } label: {
                             HStack {
-                                Label(L("Fokus beim Training", "Focus during workouts"), systemImage: "moon.fill")
+                                Label(L("Instagram & Co. umleiten", "Redirect Instagram & co."), systemImage: "arrow.uturn.backward")
                                     .font(.system(size: 15, weight: .bold))
                                     .foregroundStyle(Theme.fg)
                                 Spacer()
-                                Text(focusEnabled ? L("An", "On") : L("Aus", "Off"))
-                                    .font(AppFont.label)
-                                    .foregroundStyle(Theme.muted)
                                 Image(systemName: "chevron.right")
                                     .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(Theme.muted)

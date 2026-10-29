@@ -23,10 +23,6 @@ final class WorkoutCoordinator {
     @ObservationIgnored var resumeItem: WorkoutExercise?
     /// Training, das geöffnet wird, sobald das Start-Fenster zu ist.
     private var pendingWorkout: Workout?
-    /// Letzte Rückmeldung der Kurzbefehle-App zum Fokus (für den Test in den Einstellungen).
-    var lastFocusCallback: FocusShortcut.Callback?
-    /// Fehlermeldung, wenn ein Fokus-Kurzbefehl fehlt oder scheitert. Wird als Hinweis gezeigt.
-    var focusProblem: String?
 
     /// Start-Fenster ohne Animation schließen und das Training öffnen, sobald es weg ist.
     /// Vorher: Start-Fenster animiert schließen, dann fest 0,35 s warten, dann erst das Training.
@@ -49,19 +45,8 @@ final class WorkoutCoordinator {
         guard let workout = pendingWorkout else { return }
         pendingWorkout = nil
         activeWorkout = workout
-        // Fokus-Modus (Stufe 1): Training läuft, auf Wunsch Fokus „Training“ per Kurzbefehl einschalten.
+        // Training läuft: für die Kurzbefehl-Aktion „Läuft ein Rerack-Training?“ (Instagram umleiten).
         TrainingSession.started(at: workout.startedAt)
-        FocusShortcut.runIfEnabled(on: true)
-    }
-
-    /// Rückkehr aus der Kurzbefehle-App auswerten.
-    func handleFocusCallback(_ callback: FocusShortcut.Callback) {
-        lastFocusCallback = callback
-        if case .failed(let shortcut, let message) = callback {
-            focusProblem = L("Der Kurzbefehl „\(shortcut)“ hat nicht geklappt. Gibt es ihn in der Kurzbefehle-App mit genau diesem Namen?",
-                             "The shortcut “\(shortcut)” didn't work. Does it exist in the Shortcuts app with exactly this name?")
-                + (message.map { "\n\n" + $0 } ?? "")
-        }
     }
 
     func close() {
@@ -126,12 +111,6 @@ struct RootView: View {
         .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
         // Startbildschirm beim allerersten Öffnen. Wer schon Trainings hat (z. B. nach einem Update),
         // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
-        // Fokus-Modus: Rückkehr aus der Kurzbefehle-App (`rerack://fokus-…`).
-        .onOpenURL { url in
-            if let callback = FocusShortcut.handle(url) {
-                coordinator.handleFocusCallback(callback)
-            }
-        }
         // Laufendes Training für die Kurzbefehl-Aktion abgleichen und „Zurück ins Rerack-Training“ ausführen.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { syncTrainingSession() }
@@ -139,7 +118,6 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .rerackReturnToWorkout)) { _ in
             syncTrainingSession()
         }
-        .focusProblemAlert(coordinator)
         .task {
             syncTrainingSession()
             guard !onboardingDone else { return }
@@ -196,97 +174,5 @@ struct RootView: View {
             coordinator.activeWorkout = running
             Haptics.tap()
         }
-    }
-}
-
-/// Hinweis, wenn ein Fokus-Kurzbefehl fehlt. Hängt an der Wurzel, am laufenden Training und an den
-/// Einstellungen, weil SwiftUI einen Hinweis nur im obersten offenen Fenster zeigen kann.
-/// Bekommt den Koordinator direkt übergeben: In `RootView` hängt der Hinweis außen an der Kette,
-/// dort ist der Koordinator noch nicht in der Umgebung.
-private struct FocusProblemAlert: ViewModifier {
-    let coordinator: WorkoutCoordinator
-
-    func body(content: Content) -> some View {
-        content.alert(
-            L("Fokus", "Focus"),
-            isPresented: Binding(
-                get: { coordinator.focusProblem != nil },
-                set: { if !$0 { coordinator.focusProblem = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { coordinator.focusProblem = nil }
-        } message: {
-            Text(coordinator.focusProblem ?? "")
-        }
-    }
-}
-
-extension View {
-    func focusProblemAlert(_ coordinator: WorkoutCoordinator) -> some View {
-        modifier(FocusProblemAlert(coordinator: coordinator))
-    }
-}
-
-/// Die Tabs in ihrer Reihenfolge von links nach rechts (für die Richtung des Übergangs).
-enum AppTab: Int, Hashable {
-    case today, stats, history, awards, community
-}
-
-/// Übergang beim Tab-Wechsel. **Zurzeit aus** (`enabled = false`, Joshi, 28.10.2026: „immer noch abgehackt“).
-/// Grund: Die native TabView tauscht den alten Tab sofort aus. Jede Animation betrifft nur den neuen Tab,
-/// der alte verschwindet schlagartig. Dieses einseitige Ein- ohne Ausblenden wirkt abgehackt, egal wie kurz.
-/// Ohne Animation wechselt der Tab sofort, wie in Apples eigenen Apps.
-/// Ein echtes Überblenden ginge nur mit eigenem Tab-Container und eigener Tab-Leiste (iOS 26: `.glassEffect`).
-/// Vorige Fassung (27.10.2026, 23:17): nur Inhalt, 10 pt aus der Tab-Richtung, 0,2 s easeOut.
-struct TabContentEntrance: ViewModifier {
-    /// Auf `true` setzen, um den Übergang wieder einzuschalten.
-    static let enabled = false
-
-    @Environment(\.tabDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
-    @State private var enterFrom: CGFloat = 1
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if Self.enabled {
-            animated(content)
-        } else {
-            content
-        }
-    }
-
-    private func animated(_ content: Content) -> some View {
-        content
-            .opacity(shown ? 1 : 0)
-            .offset(x: shown || reduceMotion ? 0 : 10 * enterFrom)
-            .onAppear {
-                enterFrom = direction
-                withAnimation(.easeOut(duration: reduceMotion ? 0.15 : 0.2)) {
-                    shown = true
-                }
-            }
-            .onDisappear {
-                shown = false
-            }
-    }
-}
-
-private struct TabDirectionKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 1
-}
-
-extension EnvironmentValues {
-    /// +1, wenn der aktuelle Tab rechts vom vorigen liegt, −1 links davon.
-    var tabDirection: CGFloat {
-        get { self[TabDirectionKey.self] }
-        set { self[TabDirectionKey.self] = newValue }
-    }
-}
-
-extension View {
-    /// Für den scrollbaren Inhalt eines Tabs, nicht für Hintergrund oder feste Knöpfe.
-    func tabContentEntrance() -> some View {
-        modifier(TabContentEntrance())
     }
 }

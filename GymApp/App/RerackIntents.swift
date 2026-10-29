@@ -2,7 +2,7 @@
 //  RerackIntents.swift
 //
 //  Aktionen für die Kurzbefehle-App (Joshi, 28.10.2026). Erscheinen dort automatisch unter „Rerack“,
-//  sobald die App einmal gestartet wurde. Gedacht für den Fokus-Modus (`TrainingFocus.swift`):
+//  sobald die App einmal gestartet wurde. Gedacht für die Umleitung ablenkender Apps (`TrainingSession.swift`):
 //  Automation „Wenn Instagram geöffnet wird“ → „Läuft ein Rerack-Training?“ → wenn ja →
 //  „Zurück ins Rerack-Training“.
 //
