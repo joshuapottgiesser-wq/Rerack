@@ -40,6 +40,10 @@ final class ProgressCache {
     /// Lift-Fenster, damit sie Minimieren und Zurückholen übersteht. Vorher wurde sie bei jedem Öffnen
     /// des Lift-Fensters aus dem ganzen Verlauf neu gelesen, das hakte beim Hineinwechseln.
     @ObservationIgnored private var liftHistoryCache: (owner: Workout, cache: HistoryBookCache)?
+    /// Pro Übung die erledigten Sätze aus dem letzten Training, in dem sie vorkam (29.10.2026).
+    /// Vorher sortierte die Übungssuche bei jedem Antippen den ganzen Verlauf und lud Training für Training
+    /// die Übungen nach, bis sie fündig wurde, bei seltenen Übungen alle 336. Jetzt einmal aus den Kopien.
+    @ObservationIgnored private var lastSetsIndex: [String: [SetSides]]?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -88,6 +92,7 @@ final class ProgressCache {
         }
         cached = engine
         cachedKey = key
+        lastSetsIndex = nil
         return engine
     }
 
@@ -119,6 +124,23 @@ final class ProgressCache {
         return fresh
     }
 
+    /// Erledigte Sätze einer Übung aus dem letzten abgeschlossenen Training, in dem sie vorkam.
+    /// Leere Liste = Übung noch nie gemacht. `nil` = gerade keine Berechnung im Speicher (dann muss der
+    /// Aufrufer selbst im Verlauf suchen). Das Verzeichnis wird beim ersten Aufruf einmal aus den Kopien gebaut.
+    func lastSides(for name: String) -> [SetSides]? {
+        guard let engine = cached else { return nil }
+        if lastSetsIndex == nil {
+            var index: [String: [SetSides]] = [:]
+            for workout in engine.snapshots.sorted(by: { $0.startedAt > $1.startedAt }) {
+                for item in workout.items where index[item.name] == nil && !item.doneSets.isEmpty {
+                    index[item.name] = item.doneSets.map(\.side)
+                }
+            }
+            lastSetsIndex = index
+        }
+        return lastSetsIndex?[name] ?? []
+    }
+
     /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
     func liftHistory(for workout: Workout) -> HistoryBookCache {
         if let entry = liftHistoryCache, entry.owner === workout {
@@ -135,6 +157,7 @@ final class ProgressCache {
     func invalidate() {
         cached = nil
         cachedKey = nil
+        lastSetsIndex = nil
         snapshots = [:]
         liftHistoryCache = nil
         version += 1

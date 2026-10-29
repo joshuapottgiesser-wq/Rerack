@@ -24,19 +24,28 @@ struct ExercisePickerSheet: View {
     @State private var showCustom = false
     @State private var customPrefill = ""
 
-    private var filtered: [Exercise] {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        return library.filter { exercise in
-            (muscle == "Alle" || exercise.muscle == muscle)
-                && (text.isEmpty
-                    || exercise.name.localizedCaseInsensitiveContains(text)
-                    || Names.show(exercise.name).localizedCaseInsensitiveContains(text))
-        }
-        .sorted { Names.show($0.name) < Names.show($1.name) }
+    /// Gefilterte und sortierte Übungen. Wird einmal pro Durchlauf berechnet (29.10.2026). Vorher lief die
+    /// Rechnung bei jedem Buchstaben zweimal, und beim Sortieren wurde jeder Name pro Vergleich neu übersetzt.
+    private func filtered(_ text: String) -> [Exercise] {
+        library
+            .filter { exercise in
+                muscle == "Alle" || exercise.muscle == muscle
+            }
+            .map { (exercise: $0, shown: Names.show($0.name)) }
+            .filter { entry in
+                text.isEmpty
+                    || entry.exercise.name.localizedCaseInsensitiveContains(text)
+                    || entry.shown.localizedCaseInsensitiveContains(text)
+            }
+            .sorted { $0.shown < $1.shown }
+            .map { $0.exercise }
     }
 
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
+        let rows = filtered(trimmed)
+        // Namen der Übungen, die schon im Training sind, einmal statt pro Zeile.
+        let addedNames = Set(workout.items.map(\.name))
 
         NavigationStack {
             VStack(spacing: 0) {
@@ -54,8 +63,8 @@ struct ExercisePickerSheet: View {
                 .scrollIndicators(.hidden)
 
                 List {
-                    ForEach(filtered) { exercise in
-                        let added = workout.items.contains { $0.name == exercise.name }
+                    ForEach(rows) { exercise in
+                        let added = addedNames.contains(exercise.name)
                         // Die ganze Zeile ist tippbar, nicht nur das Plus.
                         Button {
                             toggle(exercise)
@@ -96,7 +105,7 @@ struct ExercisePickerSheet: View {
                         .listRowBackground(Color.clear)
                     }
 
-                    if filtered.isEmpty {
+                    if rows.isEmpty {
                         Text(L("Keine Übung gefunden. Leg sie einfach als eigene Übung an.", "No exercise found. Just add it as a custom exercise."))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.muted)

@@ -77,10 +77,12 @@ enum SeedData {
 }
 
 /// Baut neue Übungen mit sinnvollen Startwerten (Werte vom letzten Mal).
+/// `@MainActor`, weil es den Zwischenspeicher (`ProgressCache`) liest. Alle Aufrufer sind Ansichten.
+@MainActor
 enum WorkoutBuilder {
     static func makeItem(order: Int, name: String, muscle: String, history: [Workout]) -> WorkoutExercise {
         let item = WorkoutExercise(order: order, name: name, muscle: muscle)
-        let previous = lastSets(for: name, history: history)
+        let previous = lastSides(for: name, history: history)
         let split = ExerciseSides.isSplit(name)
         if previous.isEmpty {
             let weight = SeedData.startWeight(for: name)
@@ -98,19 +100,27 @@ enum WorkoutBuilder {
                     // Getrennte Seiten: Beide Seiten bekommen die Wiederholungen der stärkeren Seite vom
                     // letzten Mal als Ziel. Der Rekord der einen Seite ist der Anspruch für die andere (Joshi).
                     // War der Satz letztes Mal zusammen, starten beide Seiten mit demselben Wert.
-                    let target = max(old.side.left.reps, old.side.right.reps)
+                    let target = max(old.left.reps, old.right.reps)
                     let set = SetEntry(index: index, weight: old.weight, reps: target)
-                    set.rightWeight = old.side.right.weight
+                    set.rightWeight = old.right.weight
                     set.rightReps = target
                     item.sets.append(set)
                 } else {
                     // Zusammen: der Standardwert (stärkere Seite), falls letztes Mal getrennt.
-                    let standard = old.side.standard
+                    let standard = old.standard
                     item.sets.append(SetEntry(index: index, weight: standard.weight, reps: standard.reps))
                 }
             }
         }
         return item
+    }
+
+    /// Werte der letzten Sätze dieser Übung. Schnell aus dem Zwischenspeicher, sonst wie früher aus dem Verlauf.
+    static func lastSides(for name: String, history: [Workout]) -> [SetSides] {
+        if let cached = ProgressCache.shared.lastSides(for: name) {
+            return cached
+        }
+        return lastSets(for: name, history: history).map(\.side)
     }
 
     /// Erledigte Sätze dieser Übung aus dem letzten Training, in dem sie vorkam.

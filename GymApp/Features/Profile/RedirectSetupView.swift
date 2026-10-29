@@ -29,12 +29,12 @@ struct RedirectSetupView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         step(1, L("Kurzbefehle-App → Automation → neu → nach „App“ suchen → Instagram wählen. Über das „+“ im Feld fügst du weitere Apps hinzu, z. B. TikTok oder YouTube.",
                                   "Shortcuts app → Automation → new → search “App” → pick Instagram. Use the “+” in the field to add more apps, e.g. TikTok or YouTube."))
-                        step(2, L("Nach „Läuft ein Rerack-Training?“ suchen und hinzufügen.",
-                                  "Search for “Läuft ein Rerack-Training?” and add it."))
-                        step(3, L("Nach „Wenn“ suchen und hinzufügen. Als Bedingung „Läuft ein Rerack-Training?“ … „Ja“ wählen.",
-                                  "Search for “If” and add it. Set the condition to “Läuft ein Rerack-Training?” … “Yes”."))
-                        step(4, L("„Zurück ins Rerack-Training“ hinzufügen und direkt unter „Wenn“ ziehen. Fertig.",
-                                  "Add “Zurück ins Rerack-Training” and drag it right below “If”. Done."))
+                        step(2, L("Nach „Is a Rerack Workout Running?“ suchen und hinzufügen.",
+                                  "Search for “Is a Rerack Workout Running?” and add it."))
+                        step(3, L("Nach „Wenn“ suchen und hinzufügen. Als Bedingung „Is a Rerack Workout Running?“ … „Ja“ wählen.",
+                                  "Search for “If” and add it. Set the condition to “Is a Rerack Workout Running?” … “Yes”."))
+                        step(4, L("„Return to Rerack Workout“ hinzufügen und direkt unter „Wenn“ ziehen. Fertig.",
+                                  "Add “Return to Rerack Workout” and drag it right below “If”. Done."))
 
                         Button {
                             if let url = URL(string: "shortcuts://") {
