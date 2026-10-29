@@ -3,6 +3,8 @@
 //
 //  Tab „Erfolge“: aktuelles Level mit Fortschritt und die Abzeichen.
 //  Alle Werte kommen aus der zwischengespeicherten `ProgressEngine`.
+//  Abzeichen seit 29.10.2026 nach „Runde 2“ (`BadgeCatalog`, `BadgeTile`): Familien mit Stufen. Neu verdiente
+//  Abzeichen werden beim nächsten Öffnen einmal geschmiedet (Joshi: „beim ersten Sehen“).
 //
 
 import SwiftUI
@@ -14,10 +16,15 @@ struct AchievementsView: View {
     private var workouts: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @State private var showLevel = false
+    /// Verdient, aber noch nicht geschmiedet gezeigt. Wird beim Öffnen gefüllt und nacheinander geleert.
+    @State private var pending: Set<String> = []
+    @State private var forgeTask: Task<Void, Never>?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
         let level = engine.level
+        let families = BadgeCatalog.families(engine: engine)
 
         NavigationStack {
             ZStack {
@@ -75,12 +82,8 @@ struct AchievementsView: View {
                                 .padding(.horizontal, 4)
                         }
 
-                        SectionTitle(title: L("Abzeichen", "Badges"))
-                            .padding(.top, 4)
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                            ForEach(BadgeCatalog.badges(engine: engine)) { badge in
-                                badgeView(badge)
-                            }
+                        ForEach(families) { family in
+                            familySection(family)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -89,6 +92,8 @@ struct AchievementsView: View {
                 }
                 .scrollIndicators(.hidden)
                 .tabContentEntrance()
+                .onAppear { forgeNewBadges(families) }
+                .onDisappear { forgeTask?.cancel() }
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showLevel) {
@@ -99,29 +104,49 @@ struct AchievementsView: View {
 
     // MARK: Abzeichen
 
-    // Die Liste und ihre Regeln stehen in `BadgeCatalog` (29.10.2026).
-
-    private func badgeView(_ badge: AwardBadge) -> some View {
-        VStack(spacing: 6) {
-            Image(systemName: badge.symbol)
-                .font(.system(size: 24, weight: .bold))
-                .foregroundStyle(badge.unlocked ? Theme.ember : Theme.muted.opacity(0.5))
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(badge.unlocked ? Theme.emberSoft : Theme.track))
-            Text(badge.title)
-                .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(badge.unlocked ? Theme.fg : Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(badge.detail)
-                .font(.system(size: 11, weight: .semibold))
+    private func familySection(_ family: BadgeFamily) -> some View {
+        let unlocked = family.badges.filter(\.unlocked).count
+        return VStack(alignment: .leading, spacing: 8) {
+            SectionTitle(title: family.title, detail: L("\(unlocked) von \(family.badges.count)", "\(unlocked) of \(family.badges.count)"))
+            Text(family.subtitle)
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
+                ForEach(family.badges) { badge in
+                    BadgeTile(badge: badge, showUnlocked: badge.unlocked && !pending.contains(badge.id))
+                }
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 6)
+            .glassCard(radius: 22, padding: 8)
         }
-        .frame(maxWidth: .infinity)
-        .glassCard(radius: 20, padding: 12)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(badge.unlocked ? L("freigeschaltet", "unlocked") : L("noch gesperrt", "locked"))
+        .padding(.top, 10)
+    }
+
+    /// Neu verdiente Abzeichen: erst grau zeigen, dann nacheinander schmieden (Werte aus `Motion`).
+    /// Gleich als gesehen merken, damit es beim Wechseln des Tabs nicht von vorn beginnt.
+    private func forgeNewBadges(_ families: [BadgeFamily]) {
+        let order = families.flatMap(\.badges).filter(\.unlocked).map(\.id)
+        let seen = BadgeSeen.ids
+        let fresh = order.filter { !seen.contains($0) }
+        guard !fresh.isEmpty else { return }
+        BadgeSeen.markSeen(fresh)
+        // Mit „Bewegung reduzieren“ nur sanfter Farbwechsel, ohne Federn, Ring und Vibrations-Folge.
+        let animation = reduceMotion ? Motion.easeOut(0.2) : Motion.alive
+        pending = Set(fresh)
+        forgeTask?.cancel()
+        forgeTask = Task { @MainActor in
+            // Kurz die grauen Rohlinge zeigen, sonst sieht man das Schmieden nicht.
+            try? await Task.sleep(for: .milliseconds(500))
+            for (index, id) in fresh.enumerated() {
+                if Task.isCancelled { break }
+                if index < 8 && !reduceMotion { Haptics.tap() }
+                _ = withAnimation(animation) { pending.remove(id) }
+                try? await Task.sleep(for: .seconds(Motion.stagger))
+            }
+            // Abgebrochen (Tab gewechselt): Rest ohne Animation fertig zeigen, nichts bleibt grau hängen.
+            pending = []
+        }
     }
 }

@@ -2,6 +2,7 @@
 //  BadgeForgeView.swift
 //
 //  „X Abzeichen geschmiedet“ nach dem Strong-Import (Joshi, 29.10.2026): Wer wechselt, soll belohnt
+//  Die Abzeichen selbst zeichnet `BadgeTile` (Grafik und Schmiede-Effekt wie in „Erfolge“).
 //  werden und nicht bei null anfangen. Die neu verdienten Abzeichen liegen erst grau als Rohlinge da und
 //  werden dann nacheinander geschmiedet: kurzes Aufglühen, leichtes Federn auf volle Größe, ein Ring läuft
 //  nach außen, die Zahl oben zählt mit.
@@ -37,9 +38,10 @@ struct BadgeForgeView: View {
                 header
 
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3), spacing: 16) {
                         ForEach(Array(badges.enumerated()), id: \.element.id) { index, badge in
-                            ForgeTile(badge: badge, isForged: index < forged, reduceMotion: reduceMotion)
+                            // Ohne Dauer-Bewegung und Fortschritt: Hier zählt nur das Schmieden.
+                            BadgeTile(badge: badge, showUnlocked: index < forged, size: 72, live: false, showsProgress: false)
                         }
                     }
                     .padding(.vertical, 8)
@@ -120,74 +122,5 @@ struct BadgeForgeView: View {
         task?.cancel()
         withAnimation(Motion.easeOut(0.2)) { forged = badges.count }
         Haptics.success()
-    }
-}
-
-/// Ein Abzeichen im Schmiede-Moment: grauer Rohling, dann geschmiedet.
-private struct ForgeTile: View {
-    let badge: AwardBadge
-    let isForged: Bool
-    let reduceMotion: Bool
-
-    var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                Circle()
-                    .fill(isForged ? Theme.emberSoft : Theme.track)
-                Image(systemName: badge.symbol)
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(isForged ? Theme.ember : Theme.muted.opacity(0.5))
-            }
-            .frame(width: 56, height: 56)
-            // Kurzes Aufglühen beim Schmieden, endet wieder bei normaler Helligkeit.
-            .keyframeAnimator(initialValue: 0.0, trigger: isForged) { view, glow in
-                view.brightness(glow)
-            } keyframes: { _ in
-                KeyframeTrack {
-                    CubicKeyframe(reduceMotion ? 0 : 0.45, duration: 0.1)
-                    CubicKeyframe(0, duration: 0.4)
-                }
-            }
-            .background { ring }
-            .scaleEffect(isForged || reduceMotion ? 1 : 0.94)
-
-            Text(badge.title)
-                .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(isForged ? Theme.fg : Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(badge.detail)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Ring, der beim Schmieden nach außen läuft und verblasst. Unsichtbar davor und danach.
-    private var ring: some View {
-        Circle()
-            .stroke(Theme.ember, lineWidth: 2.5)
-            .keyframeAnimator(initialValue: RingFrame(), trigger: isForged) { view, frame in
-                view
-                    .scaleEffect(frame.scale)
-                    .opacity(frame.opacity)
-            } keyframes: { _ in
-                KeyframeTrack(\.scale) {
-                    MoveKeyframe(0.9)
-                    CubicKeyframe(1.6, duration: 0.5)
-                }
-                KeyframeTrack(\.opacity) {
-                    MoveKeyframe(reduceMotion ? 0 : 0.9)
-                    CubicKeyframe(0, duration: 0.5)
-                }
-            }
-    }
-
-    private struct RingFrame {
-        var scale = 1.0
-        var opacity = 0.0
     }
 }

@@ -315,6 +315,8 @@ struct StrongImportView: View {
             // die Engine danach aus dem Zwischenspeicher weiter.
             forgedBadges = BadgeCatalog.badges(engine: currentEngine())
                 .filter { $0.unlocked && $0.id != BadgeCatalog.introBadgeID && !before.contains($0.id) }
+            // Hier schon geschmiedet, also in „Erfolge“ nicht noch einmal.
+            BadgeSeen.markSeen(forgedBadges.map(\.id))
             isImporting = false
             if forgedBadges.isEmpty {
                 Haptics.success()
