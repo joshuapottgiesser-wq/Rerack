@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 30.10.2026
 
+**Erster Upload nach App Store Connect (30.10.2026, Joshi): Version 0.2 (1), „Uploaded to Apple“.** App-Eintrag heißt „Rerack“ (Name war frei), Benutzerzugriff Vollzugriff. Erste Versuche scheiterten mit ITMS-90683: Mit HealthKit-Capability verlangt Apple **beide** Erklärtexte, `NSHealthShareUsageDescription` **und** `NSHealthUpdateUsageDescription`, auch wenn die App nur liest (`toShare: []`). Lehre: Info-Schlüssel müssen auch in der Release-Konfiguration stehen und das Archiv muss neu gebaut werden. `ITSAppUsesNonExemptEncryption = NO` gesetzt. Health-Texte sind nur deutsch, vor dem Store-Start übersetzen (InfoPlist-Strings). Xcode-Änderungen (Team, Signing, HealthKit, Info-Schlüssel) liegen bei Joshi lokal und müssen noch gepusht werden.
+
 **Apple Developer Account freigeschaltet (Joshi).** Nächster Schritt: Xcode-Einrichtung (Team, Signing, HealthKit, `ITSAppUsesNonExemptEncryption`), App in App Store Connect anlegen, erster TestFlight-Upload.
 
 ## 29.10.2026
