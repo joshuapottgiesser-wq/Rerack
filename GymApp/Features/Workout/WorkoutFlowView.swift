@@ -2,6 +2,9 @@
 //  WorkoutFlowView.swift
 //
 //  Rahmen um ein laufendes Training: Übersicht → Lift-Fenster → Abschluss.
+//  Das Lift-Fenster liegt seit 30.10.2026 als eigenes Fenster über der Übersicht (vorher eine Seite im
+//  selben Navigationsstapel). Joshi: Einmal nach unten wischen soll zur Übersicht führen, erst ein zweites
+//  Mal minimiert das Training. Genau so verhalten sich zwei übereinanderliegende Fenster in iOS.
 //  `finish()` räumt offene Sätze auf, schließt das Training ab und baut die Zusammenfassung
 //  aus dem Stand vor und nach dem Training (`WorkoutSummary`).
 //
@@ -23,34 +26,39 @@ struct WorkoutFlowView: View {
     @State private var finished: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
-    @State private var path: [WorkoutExercise]
+    /// Übung, deren Lift-Fenster gerade offen ist. `nil` = Übersicht.
+    @State private var liftItem: WorkoutExercise?
+    /// Übung, die nach dem Schließen des Lift-Fensters gelöscht wird (letzte Übung im Lift-Fenster entfernt).
+    /// Erst nach dem Schließen, damit das Fenster nie auf eine gelöschte Übung zugreift.
+    @State private var pendingRemoval: WorkoutExercise?
     @State private var summary: WorkoutSummary?
 
-    /// `resumeItem`: Übung, die beim Minimieren im Lift-Fenster offen war. Dann öffnet das Training
-    /// direkt wieder dort, ohne Umweg über die Übersicht. Nur wenn die Übung noch zu diesem Training gehört.
-    init(workout: Workout, resumeItem: WorkoutExercise? = nil) {
+    init(workout: Workout) {
         _workout = Bindable(workout)
         _finished = State(initialValue: Self.loadHistory(workout.modelContext))
-        if let item = resumeItem, !item.isDeleted, item.modelContext != nil,
-           workout.items.contains(where: { $0 === item }) {
-            _path = State(initialValue: [item])
-        } else {
-            _path = State(initialValue: [])
-        }
     }
 
     var body: some View {
         ZStack {
-            NavigationStack(path: $path) {
+            NavigationStack {
                 WorkoutOverviewView(
                     workout: workout,
                     history: finished,
-                    onOpen: { item in path = [item] },
+                    onOpen: { item in liftItem = item },
                     onFinish: finish,
                     onDiscard: discard
                 )
-                .navigationDestination(for: WorkoutExercise.self) { item in
-                    LiftView(workout: workout, startItem: item, history: finished, onFinish: finish)
+                .sheet(item: $liftItem, onDismiss: removePending) { item in
+                    LiftView(workout: workout, startItem: item, history: finished, onFinish: finish,
+                             onRemoveLast: { removed in
+                                 pendingRemoval = removed
+                                 liftItem = nil
+                             })
+                    // Fenster bekommen die Umgebung nicht in jedem Fall mit, deshalb ausdrücklich weitergeben.
+                    .environment(coordinator)
+                    .environment(\.solidCards, FeatureFlags.solidWorkoutCards)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
                 }
             }
 
@@ -63,12 +71,6 @@ struct WorkoutFlowView: View {
             }
         }
         .animation(.spring(response: 0.45, dampingFraction: 0.86), value: summary != nil)
-        // Zurück in der Übersicht: Beim nächsten Öffnen nicht mehr ins Lift-Fenster springen.
-        .onChange(of: path) { _, newPath in
-            if newPath.isEmpty {
-                coordinator.resumeItem = nil
-            }
-        }
         // Auf dem Abschluss-Bildschirm nicht wegwischen, dort schließt „Weiter“.
         .interactiveDismissDisabled(summary != nil)
         // Feste Karten statt Glas im Training (siehe `FeatureFlags.solidWorkoutCards`).
@@ -112,7 +114,7 @@ struct WorkoutFlowView: View {
         // den Speicher geleert hat. Das Ergebnis passt genau zur Trainingsliste, die das Dashboard
         // danach anfragt, also wird dort nichts mehr neu gerechnet.
         let after = ProgressCache.shared.engine(workouts: others + [workout], weeklyGoal: weeklyGoal)
-        path = []
+        liftItem = nil
         summary = WorkoutSummary.make(workout: workout, before: before, after: after)
         Haptics.success()
     }
@@ -135,9 +137,21 @@ struct WorkoutFlowView: View {
         Task { await ActivityQuestTracker.shared.refresh() }
     }
 
+    /// Nach dem Schließen des Lift-Fensters: vorgemerkte Übung löschen.
+    private func removePending() {
+        guard let removed = pendingRemoval else { return }
+        pendingRemoval = nil
+        guard !removed.isDeleted else { return }
+        withAnimation(.snappy) {
+            workout.items.removeAll { $0 === removed }
+            context.delete(removed)
+            workout.renumber(workout.orderedItems)
+        }
+        try? context.save()
+    }
+
     private func discard() {
         finishCardio()
-        coordinator.resumeItem = nil
         RestTimerService.stop()
         context.delete(workout)
         try? context.save()

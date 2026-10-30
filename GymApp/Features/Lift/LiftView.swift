@@ -15,10 +15,11 @@ struct LiftView: View {
     @Bindable var workout: Workout
     let history: [Workout]
     var onFinish: () -> Void
+    /// Letzte Übung im Lift-Fenster entfernt: Fenster schließen, gelöscht wird danach (`WorkoutFlowView`).
+    var onRemoveLast: (WorkoutExercise) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @Environment(WorkoutCoordinator.self) private var coordinator
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
     @AppStorage("hideExerciseDemo") private var hideDemo = false
@@ -57,13 +58,15 @@ struct LiftView: View {
         WeightStep.step(equipment: library.first { $0.name == current.name }?.equipment, fine: fineSteps)
     }
 
-    init(workout: Workout, startItem: WorkoutExercise, history: [Workout], onFinish: @escaping () -> Void) {
+    init(workout: Workout, startItem: WorkoutExercise, history: [Workout], onFinish: @escaping () -> Void,
+         onRemoveLast: @escaping (WorkoutExercise) -> Void) {
         _workout = Bindable(workout)
         self.history = history
         self.onFinish = onFinish
+        self.onRemoveLast = onRemoveLast
         _current = State(initialValue: startItem)
-        // Wurde die Start-Übung im Lift-Fenster entfernt, steht sie noch im Navigationspfad und SwiftUI
-        // kann diesen init erneut aufrufen. Dann nichts mehr von ihr lesen (gelöschte Objekte können abstürzen).
+        // Wurde die Start-Übung im Lift-Fenster entfernt, kann SwiftUI diesen init beim Schließen erneut
+        // aufrufen. Dann nichts mehr von ihr lesen (gelöschte Objekte können abstürzen).
         // Die Werte hier zählen ohnehin nur beim ersten Aufbau, danach gilt der gespeicherte Zustand.
         guard !startItem.isDeleted, startItem.modelContext != nil else { return }
         let first = startItem.orderedSets.first { !$0.done }
@@ -186,8 +189,6 @@ struct LiftView: View {
         }
         .onAppear {
             RestTimerService.requestNotificationPermission()
-            // Merken, wo man ist: Nach Minimieren und „Training fortsetzen“ geht es hier weiter.
-            coordinator.resumeItem = current
         }
         .sheet(item: $editingSet) { set in
             SetEditSheet(
@@ -518,8 +519,8 @@ struct LiftView: View {
                 title: L("KILO · BEIDE SEITEN", "KG · BOTH SIDES"),
                 value: Fmt.kg(weight),
                 hint: "± " + Fmt.kg(step) + " kg",
-                minus: { weight = InputLimits.weight(weight - step) },
-                plus: { weight = InputLimits.weight(weight + step) },
+                minus: { changeWeight(to: weight - step) },
+                plus: { changeWeight(to: weight + step) },
                 minusLabel: L("\(Fmt.kg(step)) kg weniger", "\(Fmt.kg(step)) kg less"),
                 plusLabel: L("\(Fmt.kg(step)) kg mehr", "\(Fmt.kg(step)) kg more"),
                 editLabel: L("Gewicht eintippen", "Type weight"),
@@ -562,8 +563,8 @@ struct LiftView: View {
                 title: L("KILO", "KG"),
                 value: Fmt.kg(weight),
                 hint: "± " + Fmt.kg(step) + " kg",
-                minus: { weight = InputLimits.weight(weight - step) },
-                plus: { weight = InputLimits.weight(weight + step) },
+                minus: { changeWeight(to: weight - step) },
+                plus: { changeWeight(to: weight + step) },
                 minusLabel: L("\(Fmt.kg(step)) kg weniger", "\(Fmt.kg(step)) kg less"),
                 plusLabel: L("\(Fmt.kg(step)) kg mehr", "\(Fmt.kg(step)) kg more"),
                 editLabel: L("Gewicht eintippen", "Type weight"),
@@ -591,7 +592,7 @@ struct LiftView: View {
         switch kind {
         case .weight:
             NumberEntrySheet(title: L("Gewicht", "Weight"), unit: "kg", initialValue: Fmt.kg(weight), allowsDecimal: true) { value in
-                weight = InputLimits.weight(value)
+                changeWeight(to: value)
             }
         case .reps:
             NumberEntrySheet(title: splitSides ? L("Wiederholungen links", "Reps left") : L("Wiederholungen", "Reps"),
@@ -827,7 +828,7 @@ struct LiftView: View {
         }
 
         if let next = activeSet {
-            // Nächster Satz übernimmt das gerade benutzte Gewicht, wenn er gleich geplant war.
+            // Der nächste Satz hat das Gewicht schon, wenn es vorher verstellt wurde (`changeWeight`).
             load(next)
         }
         let end = Date.now.addingTimeInterval(Double(restSeconds))
@@ -877,16 +878,8 @@ struct LiftView: View {
             switchTo(next)
             delete(removed)
         } else {
-            // Letzte Übung: erst zurück zur Übersicht, dann löschen, wenn dieses Fenster weg ist.
-            dismiss()
-            let workout = workout
-            let context = context
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                workout.items.removeAll { $0 === removed }
-                context.delete(removed)
-                workout.renumber(workout.orderedItems)
-                try? context.save()
-            }
+            // Letzte Übung: Fenster schließen, gelöscht wird erst, wenn es weg ist (vorher fest 0,45 s gewartet).
+            onRemoveLast(removed)
         }
     }
 
@@ -901,7 +894,6 @@ struct LiftView: View {
 
     private func switchTo(_ item: WorkoutExercise) {
         Haptics.tap()
-        coordinator.resumeItem = item
         withAnimation(.snappy) {
             current = item
             justRecord = nil
@@ -912,6 +904,31 @@ struct LiftView: View {
                 weight = SeedData.startWeight(for: item.name)
                 reps = 8
                 repsRight = 8
+            }
+        }
+    }
+
+    /// Gewicht des aktuellen Satzes ändern (− / +, Gedrückthalten, Eintippen). Die folgenden offenen Sätze
+    /// ändern sich um denselben Betrag mit (Joshi, 30.10.2026: wer im ersten Satz erhöht, will das meist auch
+    /// im zweiten). Um den Betrag statt auf denselben Wert, damit geplante Pyramiden erhalten bleiben; bei
+    /// gleich schweren Sätzen ist das Ergebnis dasselbe. Erledigte Sätze bleiben unberührt.
+    /// Gespeichert wird beim nächsten Abhaken, nicht bei jedem Tippen.
+    private func changeWeight(to value: Double) {
+        let newWeight = InputLimits.weight(value)
+        let delta = newWeight - weight
+        weight = newWeight
+        guard delta != 0, let active = activeSet else { return }
+        // Auch der aktuelle Satz merkt sich das Gewicht, damit es beim Wechsel zu einer anderen Übung
+        // und zurück nicht auf den alten Plan springt.
+        active.weight = newWeight
+        if active.rightWeight != nil {
+            active.rightWeight = newWeight
+        }
+        let following = current.orderedSets.drop(while: { $0 !== active }).dropFirst()
+        for set in following where !set.done {
+            set.weight = InputLimits.weight(set.weight + delta)
+            if set.rightWeight != nil {
+                set.rightWeight = set.weight
             }
         }
     }

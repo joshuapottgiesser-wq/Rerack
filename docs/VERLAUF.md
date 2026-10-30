@@ -4,6 +4,11 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 30.10.2026
 
+**Wischen und Gewicht im Training (Joshi, 30.10.2026, ungetestet, Code-Stand 30.10.2026, 16:04):**
+- **Wischen:** Lift-Fenster ist jetzt ein eigenes Fenster (`.sheet(item: $liftItem)`) über der Übersicht statt einer Seite im `NavigationStack`. Einmal runterwischen → Übersicht, noch einmal → Training minimiert. „Training fortsetzen“ öffnet deshalb immer die Übersicht; `WorkoutCoordinator.resumeItem` (Fortsetzen direkt im Lift-Fenster, 26.10.2026) ist entfernt. Letzte Übung im Lift-Fenster entfernen: Fenster schließt, gelöscht wird im `onDismiss` (`removePending`) statt nach fest 0,45 s.
+- **Gewicht:** `LiftView.changeWeight(to:)` (−/+, Gedrückthalten, Eintippen) ändert die folgenden offenen Sätze um denselben Betrag mit und merkt das Gewicht am aktuellen Satz. Vorher lud der nächste Satz nach dem Abhaken sein altes geplantes Gewicht. Wiederholungen werden nicht übertragen.
+- **Testen:** Training starten, Übung öffnen, runterwischen (Übersicht?), nochmal (minimiert?), „Training fortsetzen“. Gewicht in Satz 1 erhöhen → Satzliste zeigt Satz 2/3 mit erhöht; abhaken → Satz 2 startet mit neuem Gewicht. Letzte Übung im Lift-Fenster über „…“ entfernen. Übung hinzufügen im Lift-Fenster.
+
 **Erster Upload nach App Store Connect (30.10.2026, Joshi): Version 0.2 (1), „Uploaded to Apple“.** App-Eintrag heißt „Rerack“ (Name war frei), Benutzerzugriff Vollzugriff. Erste Versuche scheiterten mit ITMS-90683: Mit HealthKit-Capability verlangt Apple **beide** Erklärtexte, `NSHealthShareUsageDescription` **und** `NSHealthUpdateUsageDescription`, auch wenn die App nur liest (`toShare: []`). Lehre: Info-Schlüssel müssen auch in der Release-Konfiguration stehen und das Archiv muss neu gebaut werden. `ITSAppUsesNonExemptEncryption = NO` gesetzt. Health-Texte sind nur deutsch, vor dem Store-Start übersetzen (InfoPlist-Strings). Xcode-Änderungen (Team, Signing, HealthKit, Info-Schlüssel) liegen bei Joshi lokal und müssen noch gepusht werden.
 
 **Apple Developer Account freigeschaltet (Joshi).** Nächster Schritt: Xcode-Einrichtung (Team, Signing, HealthKit, `ITSAppUsesNonExemptEncryption`), App in App Store Connect anlegen, erster TestFlight-Upload.
