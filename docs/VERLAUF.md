@@ -2,6 +2,10 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 30.10.2026
+
+**Apple Developer Account freigeschaltet (Joshi).** Nächster Schritt: Xcode-Einrichtung (Team, Signing, HealthKit, `ITSAppUsesNonExemptEncryption`), App in App Store Connect anlegen, erster TestFlight-Upload.
+
 ## 29.10.2026
 
 **Rerack-eigene Abzeichen ohne Import (Code-Stand 29.10.2026, 21:43, ungetestet):** `WorkoutSnapshot.fromStrong` (`importSource == "strong"`). Früher Vogel (jetzt eigene Zählung: Wochen mit vollem Rerack-Training Mo–Mi), Jahresringe, Jahrestag und Gleichgewicht zählen nur Rerack-Trainings; eigene Sicherungen (`backup`) zählen als Rerack. `StrongImportView` leert nach dem Import den `ProgressCache`, weil der Import alte Trainings nachträglich markieren kann. **Achtung:** Trainings aus Joshis erstem Strong-Import sind noch nicht markiert und zählen bis zu einem erneuten Import als Rerack.

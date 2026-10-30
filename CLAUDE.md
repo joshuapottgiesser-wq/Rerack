@@ -86,7 +86,7 @@ Details stehen in `README.md`.
 ## Offene Punkte
 
 1. **Vor TestFlight testen (wichtigster Punkt):** erster Start mit `SchemaV2` auf Joshis iPhone mit allen Trainings (vorher CSV-Export), ein komplettes Training, XP/Comeback gegen den Strong-Verlauf. Fast alles seit 25.10.2026 ist nur gebaut, nicht im Detail getestet (Liste in `docs/VERLAUF.md`).
-2. **TestFlight-Vorbereitung:** `ITSAppUsesNonExemptEncryption = NO`, Build-Nummer pro Upload erhöhen, Team/Signing, HealthKit-Capability + `NSHealthShareUsageDescription` (Joshi in Xcode, Text-Vorschlag in `docs/ENTSCHEIDUNGEN.md` → Wochen-Quests). Braucht den Apple Developer Account (99 $/Jahr; beantragt am Montag 26.10.2026, Dokumente eingereicht, Stand 29.10.2026 noch nicht freigeschaltet, Joshi ruft am 30.10. an).
+2. **TestFlight-Vorbereitung:** `ITSAppUsesNonExemptEncryption = NO`, Build-Nummer pro Upload erhöhen, Team/Signing, HealthKit-Capability + `NSHealthShareUsageDescription` (Joshi in Xcode, Text-Vorschlag in `docs/ENTSCHEIDUNGEN.md` → Wochen-Quests). **Apple Developer Account ist seit 30.10.2026 da (Joshi).** Damit jetzt möglich: TestFlight, CloudKit (In-App-Feedback, Challenges), SharePlay, HealthKit auf dem Gerät. Freunde sind externe Tester (bis 10.000, erster Build braucht Beta App Review), interne Tester müssen App-Store-Connect-Nutzer im Team sein (bis 100). Builds laufen nach 90 Tagen ab. Bundle-ID `de.joshi.gymapp` ist nach dem ersten Upload fest.
 3. Q1 Tests für XP/Comeback/Import (braucht einmal Xcode für das Test-Target). Weitere offene Code-Review-Befunde: Q5, Q6, Q8, Q9.
 4. Design-Kritik: Dynamic Type (P1), Glas auf Inhaltskarten (P3, im Training seit 29.10.2026 feste Flächen), Schnellstart (P3).
 5. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“).
