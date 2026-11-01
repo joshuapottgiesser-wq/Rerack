@@ -949,18 +949,17 @@ struct LiftView: View {
         }
     }
 
-    /// Coach-Vorschlag übernehmen: Gewicht wie mit − / + (die folgenden Sätze ziehen mit), Wiederholungen
-    /// für alle offenen Sätze mit dem neuen Gewicht, damit der Plan der Einheit zum Vorschlag passt.
+    /// Coach-Vorschlag übernehmen: Gewicht wie mit − / + (die folgenden Sätze ziehen mit). Wiederholungen nur,
+    /// wenn der Coach ein Ziel nennt (zurück nach dem leichten Training), sonst gilt: so viele wie möglich.
     private func applyCoach(_ suggestion: CoachSuggestion) {
-        if suggestion.weight > 0 {
-            changeWeight(to: suggestion.weight)
-        }
-        reps = suggestion.reps
-        repsRight = suggestion.reps
+        changeWeight(to: suggestion.weight)
+        guard let target = suggestion.reps else { return }
+        reps = target
+        repsRight = target
         for set in current.orderedSets where !set.done && abs(set.weight - weight) < 0.01 {
-            set.reps = suggestion.reps
+            set.reps = target
             if set.rightReps != nil {
-                set.rightReps = suggestion.reps
+                set.rightReps = target
             }
         }
     }

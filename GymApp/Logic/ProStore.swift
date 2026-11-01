@@ -38,7 +38,7 @@ enum ProFeature: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .coach: return L("Vorschlag für Gewicht und Wiederholungen vor jeder Übung.", "A suggested weight and reps before every exercise.")
+        case .coach: return L("Erkennt Plateaus und sagt dir, wann mehr Gewicht dran ist.", "Spots plateaus and tells you when to add weight.")
         case .trainTogetherHost: return L("Gemeinsam trainieren, Eingeladene brauchen kein Pro.", "Train together, invited friends don't need Pro.")
         case .insights: return L("Muskelbalance, Plateaus, Jahresrückblick.", "Muscle balance, plateaus, year in review.")
         case .splitSides: return L("Links und rechts einzeln, die stärkere Seite wird zum Ziel.", "Left and right on their own, the stronger side sets the goal.")

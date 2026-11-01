@@ -1,8 +1,9 @@
 //
 //  CoachCard.swift
 //
-//  Coach-Karte im Lift-Fenster (Pro, Joshi 01.11.2026): „Heute 82,5 kg × 8“ mit einem Satz Begründung
-//  und „Übernehmen“. Erscheint vor dem ersten Satz einer Übung, wenn es einen Verlauf gibt.
+//  Coach-Karte im Lift-Fenster (Pro, Joshi 01.11.2026): z. B. „Heute 85 kg“ mit Begründung und „Übernehmen“.
+//  Erscheint nur vor dem ersten Satz und nur, wenn der Coach etwas zu sagen hat (Steigern, Plateau,
+//  zurück nach dem leichten Training). Läuft das Training normal, bleibt sie weg.
 //  Eigene Ansicht, damit der Vorschlag nicht bei jedem Tippen auf − / + neu gesucht wird: Das Verzeichnis
 //  der letzten Einheiten liegt im `ProgressCache`, hier wird nur noch gerechnet.
 //  Solange `FeatureFlags.proPaywall` aus ist, sieht jeder den Vorschlag.
@@ -20,8 +21,8 @@ struct CoachCard: View {
     var onLocked: () -> Void
 
     private var suggestion: CoachSuggestion? {
-        guard let recent = ProgressCache.shared.recentSides(for: exercise), let last = recent.first else { return nil }
-        return Coach.suggest(last: last, previous: recent.count > 1 ? recent[1] : [], step: step)
+        guard let sessions = ProgressCache.shared.recentSessions(for: exercise) else { return nil }
+        return Coach.suggest(sessions: sessions, step: step)
     }
 
     var body: some View {
@@ -35,15 +36,30 @@ struct CoachCard: View {
     }
 
     private func headline(_ s: CoachSuggestion) -> String {
-        s.weight > 0
-            ? L("Heute \(Fmt.kg(s.weight)) kg × \(s.reps)", "Today \(Fmt.kg(s.weight)) kg × \(s.reps)")
-            : L("Heute \(s.reps) Wiederholungen", "Today \(s.reps) reps")
+        let kg = Fmt.kg(s.weight)
+        switch s.kind {
+        case .increase:
+            return L("Heute \(kg) kg", "Today \(kg) kg")
+        case .deload:
+            return L("Leichter Tag: \(kg) kg", "Light day: \(kg) kg")
+        case .returnAfterDeload:
+            let reps = s.reps.map { " × \($0)" } ?? ""
+            return L("Zurück auf \(kg) kg\(reps)", "Back to \(kg) kg\(reps)")
+        }
+    }
+
+    private func symbol(_ kind: CoachSuggestion.Kind) -> String {
+        switch kind {
+        case .increase: return "arrow.up.circle.fill"
+        case .deload: return "arrow.down.circle.fill"
+        case .returnAfterDeload: return "arrow.uturn.up.circle.fill"
+        }
     }
 
     private func card(_ s: CoachSuggestion) -> some View {
-        let applied = abs(weight - s.weight) < 0.01 && reps == s.reps
+        let applied = abs(weight - s.weight) < 0.01 && (s.reps == nil || reps == s.reps)
         return HStack(alignment: .center, spacing: 12) {
-            Image(systemName: s.kind == .increase ? "arrow.up.circle.fill" : "wand.and.stars")
+            Image(systemName: symbol(s.kind))
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(Theme.violet)
                 .frame(width: 40, height: 40)
@@ -104,7 +120,7 @@ struct CoachCard: View {
                     Text(L("Coach: Vorschlag für heute", "Coach: today's suggestion"))
                         .font(.system(size: 15, weight: .heavy))
                         .foregroundStyle(Theme.fg)
-                    Text(L("Mit Pro siehst du, was du heute heben solltest.", "With Pro you see what to lift today."))
+                    Text(L("Der Coach hat einen Vorschlag für diese Übung.", "The coach has a suggestion for this exercise."))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.muted)
                 }

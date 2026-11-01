@@ -45,7 +45,7 @@ final class ProgressCache {
     /// die Übungen nach, bis sie fündig wurde, bei seltenen Übungen alle 336. Jetzt einmal aus den Kopien.
     @ObservationIgnored private var lastSetsIndex: [String: [SetSides]]?
     /// Pro Übung die erledigten Sätze der letzten zwei Einheiten, neueste zuerst. Für den Coach (01.11.2026).
-    @ObservationIgnored private var recentSetsIndex: [String: [[SetSides]]]?
+    @ObservationIgnored private var recentSetsIndex: [String: [CoachSession]]?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -144,21 +144,24 @@ final class ProgressCache {
         return lastSetsIndex?[name] ?? []
     }
 
-    /// Erledigte Sätze der letzten zwei Einheiten einer Übung, neueste zuerst (für den Coach).
+    /// Frühere Einheiten einer Übung mit Datum, neueste zuerst, höchstens `coachSessions` (für den Coach).
     /// `nil` = gerade keine Berechnung im Speicher, leer = Übung noch nie gemacht.
-    func recentSides(for name: String) -> [[SetSides]]? {
+    func recentSessions(for name: String) -> [CoachSession]? {
         guard let engine = cached else { return nil }
         if recentSetsIndex == nil {
-            var index: [String: [[SetSides]]] = [:]
+            var index: [String: [CoachSession]] = [:]
             for workout in engine.snapshots.sorted(by: { $0.startedAt > $1.startedAt }) {
-                for item in workout.items where !item.doneSets.isEmpty && (index[item.name]?.count ?? 0) < 2 {
-                    index[item.name, default: []].append(item.doneSets.map(\.side))
+                for item in workout.items where !item.doneSets.isEmpty && (index[item.name]?.count ?? 0) < Self.coachSessions {
+                    index[item.name, default: []].append(CoachSession(date: workout.startedAt, sets: item.doneSets.map(\.side)))
                 }
             }
             recentSetsIndex = index
         }
         return recentSetsIndex?[name] ?? []
     }
+
+    /// So viele frühere Einheiten pro Übung bekommt der Coach. Reicht für 3 Wochen Plateau bei 4 Einheiten pro Woche.
+    static let coachSessions = 12
 
     /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
     func liftHistory(for workout: Workout) -> HistoryBookCache {
