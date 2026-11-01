@@ -28,6 +28,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - **Code-Stand in der App:** Einstellungen ganz unten zeigen Version (Build), „Code-Stand“ (`GymApp/App/BuildInfo.swift`) und „Gebaut“ (wann Xcode gebaut hat). Vor jedem Commit mit Swift-Änderungen `sh scripts/stamp-build.sh` ausführen und Joshi nach dem Push den Code-Stand nennen, damit er ihn nach dem Neustart vergleichen kann. (Ein automatischer Git-Hook dafür wurde von der Sandbox blockiert.)
 - Neue Swift-Dateien im Ordner `GymApp/` erkennt Xcode automatisch (synchronisierter Ordner). Fallback: `project.yml` mit XcodeGen.
 - `project.pbxproj` nur ändern, wenn nötig, und Joshi vorher Bescheid geben. Eigene Xcode-Einstellungen (Team, Signing, Capabilities) committet Joshi selbst (Lehre vom 27.10.2026, Pull scheiterte an lokalen Xcode-Änderungen).
+- **Server-Überlegungen:** immer CloudKit **und Supabase** vergleichen (Joshi, 01.11.2026). Stand: CloudKit für Feedback, Challenges und Gym-Wand; Supabase, sobald Android, Partner-Gyms oder Prüfungen auf dem Server nötig sind.
 - Performance immer in Release bzw. vom Homescreen gestartet beurteilen, nicht mit angehängtem Debugger; messen mit Instruments (Time Profiler, SwiftUI).
 
 ## Code-Konventionen
