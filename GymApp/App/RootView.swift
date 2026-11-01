@@ -116,6 +116,8 @@ struct RootView: View {
             syncTrainingSession()
         }
         .task {
+            // Rerack Pro: Käufe und Verlängerungen mitbekommen. Tut nichts, solange Pro ausgeschaltet ist.
+            ProStore.shared.start()
             syncTrainingSession()
             guard !onboardingDone else { return }
             let count = (try? context.fetchCount(FetchDescriptor<Workout>())) ?? 0

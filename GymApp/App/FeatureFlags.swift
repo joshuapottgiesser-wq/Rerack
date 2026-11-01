@@ -16,4 +16,10 @@ enum FeatureFlags {
     /// nicht ganz flüssig). Glas auf vielen Inhaltskarten ist teuer beim Scrollen, Wischen und bei Animationen.
     /// Zum Vergleichen auf `false` setzen. Gilt nur im Trainingsfenster, Dashboard und Tabs bleiben Glas.
     static let solidWorkoutCards = true
+
+    /// Rerack Pro (Joshi, 01.11.2026: Start kostenlos, Pro später). Solange `false`, ist jede Pro-Funktion frei
+    /// und die Paywall erscheint nie, auch nicht in TestFlight. **Erst einschalten, wenn** die Produkte in App Store
+    /// Connect angelegt sind, der Vertrag für kostenpflichtige Apps läuft und `ProStore.privacyPolicyURL` gesetzt ist.
+    /// Konzept: https://claude.ai/artifact/FmnxwepHNFcPJpC3EzsPYu
+    static let proPaywall = false
 }

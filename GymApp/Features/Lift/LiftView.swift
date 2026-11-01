@@ -41,6 +41,8 @@ struct LiftView: View {
     @State private var confirmRemoveCurrent = false
     /// Erledigter Satz, der gerade bearbeitet wird.
     @State private var editingSet: SetEntry?
+    /// Pro-Funktion, für die gerade die Paywall offen ist (nur wenn `FeatureFlags.proPaywall` an ist).
+    @State private var paywallFeature: ProFeature?
     /// Bestwerte aus allen früheren Trainings. Ändert sich während des Trainings nicht,
     /// wird deshalb nur einmal pro Training berechnet statt bei jedem Tippen auf − / + oder Öffnen
     /// des Lift-Fensters. Liegt im `ProgressCache`, damit Minimieren sie nicht verwirft.
@@ -203,6 +205,7 @@ struct LiftView: View {
         .sheet(isPresented: $showPicker, onDismiss: afterPicker) {
             ExercisePickerSheet(workout: workout, history: history)
         }
+        .proPaywall($paywallFeature)
     }
 
     private func nextUpText() -> String {
@@ -246,7 +249,14 @@ struct LiftView: View {
             // Mehr-Menü: aktuelle Übung entfernen, z. B. wenn die falsche Übung gewählt wurde.
             Menu {
                 // Getrennte Seiten pro Übung (Joshi, 28.10.2026). Gilt ab jetzt für jedes Training mit dieser Übung.
-                Toggle(isOn: Binding(get: { splitSides }, set: { setSplitSides($0) })) {
+                // Einschalten ist Pro (Joshi, 01.11.2026), Ausschalten geht immer.
+                Toggle(isOn: Binding(get: { splitSides }, set: { split in
+                    if split && !ProStore.shared.isUnlocked(.splitSides) {
+                        paywallFeature = .splitSides
+                    } else {
+                        setSplitSides(split)
+                    }
+                })) {
                     Label(L("Seiten getrennt tracken", "Track sides separately"), systemImage: "arrow.left.and.right")
                 }
                 Button(role: .destructive) {

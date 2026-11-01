@@ -2,6 +2,10 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 01.11.2026
+
+**Rerack Pro, Technik eingebaut und ausgeschaltet (ungetestet, Code-Stand 01.11.2026, 22:51):** Konzept https://claude.ai/artifact/FmnxwepHNFcPJpC3EzsPYu. `FeatureFlags.proPaywall = false` → jede Pro-Funktion frei, keine Paywall, kein StoreKit-Aufruf beim Start. `Logic/ProStore.swift` (StoreKit 2: Produkte, Kauf, Wiederherstellen, `Transaction.updates`, `currentEntitlements`; IDs `de.joshi.gymapp.pro.monthly|yearly|lifetime`; `termsURL` = Apples Standard-EULA, `privacyPolicyURL` fehlt noch) und `ProFeature` (nur `isAvailable` wird auf der Paywall gezeigt, heute nur getrennte Seiten). `Features/Pro/ProPaywallView.swift` (Paywall + `.proPaywall($feature)`). Gesperrt bei eingeschaltetem Pro: **Seiten getrennt einschalten** (Ausschalten geht immer). Einstellungen → Entwicklung → „Pro-Paywall ansehen“ (nur Xcode-Builds). `RootView` ruft `ProStore.shared.start()`.
+
 ## 30.10.2026
 
 **Wischen und Gewicht im Training (Joshi, 30.10.2026, ungetestet, Code-Stand 30.10.2026, 16:04):**

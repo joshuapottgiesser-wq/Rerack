@@ -28,6 +28,8 @@ struct SettingsView: View {
     @State private var removedImportCount: Int?
     @State private var exportDocument: CSVDocument?
     @State private var showExporter = false
+    /// Nur in Xcode-Builds: Paywall ansehen, auch wenn Pro noch ausgeschaltet ist.
+    @State private var showPaywallPreview = false
     @State private var exportMessage: String?
     @State private var showIntro = false
 
@@ -264,6 +266,22 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                         .glassCard(padding: 16)
+                        Button {
+                            showPaywallPreview = true
+                        } label: {
+                            HStack {
+                                Label(L("Pro-Paywall ansehen", "Preview Pro paywall"), systemImage: "star.circle.fill")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(Theme.fg)
+                                Spacer()
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .glassCard(padding: 16)
+                        .sheet(isPresented: $showPaywallPreview) {
+                            ProPaywallView(feature: .splitSides)
+                        }
                         Text(L("Nur in Builds aus Xcode sichtbar.", "Only visible in builds from Xcode."))
                             .font(AppFont.label)
                             .foregroundStyle(Theme.muted)
