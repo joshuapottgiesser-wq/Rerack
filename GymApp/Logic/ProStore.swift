@@ -20,8 +20,8 @@ enum ProFeature: String, CaseIterable, Identifiable {
 
     var isAvailable: Bool {
         switch self {
-        case .splitSides: return true
-        case .coach, .trainTogetherHost, .insights, .themes, .widgets: return false
+        case .splitSides, .coach: return true
+        case .trainTogetherHost, .insights, .themes, .widgets: return false
         }
     }
 
@@ -38,7 +38,7 @@ enum ProFeature: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .coach: return L("Vorschlag fürs nächste Gewicht vor jedem Satz.", "A suggested weight before every set.")
+        case .coach: return L("Vorschlag für Gewicht und Wiederholungen vor jeder Übung.", "A suggested weight and reps before every exercise.")
         case .trainTogetherHost: return L("Gemeinsam trainieren, Eingeladene brauchen kein Pro.", "Train together, invited friends don't need Pro.")
         case .insights: return L("Muskelbalance, Plateaus, Jahresrückblick.", "Muscle balance, plateaus, year in review.")
         case .splitSides: return L("Links und rechts einzeln, die stärkere Seite wird zum Ziel.", "Left and right on their own, the stronger side sets the goal.")

@@ -44,6 +44,8 @@ final class ProgressCache {
     /// Vorher sortierte die Übungssuche bei jedem Antippen den ganzen Verlauf und lud Training für Training
     /// die Übungen nach, bis sie fündig wurde, bei seltenen Übungen alle 336. Jetzt einmal aus den Kopien.
     @ObservationIgnored private var lastSetsIndex: [String: [SetSides]]?
+    /// Pro Übung die erledigten Sätze der letzten zwei Einheiten, neueste zuerst. Für den Coach (01.11.2026).
+    @ObservationIgnored private var recentSetsIndex: [String: [[SetSides]]]?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -93,6 +95,7 @@ final class ProgressCache {
         cached = engine
         cachedKey = key
         lastSetsIndex = nil
+        recentSetsIndex = nil
         return engine
     }
 
@@ -141,6 +144,22 @@ final class ProgressCache {
         return lastSetsIndex?[name] ?? []
     }
 
+    /// Erledigte Sätze der letzten zwei Einheiten einer Übung, neueste zuerst (für den Coach).
+    /// `nil` = gerade keine Berechnung im Speicher, leer = Übung noch nie gemacht.
+    func recentSides(for name: String) -> [[SetSides]]? {
+        guard let engine = cached else { return nil }
+        if recentSetsIndex == nil {
+            var index: [String: [[SetSides]]] = [:]
+            for workout in engine.snapshots.sorted(by: { $0.startedAt > $1.startedAt }) {
+                for item in workout.items where !item.doneSets.isEmpty && (index[item.name]?.count ?? 0) < 2 {
+                    index[item.name, default: []].append(item.doneSets.map(\.side))
+                }
+            }
+            recentSetsIndex = index
+        }
+        return recentSetsIndex?[name] ?? []
+    }
+
     /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
     func liftHistory(for workout: Workout) -> HistoryBookCache {
         if let entry = liftHistoryCache, entry.owner === workout {
@@ -158,6 +177,7 @@ final class ProgressCache {
         cached = nil
         cachedKey = nil
         lastSetsIndex = nil
+        recentSetsIndex = nil
         snapshots = [:]
         liftHistoryCache = nil
         version += 1

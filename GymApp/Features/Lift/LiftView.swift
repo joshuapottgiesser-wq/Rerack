@@ -149,6 +149,12 @@ struct LiftView: View {
                     setsCard
 
                     if activeSet != nil {
+                        // Coach (Pro): Vorschlag vor dem ersten Satz der Übung, danach nicht mehr im Weg.
+                        if !current.sets.contains(where: \.done) {
+                            CoachCard(exercise: current.name, step: weightStep, weight: weight, reps: reps,
+                                      onApply: applyCoach, onLocked: { paywallFeature = .coach })
+                                .id("coach-" + current.name)
+                        }
                         steppers
                         if splitSides {
                             imbalanceHint
@@ -939,6 +945,22 @@ struct LiftView: View {
             set.weight = InputLimits.weight(set.weight + delta)
             if set.rightWeight != nil {
                 set.rightWeight = set.weight
+            }
+        }
+    }
+
+    /// Coach-Vorschlag übernehmen: Gewicht wie mit − / + (die folgenden Sätze ziehen mit), Wiederholungen
+    /// für alle offenen Sätze mit dem neuen Gewicht, damit der Plan der Einheit zum Vorschlag passt.
+    private func applyCoach(_ suggestion: CoachSuggestion) {
+        if suggestion.weight > 0 {
+            changeWeight(to: suggestion.weight)
+        }
+        reps = suggestion.reps
+        repsRight = suggestion.reps
+        for set in current.orderedSets where !set.done && abs(set.weight - weight) < 0.01 {
+            set.reps = suggestion.reps
+            if set.rightReps != nil {
+                set.rightReps = suggestion.reps
             }
         }
     }
