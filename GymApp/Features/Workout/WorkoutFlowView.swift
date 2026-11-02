@@ -44,11 +44,18 @@ struct WorkoutFlowView: View {
                 WorkoutOverviewView(
                     workout: workout,
                     history: finished,
-                    onOpen: { item in liftItem = item },
+                    onOpen: { item in
+                        // Sofort melden: Ab jetzt darf eine fremde Änderung diese Übung nicht mehr löschen.
+                        TogetherService.shared.setCurrentExercise(item.name)
+                        liftItem = item
+                    },
                     onFinish: finish,
                     onDiscard: discard
                 )
-                .sheet(item: $liftItem, onDismiss: removePending) { item in
+                .sheet(item: $liftItem, onDismiss: {
+                    TogetherService.shared.setCurrentExercise(nil)
+                    removePending()
+                }) { item in
                     LiftView(workout: workout, startItem: item, history: finished, onFinish: finish,
                              onRemoveLast: { removed in
                                  pendingRemoval = removed
@@ -64,6 +71,7 @@ struct WorkoutFlowView: View {
 
             if let summary {
                 WorkoutSummaryView(summary: summary) {
+                    TogetherService.shared.leave()
                     coordinator.close()
                 }
                 .transition(.move(edge: .bottom))
@@ -75,6 +83,8 @@ struct WorkoutFlowView: View {
         .interactiveDismissDisabled(summary != nil)
         // Feste Karten statt Glas im Training (siehe `FeatureFlags.solidWorkoutCards`).
         .environment(\.solidCards, FeatureFlags.solidWorkoutCards)
+        // Train Together: Änderungen am Training melden. Tut ohne Sitzung nichts.
+        .background(TogetherSync(workout: workout))
     }
 
     private func finish() {
@@ -90,6 +100,9 @@ struct WorkoutFlowView: View {
         let others = finished.filter { $0 !== workout }
         // Stand vor dem Training: meist schon im Zwischenspeicher, weil das Dashboard ihn berechnet hat.
         let before = ProgressCache.shared.engine(workouts: others, weeklyGoal: weeklyGoal)
+
+        // Das Aufräumen gleich darf bei Train Together nicht als „Übung entfernt“ beim anderen ankommen.
+        TogetherService.shared.workoutWillFinish()
 
         // Offene Sätze und leere Übungen aufräumen.
         let openSets = workout.items.flatMap { $0.sets.filter { !$0.done } }
@@ -107,6 +120,7 @@ struct WorkoutFlowView: View {
         RestTimerService.stop()
         // Training vorbei: Instagram & Co. werden nicht mehr umgeleitet.
         TrainingSession.ended()
+        TogetherService.shared.workoutDidFinish()
 
         // Stand NACH dem Training über den Zwischenspeicher: Liest nur dieses eine Training neu,
         // alle anderen kommen als fertige Kopie. Vorher wurde hier der ganze Verlauf neu gelesen
@@ -151,6 +165,8 @@ struct WorkoutFlowView: View {
     }
 
     private func discard() {
+        // Zuerst, damit der Dienst nie ein gelöschtes Training anfasst.
+        TogetherService.shared.leave()
         finishCardio()
         RestTimerService.stop()
         context.delete(workout)

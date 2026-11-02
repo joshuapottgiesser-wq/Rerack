@@ -24,6 +24,13 @@ struct ExercisePickerSheet: View {
     @State private var muscle = "Alle"
     @State private var showCustom = false
     @State private var customPrefill = ""
+    /// Train Together: Neue Übungen nur ins eigene Training, nicht in den gemeinsamen Plan (Joshi, 02.11.2026).
+    @State private var onlyForMe = false
+
+    /// Beim Bearbeiten alter Trainings nie: Die haben nichts mit einer laufenden Sitzung zu tun.
+    private var offersOnlyForMe: Bool {
+        !newSetsDone && TogetherService.shared.isInSession
+    }
 
     /// Gefilterte und sortierte Übungen. Wird einmal pro Durchlauf berechnet (29.10.2026). Vorher lief die
     /// Rechnung bei jedem Buchstaben zweimal, und beim Sortieren wurde jeder Name pro Vergleich neu übersetzt.
@@ -53,6 +60,16 @@ struct ExercisePickerSheet: View {
 
         NavigationStack {
             VStack(spacing: 0) {
+                if offersOnlyForMe {
+                    Picker(L("Hinzufügen für", "Add for"), selection: $onlyForMe) {
+                        Text(L("Für alle", "For everyone")).tag(false)
+                        Text(L("Nur für mich", "Just for me")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                }
+
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(["Alle"] + SeedData.muscles, id: \.self) { name in
@@ -198,6 +215,9 @@ struct ExercisePickerSheet: View {
     }
 
     private func append(name: String, muscle: String) {
+        if onlyForMe && offersOnlyForMe {
+            TogetherService.shared.markLocalOnly(name)
+        }
         let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle, history: history.filter { $0 !== workout })
         if newSetsDone {
             for set in item.sets {

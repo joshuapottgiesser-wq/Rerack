@@ -7,8 +7,9 @@
 import Foundation
 
 enum FeatureFlags {
-    /// Tab „Community“ als Vorschau („Bald“) für den Freundetest über TestFlight (Joshi, 27.10.2026).
-    /// **Vor dem App-Store-Start auf `false` setzen** oder durch die echte Community ersetzen,
+    /// „Bald“-Karten (Crews, Challenges) im Tab „Community“ (Joshi, 27.10.2026). Der Tab selbst bleibt seit
+    /// 02.11.2026 immer sichtbar, weil Train Together darin echt ist.
+    /// **Vor dem App-Store-Start auf `false` setzen** oder durch die echten Funktionen ersetzen,
     /// weil Apple Platzhalter-Funktionen im App Store ablehnen kann.
     static let communityTeaser = true
 

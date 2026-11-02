@@ -1,8 +1,7 @@
 //
 //  RootView.swift
 //
-//  Oberste Ansicht: die Tabs (Heute, Statistik, Verlauf, Erfolge, im Freundetest zusätzlich die
-//  Community-Vorschau, siehe `FeatureFlags`) plus alle Fenster,
+//  Oberste Ansicht: die Tabs (Heute, Statistik, Verlauf, Erfolge, Community) plus alle Fenster,
 //  die von überall aus aufgehen können (Einstellungen, Training starten, laufendes Training).
 //  `WorkoutCoordinator` hält fest, welches dieser Fenster gerade offen ist.
 //
@@ -44,6 +43,23 @@ final class WorkoutCoordinator {
         activeWorkout = workout
         // Training läuft: für die Kurzbefehl-Aktion „Läuft ein Rerack-Training?“ (Instagram umleiten).
         TrainingSession.started(at: workout.startedAt)
+    }
+
+    /// Train Together: Training von außen öffnen, wenn eine Sitzung ankommt oder aus dem Community-Tab.
+    /// Ist ein anderes Fenster offen, öffnet sich das Training erst, wenn es zu ist (`presentPending`).
+    func present(_ workout: Workout) {
+        guard activeWorkout == nil else { return }
+        pendingWorkout = workout
+        if showStart || showSettings {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                showStart = false
+                showSettings = false
+            }
+        } else {
+            presentPending()
+        }
     }
 
     func close() {
@@ -92,11 +108,9 @@ struct RootView: View {
                 AchievementsView()
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
                     .tag(AppTab.awards)
-                if FeatureFlags.communityTeaser {
-                    CommunityTeaserView()
-                        .tabItem { Label("Community", systemImage: "person.2.fill") }
-                        .tag(AppTab.community)
-                }
+                CommunityView()
+                    .tabItem { Label("Community", systemImage: "person.2.fill") }
+                    .tag(AppTab.community)
             }
             // Richtung für den Übergang der Tab-Inhalte (`tabContentEntrance`).
             .environment(\.tabDirection, tabDirection)
@@ -111,7 +125,10 @@ struct RootView: View {
         // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
         // Laufendes Training für die Kurzbefehl-Aktion abgleichen und „Zurück ins Rerack-Training“ ausführen.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { syncTrainingSession() }
+            if phase == .active {
+                syncTrainingSession()
+                TogetherService.shared.sceneBecameActive()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .rerackReturnToWorkout)) { _ in
             syncTrainingSession()
@@ -133,6 +150,10 @@ struct RootView: View {
                 }
             }
         }
+        // Train Together: Sitzungen kommen jederzeit an, solange die App offen ist.
+        .task {
+            await TogetherService.shared.listen(context: context, coordinator: coordinator)
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView {
                 showOnboarding = false
@@ -140,7 +161,7 @@ struct RootView: View {
             .environment(\.locale, AppLanguage.locale)
             .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
         }
-        .sheet(isPresented: $coordinator.showSettings) {
+        .sheet(isPresented: $coordinator.showSettings, onDismiss: { coordinator.presentPending() }) {
             SettingsView()
                 .environment(coordinator)
         }

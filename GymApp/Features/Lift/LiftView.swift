@@ -126,6 +126,9 @@ struct LiftView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     topBar(items: items)
 
+                    // Train Together: Wo die anderen gerade sind. Eigene Ansicht, zeichnet dieses Fenster nicht neu.
+                    TogetherPartnerBar()
+
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Names.show(current.name))
                             .font(AppFont.title(32))
@@ -200,6 +203,10 @@ struct LiftView: View {
         }
         .onAppear {
             RestTimerService.requestNotificationPermission()
+            TogetherService.shared.setCurrentExercise(current.name)
+        }
+        .onChange(of: restEnd) { _, end in
+            TogetherService.shared.setRestEnd(end)
         }
         .sheet(item: $editingSet) { set in
             SetEditSheet(
@@ -972,6 +979,7 @@ struct LiftView: View {
 
     private func switchTo(_ item: WorkoutExercise) {
         Haptics.tap()
+        TogetherService.shared.setCurrentExercise(item.name)
         withAnimation(.snappy) {
             current = item
             justRecord = nil

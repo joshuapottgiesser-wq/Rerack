@@ -37,6 +37,8 @@ struct WorkoutOverviewView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     header(count: items.count)
 
+                    TogetherPartnerBar()
+
                     if items.isEmpty {
                         emptyState
                     } else {
@@ -66,6 +68,11 @@ struct WorkoutOverviewView: View {
                     // Cardio im Training (Joshi, 27.10.2026): Timer oder Hinweis auf Uhr/Apple Health.
                     // Unter „Übung hinzufügen“, weil Gym-Übungen die Hauptsache bleiben.
                     CardioCard(workoutStart: workout.startedAt)
+
+                    // Train Together: Einladen, solange keine Sitzung läuft.
+                    if !TogetherService.shared.isInSession {
+                        TogetherInviteRow(title: workout.title)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -254,6 +261,7 @@ struct WorkoutOverviewView: View {
         } else {
             meta = Names.show(item.muscle) + " · " + L("\(item.sets.count) Sätze geplant", "\(item.sets.count) sets planned")
         }
+        let onlyYou = TogetherService.shared.localOnly.contains(item.name)
 
         return HStack(spacing: 8) {
             Button {
@@ -279,7 +287,7 @@ struct WorkoutOverviewView: View {
                             .font(.system(size: 16, weight: .heavy))
                             .foregroundStyle(Theme.fg)
                             .lineLimit(1)
-                        Text(meta)
+                        Text(onlyYou ? L("Nur für dich · ", "Just for you · ") + meta : meta)
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                             .lineLimit(1)

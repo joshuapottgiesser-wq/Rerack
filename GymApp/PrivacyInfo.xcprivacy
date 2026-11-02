@@ -5,6 +5,8 @@
   - Kein Tracking, keine Tracking-Domains.
   - Keine gesammelten Daten: Alles bleibt auf dem iPhone, nichts wird an einen Server geschickt.
     Kommt das In-App-Feedback oder die Community über CloudKit dazu, muss NSPrivacyCollectedDataTypes ergänzt werden.
+    Train Together (SharePlay) schickt Name, Übungen und Satz-Stand nur an die Leute in der Sitzung,
+    der Entwickler sieht davon nichts. Deshalb hier kein Eintrag. Vor dem App-Store-Start gegen Apples Definition prüfen.
   - Required-Reason-APIs:
     UserDefaults (über @AppStorage): CA92.1 = nur die App selbst liest und schreibt diese Einstellungen.
     Datei-Zeitstempel (BuildInfo.builtAt, „Gebaut“ in den Einstellungen): DDA9.1 = Zeitstempel wird nur

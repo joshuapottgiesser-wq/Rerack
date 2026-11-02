@@ -45,6 +45,8 @@ struct WorkoutDetailView: View {
                         statTile(title: L("Rekorde", "Records"), value: "\(records)", symbol: "trophy.fill", highlight: records > 0)
                     }
 
+                    TogetherHistoryCard(workoutStart: workout.startedAt)
+
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         exerciseCard(item, number: index + 1)
                     }
