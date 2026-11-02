@@ -22,7 +22,9 @@ struct LiftView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
-    @AppStorage("hideExerciseDemo") private var hideDemo = false
+    /// Technik-Fotos standardmäßig eingeklappt (Joshi, 02.11.2026: Rerack richtet sich stärker an erfahrene Lifter).
+    /// Wer sie einmal aufgeklappt hat, behält seine Einstellung.
+    @AppStorage("hideExerciseDemo") private var hideDemo = true
     @Query private var library: [Exercise]
 
     @State private var current: WorkoutExercise

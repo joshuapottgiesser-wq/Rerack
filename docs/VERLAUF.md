@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 02.11.2026
 
+**Erfahrene Lifter, erster Schritt (ungetestet, Code-Stand 02.11.2026, 13:22):** Technik-Fotos standardmäßig eingeklappt (`hideExerciseDemo` Standard `true`; wer die Einstellung schon gesetzt hat, behält sie). Übungsauswahl zeigt rechts das geschätzte 1RM (`ProgressCache.estimatedMax(for:engine:)`, Verzeichnis einmal aus den Kopien, wird mit der Engine geleert). **Testen:** Übung hinzufügen → stehen bei Bankdrücken, Kniebeuge usw. plausible Werte? Übung ohne Gewicht → kein Wert. Lange nicht gemachte Übung → blass mit „1RM, älter“. Öffnet die Auswahl spürbar langsamer?
+
 **Statistik neu angeordnet (Joshi: nicht jede Kachel gleich; ungetestet, Code-Stand 02.11.2026, 09:43):** Kraftkurve als Hauptkarte oben (Radius 30, größere Zahl, Diagramm 190 pt), Plateau-Hinweis direkt darunter, dann Raster: Volumen als hohe Kachel (Zahl + kleine Kurve, Radius 22) neben zwei kleinen Kennzahlen (Trainings/Woche, Rekorde; Radius 18). Die Kennzahl „Volumen / Woche“ steckt jetzt in der Volumen-Kachel. Kalender ohne Karte direkt auf dem Hintergrund. Muskelbalance und Volumen und Kraft unverändert. **Testen:** Höhen im Raster gleich? Passt „Rekorde im Monat“ in die schmale Kachel (128 pt)? Kalender auf hellem und dunklem Hintergrund lesbar?
 
 **Volumen und Kraft auf mindestens 12 Wochen (ungetestet, Code-Stand 02.11.2026, 09:39):** `VolumeStrength.weeks = 12`, Karte folgt dem Zeitraum-Schalter (12 W, 1 J, Alle; bei 4 W 12), Hinweise immer aus 12 Wochen.

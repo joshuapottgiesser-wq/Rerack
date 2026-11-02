@@ -12,7 +12,7 @@ Neue Entscheidungen in `docs/ENTSCHEIDUNGEN.md`, neue Änderungen und Build-Rüc
 ## Worum es geht
 
 Gamifizierte Fitness-Tracking-App fürs iPhone (SwiftUI + SwiftData, ab iOS 17, Liquid Glass ab iOS 26). Android vielleicht später.
-Ziel: Leuten helfen, im Gym dranzubleiben. Arbeitsname „Rerack“ (seit 27.10.2026), endgültiger Name offen.
+Ziel: Leuten helfen, im Gym dranzubleiben. Seit 02.11.2026 stärker auf erfahrene Lifter ausgerichtet (Joshi baut die App vor allem für sich, Details in `docs/ENTSCHEIDUNGEN.md` → Zielgruppe). Arbeitsname „Rerack“ (seit 27.10.2026), endgültiger Name offen.
 
 **Leitprinzip (nicht als Slogan in der App, sondern als Bauregel):** „Die App, die dich nicht fallen lässt.“
 Jedes Feature muss helfen dranzubleiben, Pausen verzeihen statt bestrafen und darf die App nicht überladen.

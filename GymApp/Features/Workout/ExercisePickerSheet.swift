@@ -18,6 +18,7 @@ struct ExercisePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \Exercise.name) private var library: [Exercise]
+    @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
     @State private var query = ""
     @State private var muscle = "Alle"
@@ -46,6 +47,9 @@ struct ExercisePickerSheet: View {
         let rows = filtered(trimmed)
         // Namen der Übungen, die schon im Training sind, einmal statt pro Zeile.
         let addedNames = Set(workout.items.map(\.name))
+        // Geschätztes Maximum pro Übung (Joshi, 02.11.2026: in der Auswahl immer sichtbar). Die Engine kommt aus
+        // dem Zwischenspeicher, das Verzeichnis wird einmal gebaut.
+        let engine = ProgressCache.shared.engine(workouts: history, weeklyGoal: weeklyGoal)
 
         NavigationStack {
             VStack(spacing: 0) {
@@ -65,6 +69,7 @@ struct ExercisePickerSheet: View {
                 List {
                     ForEach(rows) { exercise in
                         let added = addedNames.contains(exercise.name)
+                        let best = ProgressCache.shared.estimatedMax(for: exercise.name, engine: engine)
                         // Die ganze Zeile ist tippbar, nicht nur das Plus.
                         Button {
                             toggle(exercise)
@@ -89,6 +94,17 @@ struct ExercisePickerSheet: View {
                                         .foregroundStyle(Theme.muted)
                                 }
                                 Spacer()
+                                if let best {
+                                    VStack(alignment: .trailing, spacing: 0) {
+                                        Text("\(Fmt.kg(best.value.rounded())) kg")
+                                            .font(AppFont.number(19))
+                                            .foregroundStyle(best.recent ? Theme.fg : Theme.muted)
+                                            .monospacedDigit()
+                                        Text(best.recent ? L("1RM ca.", "Est. 1RM") : L("1RM, älter", "1RM, older"))
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(Theme.muted)
+                                    }
+                                }
                                 Image(systemName: added ? "checkmark" : "plus")
                                     .font(.system(size: 15, weight: .heavy))
                                     .foregroundStyle(added ? Color.white : Theme.fg)
@@ -102,6 +118,7 @@ struct ExercisePickerSheet: View {
                         .accessibilityLabel(added
                             ? L("\(Names.show(exercise.name)) ist im Training", "\(Names.show(exercise.name)) is in the workout")
                             : L("\(Names.show(exercise.name)) hinzufügen", "Add \(Names.show(exercise.name))"))
+                        .accessibilityValue(best.map { L("1RM ca. \(Fmt.kg($0.value.rounded())) Kilogramm", "Estimated 1RM \(Fmt.kg($0.value.rounded())) kilograms") } ?? "")
                         .listRowBackground(Color.clear)
                     }
 

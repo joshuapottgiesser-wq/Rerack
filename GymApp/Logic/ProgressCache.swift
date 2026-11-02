@@ -46,6 +46,8 @@ final class ProgressCache {
     @ObservationIgnored private var lastSetsIndex: [String: [SetSides]]?
     /// Pro Übung die erledigten Sätze der letzten zwei Einheiten, neueste zuerst. Für den Coach (01.11.2026).
     @ObservationIgnored private var recentSetsIndex: [String: [CoachSession]]?
+    /// Pro Übung das geschätzte Maximum für die Übungsauswahl (02.11.2026).
+    @ObservationIgnored private var maxIndex: [String: EstimatedMax]?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -96,6 +98,7 @@ final class ProgressCache {
         cachedKey = key
         lastSetsIndex = nil
         recentSetsIndex = nil
+        maxIndex = nil
         return engine
     }
 
@@ -163,6 +166,40 @@ final class ProgressCache {
     /// So viele frühere Einheiten pro Übung bekommt der Coach. Reicht für 3 Wochen Plateau bei 4 Einheiten pro Woche.
     static let coachSessions = 12
 
+    /// Geschätztes Maximum (1RM) einer Übung für die Übungsauswahl: bestes e1RM der letzten 12 Wochen,
+    /// sonst das beste überhaupt (dann `recent == false`). Wie beim Kilo-Club zählen nur Sätze mit Gewicht und
+    /// höchstens 10 Wiederholungen, weil die Epley-Formel darüber zu hoch schätzt. `nil` = keine passenden Sätze.
+    func estimatedMax(for name: String, engine: ProgressEngine) -> EstimatedMax? {
+        if maxIndex == nil {
+            let cutoff = Calendar.current.date(byAdding: .weekOfYear, value: -EstimatedMax.recentWeeks, to: .now) ?? .distantPast
+            var recent: [String: Double] = [:]
+            var allTime: [String: Double] = [:]
+            for workout in engine.snapshots {
+                for item in workout.items {
+                    for set in item.doneSets {
+                        let standard = set.side.standard
+                        guard standard.weight > 0, standard.reps <= 10 else { continue }
+                        let value = SetSides.e1RM(standard)
+                        allTime[item.name] = max(allTime[item.name] ?? 0, value)
+                        if workout.startedAt >= cutoff {
+                            recent[item.name] = max(recent[item.name] ?? 0, value)
+                        }
+                    }
+                }
+            }
+            var index: [String: EstimatedMax] = [:]
+            for (exercise, best) in allTime {
+                if let value = recent[exercise] {
+                    index[exercise] = EstimatedMax(value: value, recent: true)
+                } else {
+                    index[exercise] = EstimatedMax(value: best, recent: false)
+                }
+            }
+            maxIndex = index
+        }
+        return maxIndex?[name]
+    }
+
     /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
     func liftHistory(for workout: Workout) -> HistoryBookCache {
         if let entry = liftHistoryCache, entry.owner === workout {
@@ -181,8 +218,17 @@ final class ProgressCache {
         cachedKey = nil
         lastSetsIndex = nil
         recentSetsIndex = nil
+        maxIndex = nil
         snapshots = [:]
         liftHistoryCache = nil
         version += 1
     }
+}
+
+/// Geschätztes Maximum (1RM) einer Übung, siehe `ProgressCache.estimatedMax(for:engine:)`.
+struct EstimatedMax {
+    static let recentWeeks = 12
+    let value: Double
+    /// Aus den letzten 12 Wochen. `false` = älter, in der Übungsauswahl blasser.
+    let recent: Bool
 }
