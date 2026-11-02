@@ -265,7 +265,7 @@ struct WorkoutOverviewView: View {
                         if item.isComplete {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .heavy))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.onAccent)
                         } else {
                             Text("\(index + 1)")
                                 .font(.system(size: 13, weight: .heavy))
@@ -348,7 +348,7 @@ struct WorkoutOverviewView: View {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 18, weight: .heavy))
                         .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.onAccent.opacity(0.16)))
                 }
                 .padding(.leading, 22)
                 .padding(.trailing, 8)

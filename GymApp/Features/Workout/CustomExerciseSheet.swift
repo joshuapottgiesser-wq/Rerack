@@ -85,7 +85,7 @@ struct CustomExerciseSheet: View {
                             .padding(.top, 6)
                         FlowLayout(spacing: 8) {
                             ForEach(Self.muscleOptions, id: \.self) { option in
-                                FilterChip(title: Names.show(option), selected: muscle == option, selectedFill: Theme.teal) {
+                                FilterChip(title: Names.show(option), selected: muscle == option, selectedFill: Theme.data) {
                                     Haptics.tap()
                                     muscle = option
                                 }

@@ -32,12 +32,12 @@ struct WorkoutSummaryView: View {
                         HStack {
                             Text("+\(Fmt.int(shown)) XP")
                                 .font(AppFont.number(52))
-                                .foregroundStyle(summary.comeback == nil ? Theme.violet : Theme.goldInk)
+                                .foregroundStyle(summary.comeback == nil ? Theme.xp : Theme.goldInk)
                                 .monospacedDigit()
                                 .contentTransition(.numericText())
                             Spacer()
                             if leveledUp {
-                                Pill(text: "Level \(level)!", background: Theme.violetSoft)
+                                Pill(text: "Level \(level)!", background: Theme.xpSoft)
                                     .transition(.scale.combined(with: .opacity))
                             }
                         }
@@ -84,7 +84,7 @@ struct WorkoutSummaryView: View {
                             }
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(Theme.muted)
-                            ProgressBar(value: Double(into) / Double(max(needed, 1)), color: Theme.violet, height: 12)
+                            ProgressBar(value: Double(into) / Double(max(needed, 1)), color: Theme.xp, height: 12)
                         }
                         .padding(.top, 4)
                     }
@@ -180,7 +180,7 @@ struct WorkoutSummaryView: View {
             Text("Muscle Memory · \(multiplier)×")
                 .font(.system(size: 14, weight: .heavy))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onAccent)
         .padding(.horizontal, 14)
         .frame(height: 32)
         .background(Capsule().fill(Theme.ember))
@@ -209,10 +209,9 @@ struct WorkoutSummaryView: View {
             HStack(spacing: 12) {
                 Text("\(comeback.levelAfter)")
                     .font(AppFont.number(32))
-                    // Weiß auf hellem Violett (Dark Mode) hätte nur 2,9:1 Kontrast, daher dunkle Schrift wie auf dem Canvas.
-                    .foregroundStyle(Color.adaptive(UIColor.white, UIColor(hex: 0x1B1640)))
+                    .foregroundStyle(Theme.onData)
                     .frame(width: 56, height: 56)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violet))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.xp))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 17, weight: .heavy))
@@ -228,7 +227,7 @@ struct WorkoutSummaryView: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.track)
                     Capsule()
-                        .fill(LinearGradient(colors: [Theme.violet, Theme.ember], startPoint: .leading, endPoint: .trailing))
+                        .fill(LinearGradient(colors: [Theme.xp, Theme.ember], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(12, geo.size.width * min(max(comeback.progress, 0), 1)))
                 }
             }
@@ -257,7 +256,7 @@ struct WorkoutSummaryView: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(LinearGradient(colors: [Theme.violet.opacity(0.30), Theme.ember.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(LinearGradient(colors: [Theme.xp.opacity(0.30), Theme.ember.opacity(0.22)], startPoint: .topLeading, endPoint: .bottomTrailing))
         )
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.trackStrong, lineWidth: 1))
     }

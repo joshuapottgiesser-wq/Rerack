@@ -25,7 +25,7 @@ struct ExerciseNoteRow: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "slider.horizontal.3")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.xp)
                         .padding(.top, 2)
                         .accessibilityHidden(true)
                     Text(note)
@@ -42,7 +42,7 @@ struct ExerciseNoteRow: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violetSoft))
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.xpSoft))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             } else {
                 Label(L("Einstellung notieren", "Add setup note"), systemImage: "slider.horizontal.3")

@@ -66,7 +66,7 @@ struct BadgePopView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if let xp, xp > 0 {
-                    Pill(text: "+\(xp) XP", background: Theme.violetSoft)
+                    Pill(text: "+\(xp) XP", background: Theme.xpSoft)
                 }
 
                 Button(buttonTitle) {

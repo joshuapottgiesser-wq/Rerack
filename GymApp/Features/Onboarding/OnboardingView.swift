@@ -25,6 +25,7 @@ struct OnboardingView: View {
     @AppStorage(UserProfile.nameKey) private var userName = ""
     @FocusState private var nameFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
 
     @State private var step = 0
@@ -161,7 +162,7 @@ struct OnboardingView: View {
                 Image(systemName: "arrow.right")
                     .font(.system(size: 18, weight: .heavy))
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.onAccent.opacity(0.16)))
                     .accessibilityHidden(true)
             }
             .padding(.leading, 22)
@@ -197,8 +198,40 @@ struct OnboardingView: View {
 
     // MARK: Schritt 1: Worum es geht
 
+    /// Stimmungsbild über der Begrüßung (Higgsfield, 02.11.2026). Dunkel läuft es randlos in das OLED-Schwarz aus,
+    /// hell steht es als Karte, weil ein dunkles Foto auf hellem Grund nicht sauber ausläuft.
+    @ViewBuilder
+    private var heroImage: some View {
+        let image = Image("onboarding-hero")
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
+        if colorScheme == .dark {
+            image
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.15),
+                            .init(color: .black, location: 0.6),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .padding(.horizontal, -20)
+                .padding(.top, -24)
+        } else {
+            image
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
     private var conceptStep: some View {
         VStack(alignment: .leading, spacing: 20) {
+            heroImage
+
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Von Liftern für Lifter", "By lifters, for lifters"))
                     .font(.system(size: 13, weight: .heavy))
@@ -227,8 +260,8 @@ struct OnboardingView: View {
                 )
                 conceptRow(
                     symbol: "calendar",
-                    color: Theme.teal,
-                    soft: Theme.tealSoft,
+                    color: Theme.data,
+                    soft: Theme.dataSoft,
                     title: L("Wochenziel statt Tagesserie", "Weekly goal, not daily streaks"),
                     text: L("Du legst fest, wie oft du pro Woche trainierst. Ruhetage machen nichts kaputt.",
                             "You decide how often you train per week. Rest days never break anything.")
@@ -436,12 +469,12 @@ struct OnboardingView: View {
                     Text(L("Wochenziel steht", "Weekly goal set"))
                         .foregroundStyle(Theme.fg)
                     Text("+\(goalReward) XP")
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.xp)
                 }
                 .font(.system(size: 15, weight: .heavy))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Capsule().fill(Theme.violetSoft))
+                .background(Capsule().fill(Theme.xpSoft))
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
             }
@@ -465,9 +498,9 @@ struct OnboardingView: View {
                     HStack(spacing: 14) {
                         Image(systemName: "square.and.arrow.down")
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(Theme.violet)
+                            .foregroundStyle(Theme.xp)
                             .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.violetSoft))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.xpSoft))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("Strong-Export importieren", "Import Strong export"))

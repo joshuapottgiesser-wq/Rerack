@@ -238,7 +238,7 @@ struct TemplateEditorView: View {
         } label: {
             Text(WeeklyPlan.shortLabel(day))
                 .font(.system(size: 14, weight: .heavy))
-                .foregroundStyle(selected ? Color.white : Theme.fg)
+                .foregroundStyle(selected ? Theme.onAccent : Theme.fg)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(selected ? Theme.ember : Theme.track))
                 .contentShape(Rectangle())

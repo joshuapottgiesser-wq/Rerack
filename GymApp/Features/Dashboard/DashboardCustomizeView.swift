@@ -134,7 +134,7 @@ struct DashboardCustomizeView: View {
         HStack(spacing: 10) {
             Image(systemName: card.symbol)
                 .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(index == nil ? Theme.muted : Theme.teal)
+                .foregroundStyle(index == nil ? Theme.muted : Theme.data)
                 .frame(width: 26)
                 .accessibilityHidden(true)
             Text(card.title)

@@ -223,8 +223,8 @@ struct MuscleBalanceList: View {
     }
 
     private static func status(_ count: Int) -> (label: String, color: Color, soft: Color, ink: Color) {
-        if count >= target { return (L("im Ziel", "on target"), Theme.teal, Theme.goodSoft, Theme.good) }
-        if count >= target - 2 { return (L("knapp", "close"), Theme.violet, Theme.track, Theme.fg) }
+        if count >= target { return (L("im Ziel", "on target"), Theme.data, Theme.goodSoft, Theme.good) }
+        if count >= target - 2 { return (L("knapp", "close"), Theme.data, Theme.track, Theme.fg) }
         return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
     }
 }

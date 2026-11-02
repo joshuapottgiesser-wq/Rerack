@@ -58,6 +58,12 @@ struct DashboardView: View {
                                 .foregroundStyle(Theme.fg)
                                 .fixedSize(horizontal: false, vertical: true)
 
+                            if isRestDay(engine: engine, remaining: remaining) {
+                                Text(L("Ruhetag. Deine Muskeln wachsen jetzt.", "Rest day. Your muscles are growing now."))
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+
                             BentoLayout(spacing: 10) {
                                 weekTile(engine: engine, done: doneThisWeek)
                                     .statExpandable(.week, in: statZoom, selection: $detail)
@@ -76,7 +82,9 @@ struct DashboardView: View {
                         // Vor dem ersten Training: Startschritte statt leerer Karten (Joshi, 27.10.2026,
                         // „nicht bei null anfangen“). Ersetzt die frühere Karte „So sammelst du XP“.
                         if workouts.isEmpty {
-                            starterCard(engine: engine)
+                            starterCard
+                        } else {
+                            kiloCard(ProgressCache.shared.kiloClub(engine: engine))
                         }
 
                         ForEach(DashboardLayout.cards(from: cardsRaw)) { card in
@@ -152,6 +160,13 @@ struct DashboardView: View {
         }
     }
 
+    /// Heute kein Training und das Wochenziel ist auch ohne heute noch schaffbar: Pause ist Teil des Plans.
+    private func isRestDay(engine: ProgressEngine, remaining: Int) -> Bool {
+        let today = engine.todayIndex
+        guard !workouts.isEmpty, !engine.trainedWeekdaysThisWeek.contains(today) else { return false }
+        return remaining <= 6 - today
+    }
+
     // MARK: Teile
 
     /// Die eine Hauptaktion des Dashboards. Läuft ein Training, wird daraus „Fortsetzen“,
@@ -203,7 +218,7 @@ struct DashboardView: View {
         Image(systemName: name)
             .font(.system(size: 18, weight: .heavy))
             .frame(width: 44, height: 44)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.onAccent.opacity(0.16)))
             .accessibilityHidden(true)
     }
 
@@ -270,10 +285,10 @@ struct DashboardView: View {
             }
             Chart(weeks) { week in
                 AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.26), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.data)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
@@ -288,7 +303,6 @@ struct DashboardView: View {
 
     // MARK: Kacheln
 
-    /// Nur vor dem ersten Training: wofür es XP gibt. Werte kommen aus `XP`, damit sie nie veralten.
     // MARK: Startschritte
 
     /// Startschritte, die gerade zählen. Apple Health nur, wenn die App es überhaupt nutzen kann.
@@ -305,26 +319,9 @@ struct DashboardView: View {
         return L("\(done) von \(starterSteps.count) Startschritten geschafft", "\(done) of \(starterSteps.count) starter steps done")
     }
 
-    /// Checkliste der Startschritte mit Level-Balken. Der Balken ist nach der Einführung schon gefüllt,
-    /// damit sich der Anfang nach Fortschritt anfühlt und nicht nach null.
-    private func starterCard(engine: ProgressEngine) -> some View {
-        let level = engine.level
-        return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Level \(level.level)")
-                        .font(AppFont.number(24))
-                        .foregroundStyle(Theme.violet)
-                    Spacer()
-                    Text("\(Fmt.int(level.into)) / \(Fmt.int(level.needed)) XP")
-                        .font(AppFont.label)
-                        .foregroundStyle(Theme.muted)
-                        .monospacedDigit()
-                }
-                ProgressBar(value: Double(level.into) / Double(max(level.needed, 1)), color: Theme.violet, height: 10)
-            }
-            .accessibilityElement(children: .combine)
-
+    /// Checkliste der Startschritte. Das Level bleibt seit 02.11.2026 im Tab „Erfolge“ (zu kindisch für Erfahrene).
+    private var starterCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
             ForEach(starterSteps) { step in
                 starterRow(step)
             }
@@ -362,11 +359,11 @@ struct DashboardView: View {
                         .padding(.horizontal, 6)
                 }
                 .buttonStyle(.bordered)
-                .tint(Theme.teal)
+                .tint(Theme.data)
             } else if step.xp > 0 {
                 Text("+\(step.xp)")
                     .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(done ? Theme.muted : Theme.violet)
+                    .foregroundStyle(Theme.muted)
             }
         }
         .frame(minHeight: 44)
@@ -374,6 +371,64 @@ struct DashboardView: View {
         .accessibilityValue(done ? L("erledigt", "done") : L("offen", "open"))
     }
 
+
+    // MARK: Kilo-Club
+
+    /// Summe der geschätzten Maxima aus den drei Grundübungen: das 1RM-Ziel für erfahrene Lifter
+    /// statt des Levels (Joshi, 02.11.2026). Stufen wie bei den Abzeichen.
+    private func kiloCard(_ club: KiloClub) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: L("Kilo-Club", "Kilo club"), detail: L("geschätztes 1RM", "estimated 1RM"))
+            if club.hasData {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(Fmt.kg(club.total) + " kg")
+                        .font(AppFont.number(40))
+                        .foregroundStyle(Theme.fg)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(kiloCaption(club))
+                        .font(AppFont.label)
+                        .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.trailing)
+                }
+                ProgressBar(value: club.progress, color: Theme.data, height: 6)
+                    .accessibilityHidden(true)
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(club.lifts) { lift in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(lift.value.map { Fmt.kg($0) } ?? "–")
+                                .font(AppFont.number(20))
+                                .foregroundStyle(Theme.fg)
+                                .monospacedDigit()
+                            Text(Names.show(lift.name))
+                                .font(AppFont.label)
+                                .foregroundStyle(Theme.muted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            } else {
+                Text(L("Trainiere Kniebeuge, Bankdrücken und Kreuzheben mit bis zu 10 Wdh., dann zählt hier die Summe deiner geschätzten Maxima.",
+                       "Train squat, bench press and deadlift for up to 10 reps, and the sum of your estimated maxes counts here."))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(padding: 14)
+    }
+
+    private func kiloCaption(_ club: KiloClub) -> String {
+        guard let next = club.nextGoal else { return L("Höchste Stufe erreicht", "Top tier reached") }
+        let gap = Fmt.kg(next - club.total)
+        let goal = Fmt.int(Int(next))
+        return L("noch \(gap) kg bis \(goal)", "\(gap) kg to \(goal)")
+    }
 
     /// Großes Quadrat: Trainings dieser Woche mit Wochentagen.
     private func weekTile(engine: ProgressEngine, done: Int) -> some View {
@@ -421,9 +476,8 @@ struct DashboardView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L("Trainiert an \(trained.count) Tagen diese Woche", "Trained on \(trained.count) days this week"))
         }
-        .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .glassCard(radius: 24, padding: 16)
     }
 
     @ViewBuilder
@@ -455,9 +509,8 @@ struct DashboardView: View {
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .glassCard(radius: 22, padding: 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibility)
     }
@@ -491,7 +544,7 @@ struct DashboardView: View {
             ) {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(Theme.ember)
             }
         case .records:
             let records = engine.recordsThisWeek
@@ -509,7 +562,7 @@ struct DashboardView: View {
                 label: L("Ø Trainings pro Woche", "avg. workouts a week"),
                 accessibility: L("Im Schnitt \(average) Trainings pro Woche", "\(average) workouts a week on average")
             ) {
-                tileSymbol("chart.bar.fill", color: Theme.teal)
+                tileSymbol("chart.bar.fill", color: Theme.data)
             }
         case .volume:
             let volume = Fmt.tons(engine.volumeThisWeek)
@@ -518,7 +571,7 @@ struct DashboardView: View {
                 label: L("Volumen diese Woche", "volume this week"),
                 accessibility: L("\(volume) Volumen diese Woche", "\(volume) volume this week")
             ) {
-                tileSymbol("scalemass.fill", color: Theme.teal)
+                tileSymbol("scalemass.fill", color: Theme.data)
             }
         case .sets:
             let sets = engine.doneSetsThisWeek
@@ -527,7 +580,7 @@ struct DashboardView: View {
                 label: sets == 1 ? L("Satz diese Woche", "set this week") : L("Sätze diese Woche", "sets this week"),
                 accessibility: L("\(sets) Sätze diese Woche", "\(sets) sets this week")
             ) {
-                tileSymbol("checklist", color: Theme.teal)
+                tileSymbol("checklist", color: Theme.data)
             }
         case .trainingDays:
             let days = engine.trainingDaysThisMonth
@@ -574,10 +627,10 @@ struct DashboardView: View {
                 }
                 Chart(series) { week in
                     AreaMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
-                        .foregroundStyle(LinearGradient(colors: [Theme.violet.opacity(0.26), Theme.violet.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.data)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                         .interpolationMethod(.catmullRom)
                 }
@@ -671,11 +724,11 @@ struct DashboardView: View {
             Spacer(minLength: 4)
             Text("+\(quest.xp)")
                 .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(quest.expired ? Theme.muted : Theme.violet)
+                .foregroundStyle(Theme.muted)
             if let trailingSymbol {
                 Image(systemName: trailingSymbol)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.data)
                     .accessibilityHidden(true)
             }
         }
@@ -723,7 +776,7 @@ struct DashboardView: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .tint(Theme.teal)
+                .tint(Theme.data)
             }
         }
     }
@@ -742,16 +795,16 @@ struct DashboardView: View {
         } else if quest.done {
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(Theme.bg)
+                .foregroundStyle(Theme.onData)
                 .frame(width: 38, height: 24)
-                .background(shape.fill(Theme.teal))
+                .background(shape.fill(Theme.data))
         } else {
             Text("\(quest.progress)/\(quest.target)")
                 .font(AppFont.number(15))
                 .monospacedDigit()
-                .foregroundStyle(Theme.teal)
+                .foregroundStyle(Theme.data)
                 .frame(width: 38, height: 24)
-                .background(shape.fill(Theme.tealSoft))
+                .background(shape.fill(Theme.dataSoft))
         }
     }
 }

@@ -148,7 +148,7 @@ enum BadgeCatalog {
                        unlocked: unlocked, progress: unlocked ? 1 : min(max(progress, 0), 1), progressText: unlocked ? "" : text)
         }
 
-        let kiloGoals: [Double] = [200, 300, 400, 500, 750]
+        let kiloGoals = BadgeMetrics.kiloGoals
         let kiloBend: [Double] = [0, 0, 1, 3, 7]
         let kilo = kiloGoals.enumerated().map { index, goal in
             tier("kilo\(Int(goal))", L("\(Int(goal)) kg Club", "\(Int(goal)) kg club"),
@@ -304,6 +304,8 @@ struct BadgeMetrics {
     static let kiloLifts = ["Kniebeuge", "Bankdrücken", "Kreuzheben"]
     /// Epley überschätzt bei vielen Wiederholungen stark, deshalb zählen für den Kilo-Club nur Sätze bis 10 Wdh.
     static let kiloMaxReps = 10
+    /// Stufen des Kilo-Clubs in kg (Abzeichen und Karte auf dem Heute-Screen).
+    static let kiloGoals: [Double] = [200, 300, 400, 500, 750]
 
     init(engine: ProgressEngine, cardio: [CardioEntry]) {
         let calendar = engine.calendar

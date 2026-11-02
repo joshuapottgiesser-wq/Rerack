@@ -2,7 +2,7 @@
 
 Gamifizierte Fitness-Tracking-App für iPhone (SwiftUI + SwiftData). Ziel: Leuten helfen, im Gym dranzubleiben.
 
-Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, darunter Material-Glas) mit Farblicht, 3D-Buttons, Flammen-Streak, XP & Level, Statistik-Tab. Light und Dark Mode.
+Design-Richtung: **Ember × Pulse × Glas × Lab**. Reduziert seit 02.11.2026: ein Akzent plus eine Datenfarbe mit wählbaren Paletten, im Dunkelmodus OLED-Schwarz, Liquid Glass (ab iOS 26, darunter Material-Glas) nur auf Knöpfen und Leisten, 3D-Buttons, Flammen-Streak, Statistik-Tab. Light und Dark Mode.
 
 ## Was die App kann (v0.2)
 
@@ -17,7 +17,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | **Statistik** | Kennzahlen, Volumen pro Woche, Kraftkurve (e1RM) pro Übung über 4 W / 12 W / 1 J / Alle (seit dem ersten Training), Trainingskalender, Muskelbalance, Plateau-Hinweis |
 | **Verlauf** | Alle Trainings, Wischen zum Löschen; Tippen öffnet die Ansicht (Kennzahlen, Übungen, Sätze, Rekorde), „Bearbeiten“ öffnet das Bearbeiten-Fenster (Name, Übungen, Sätze; Beginn und Dauer fest) |
 | **Erfolge** | Level und Abzeichen |
-| **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Einführung ansehen, Instagram & Co. umleiten (Anleitung für eine Kurzbefehl-Automation, die ablenkende Apps im Training zurück zu Rerack schickt), Strong-Import, CSV-Export, Beispieldaten löschen (nur bei alten Installationen sichtbar) |
+| **Einstellungen** (Zahnrad) | Erscheinungsbild System / Hell / Dunkel, Farbe (Ember, Nur Ember, Eis, Salbei, Rosé), Sprache System / Deutsch / English, Wochenziel, Standard-Pause, Einführung ansehen, Instagram & Co. umleiten (Anleitung für eine Kurzbefehl-Automation, die ablenkende Apps im Training zurück zu Rerack schickt), Strong-Import, CSV-Export, Beispieldaten löschen (nur bei alten Installationen sichtbar) |
 | **Strong-Import** | Einstellungen → Daten → „Aus Strong importieren“: CSV-Export aus Strong wählen, Vorschau (Trainings, Zeitraum, Sätze), kg/lbs, Import. Aufwärmsätze werden übersprungen, Übungen zugeordnet oder als eigene angelegt, doppelte Trainings erkannt. Läuft nur auf dem iPhone. Unter Einstellungen → Daten → „Strong-Import entfernen“ lässt sich alles aus Strong wieder löschen, eigene Trainings bleiben |
 | **CSV-Export** | Einstellungen → Daten → „Trainings exportieren (CSV)“: alle abgeschlossenen Trainings im Strong-Format plus Muskelgruppe und Gerät, gespeichert, wo du willst (z. B. Dateien, iCloud Drive). Lässt sich über „Aus Strong importieren“ wieder einlesen, z. B. auf einem neuen iPhone. Schutz gegen Formel-Injection in Excel/Numbers |
 
@@ -90,3 +90,5 @@ Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht di
 - Streak-Freeze
 - Apple Watch & Apple Health
 - Später: Crew / Team-Ziele
+
+Onboarding-Bild (`Assets.xcassets/onboarding-hero.imageset`): KI-erzeugt mit Higgsfield (Nano Banana Pro, 02.11.2026). Prompt: „Photorealistic close-up of a loaded barbell resting in the steel J-hooks of a squat rack in an empty, dark gym at night. Low-key lighting: one warm ember-orange rim light glancing across the knurled bar and the edge of the matte black plates. The background falls off to pure black, and the bottom third of the frame fades completely into solid black. Calm, quiet, the moment after a hard set. Chalk dust lingering faintly in the light. 35mm lens, shallow depth of field, fine film grain. No people, no text, no logos, no brand names.“

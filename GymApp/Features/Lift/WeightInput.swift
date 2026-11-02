@@ -105,7 +105,7 @@ private struct RepeatStepButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
         let pressed = configuration.isPressed
         configuration.label
-            .background(shape.fill(Theme.solid))
+            .background(shape.fill(Theme.raised))
             .background(shape.fill(Theme.solidEdge).offset(y: pressed ? 0 : 3))
             .offset(y: pressed ? 3 : 0)
             .padding(.bottom, 3)

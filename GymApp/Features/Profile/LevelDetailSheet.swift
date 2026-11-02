@@ -29,7 +29,7 @@ struct LevelDetailSheet: View {
                                     .stroke(Theme.track, lineWidth: 14)
                                 Circle()
                                     .trim(from: 0, to: fraction)
-                                    .stroke(Theme.violet, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                                    .stroke(Theme.xp, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                                     .rotationEffect(.degrees(-90))
                                 VStack(spacing: 0) {
                                     Text("Level")
@@ -58,7 +58,7 @@ struct LevelDetailSheet: View {
 
                         // Kennzahlen
                         HStack(spacing: 10) {
-                            stat(value: Fmt.int(engine.totalXP), label: L("XP gesamt", "Total XP"), color: Theme.violet)
+                            stat(value: Fmt.int(engine.totalXP), label: L("XP gesamt", "Total XP"), color: Theme.xp)
                             stat(value: "\(engine.bestLevel)", label: L("Bestmarke", "Best level"), color: Theme.gold)
                         }
 
@@ -157,7 +157,7 @@ struct LevelDetailSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(xp)
                     .font(AppFont.number(20))
-                    .foregroundStyle(Theme.violet)
+                    .foregroundStyle(Theme.xp)
                     .monospacedDigit()
                     .frame(width: 52, alignment: .leading)
                 Text(text)

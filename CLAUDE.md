@@ -34,9 +34,9 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 ## Code-Konventionen
 
 - Texte immer zweisprachig: `L("Deutsch", "English")`. Gespeicherte Übungs- und Muskelnamen sind deutsch und werden mit `Names.show(...)` angezeigt.
-- Farben, Schrift und Haptik über `Theme`, `AppFont`, `Haptics` (`GymApp/Design`). Karten mit `.glassCard(...)`, Glas mit `.liquidGlass(in:)`, Hauptbuttons mit `ChunkyButtonStyle`.
+- Farben, Schrift und Haptik über `Theme`, `AppFont`, `Haptics` (`GymApp/Design`). Farben kommen aus der aktuellen `AppPalette`: Akzent `Theme.ember`, Schrift darauf `Theme.onAccent`, Daten `Theme.data`, XP `Theme.xp`. Karten mit `.glassCard(...)` (feste Fläche), Glas mit `.liquidGlass(in:)` nur für Knöpfe und Leisten, Hauptbuttons mit `ChunkyButtonStyle`.
 - Eingaben begrenzen mit `InputLimits` (0–1000 kg, 1–200 Wdh.).
-- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `weeklyPlan`.
+- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `appPalette`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `weeklyPlan`.
 - Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“).
 - SwiftData immer mit `cloudKitDatabase: .none`. Sonst synchronisiert es automatisch, sobald die App CloudKit nutzt, und die Datenbank öffnet nicht mehr.
 - **Datenmodell ändern nur mit neuer Schema-Version** (`GymApp/App/AppDatabase.swift`, Anleitung oben in der Datei): alte Modelle im neuesten Schema einfrieren (wie `SchemaV1`), neues Schema + Migrationsschritt anlegen. Aktuell: `SchemaV2` (seit 28.10.2026). Sonst kann ein Update die Datenbank nicht mehr öffnen.
@@ -74,7 +74,7 @@ Details stehen in `README.md`.
 - **Skills von Emil Kowalski** (MIT, seit 29.10.2026 in `.claude/skills/`, Quelle: github.com/emilkowalski/skills, Stand Commit `a81dbca`, Lizenz in `LICENSE-emilkowalski-skills`). Für Rerack passend: `write-swift` (Swift-Code, Concurrency, Tests), `animate`, `review-animations`, `remove-animations`, `find-animation-opportunities`, `improve-animations`, `apple-design` (für Web geschrieben, Prinzipien übertragbar), `break-ui`, `emil-design-eng`, `animation-vocabulary`. Nur fürs Web bzw. React Native, für die App nicht relevant: `animate-expo`, `ask-sonner`, `mobile-native`, `pick-ui-library`, `animation-performance`, `prototype`. Updates: Repo neu klonen und Ordner ersetzen (das `skills`-CLI erreicht npm aus der Cloud-Umgebung nicht).
 - Bei Widerspruch gewinnen die festgelegten Entscheidungen in dieser Datei (Ember × Pulse × Glas × Lab, Dark Mode als Favorit).
 
-- Richtung: **Ember × Pulse × Glas × Lab**. Ember für Streak, XP und Quests, Pulse für das Layout mit 3D-Buttons, Glas für den Liquid-Glass-Look, Lab für die Statistik. Light und Dark Mode, Dark ist Joshis Favorit.
+- Richtung: **Ember × Pulse × Glas × Lab, reduziert** („Aktuell reduziert“, 02.11.2026, siehe `docs/ENTSCHEIDUNGEN.md`): ein Akzent plus eine Datenfarbe, wählbare Paletten, im Dunkelmodus OLED-Schwarz, Glas nur auf der Bedienebene, 3D-Buttons bleiben. Light und Dark Mode, Dark ist Joshis Favorit.
 - Design-Canvas mit allen Screens: https://claude.ai/artifact/XBMocLq9iC2ZraomgnYNLh
 - Designkatalog (10 ursprüngliche Richtungen): https://claude.ai/artifact/1nKGymNCdttgrBC2h7edmi
 - Übungsfotos: free-exercise-db (gemeinfrei). Selbst gezeichnete Strichfiguren hat Joshi abgelehnt.
@@ -93,8 +93,8 @@ Details stehen in `README.md`.
 1. **Vor TestFlight testen (wichtigster Punkt):** erster Start mit `SchemaV2` auf Joshis iPhone mit allen Trainings (vorher CSV-Export), ein komplettes Training, XP/Comeback gegen den Strong-Verlauf. Fast alles seit 25.10.2026 ist nur gebaut, nicht im Detail getestet (Liste in `docs/VERLAUF.md`).
 2. **TestFlight-Vorbereitung:** `ITSAppUsesNonExemptEncryption = NO`, Build-Nummer pro Upload erhöhen, Team/Signing, HealthKit-Capability + `NSHealthShareUsageDescription` (Joshi in Xcode, Text-Vorschlag in `docs/ENTSCHEIDUNGEN.md` → Wochen-Quests). **Apple Developer Account ist seit 30.10.2026 da (Joshi).** Damit jetzt möglich: TestFlight, CloudKit (In-App-Feedback, Challenges), SharePlay, HealthKit auf dem Gerät. Freunde sind externe Tester (bis 10.000, erster Build braucht Beta App Review), interne Tester müssen App-Store-Connect-Nutzer im Team sein (bis 100). Builds laufen nach 90 Tagen ab. Bundle-ID `de.joshi.gymapp` ist nach dem ersten Upload fest.
 3. Q1 Tests für XP/Comeback/Import (braucht einmal Xcode für das Test-Target). Weitere offene Code-Review-Befunde: Q5, Q6, Q8, Q9.
-4. Design-Kritik: Dynamic Type (P1), Glas auf Inhaltskarten (P3, im Training seit 29.10.2026 feste Flächen), Schnellstart (P3).
-5. Ruhetag positiv anzeigen („Ruhetag. Deine Muskeln wachsen jetzt.“).
+4. Design-Kritik: Dynamic Type (P1), Schnellstart (P3).
+5. Design „Aktuell reduziert“ liegt seit 02.11.2026 auf `main`; Testliste in `docs/VERLAUF.md`. `feature/train-together` enthält `main` noch nicht.
 6. PR-Animation nach dem Training.
 7. Performance: Dashboard hinter dem Trainingsfenster zeichnet nach jedem Satz neu (nächster Kandidat); `ProgressCache.prefetch` prüfen; langfristig Laden im Hintergrund (`ModelContext` im Hintergrund, Skeleton statt Ladebildschirm, `xp(for:)` über `persistentModelID`).
 8. Nach dem Freundetest: Winter Arc / offizielle Challenges (öffentliche CloudKit-Datenbank), Events mit Abzeichen, In-App-Feedback über CloudKit (+ „CSV importieren“ im Feedback-Dashboard), Train Together auf eigenem Branch, dauerhafte Abzeichen (`SchemaV3`).

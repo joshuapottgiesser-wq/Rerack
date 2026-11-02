@@ -212,7 +212,7 @@ struct StatDetailView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(tracked, id: \.self) { name in
-                        FilterChip(title: Names.show(name), selected: name == current, selectedFill: Theme.teal) {
+                        FilterChip(title: Names.show(name), selected: name == current, selectedFill: Theme.data) {
                             exercise = name
                             selectedDate = nil
                         }
@@ -490,7 +490,7 @@ private struct SeriesMetric {
     /// Teiler für die Diagramm-Achse, z. B. 1000 für Tonnen.
     var displayScale: Double = 1
     var bars = false
-    var color: Color = Theme.teal
+    var color: Color = Theme.data
     var includesZero = true
     var goal: Double? = nil
     let currentLabel: String

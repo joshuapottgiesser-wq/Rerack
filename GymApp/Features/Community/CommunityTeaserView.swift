@@ -47,13 +47,13 @@ struct CommunityTeaserView: View {
                                         "One plan for both of you. Exercises stay in sync, everyone tracks their own sets and sees where the other one is."))
 
                         feature(icon: "person.3.fill",
-                                color: Theme.violet, soft: Theme.violetSoft,
+                                color: Theme.xp, soft: Theme.xpSoft,
                                 title: L("Crews mit Freunden", "Crews with friends"),
                                 text: L("Kleine Gruppen per Einladung. Ihr seht, wer sein Wochenziel geschafft hat, und stellt euch gegenseitig Challenges. Pausen zählen nicht als Versagen.",
                                         "Small invite-only groups. See who hit their weekly goal and set challenges for each other. Breaks never count as failure."))
 
                         feature(icon: "flag.checkered",
-                                color: Theme.teal, soft: Theme.tealSoft,
+                                color: Theme.data, soft: Theme.dataSoft,
                                 title: L("Challenges für alle", "Challenges for everyone"),
                                 text: L("Zeitlich begrenzte Challenges, bei denen alle mitmachen können, mit einem Abzeichen, das dir bleibt.",
                                         "Time-limited challenges anyone can join, with a badge you keep forever."))
