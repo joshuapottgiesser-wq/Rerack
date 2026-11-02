@@ -37,6 +37,12 @@ final class WorkoutCoordinator {
         }
     }
 
+    /// Training direkt öffnen, wenn gar kein Start-Fenster offen ist (Tagesvorschlag im Heute-Tab).
+    func startDirectly(_ workout: Workout) {
+        activeWorkout = workout
+        TrainingSession.started(at: workout.startedAt)
+    }
+
     /// Wird aufgerufen, wenn das Start-Fenster geschlossen ist.
     func presentPending() {
         guard let workout = pendingWorkout else { return }

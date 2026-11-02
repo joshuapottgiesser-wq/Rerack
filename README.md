@@ -9,7 +9,7 @@ Design-Richtung: **Ember × Pulse × Glas × Lab**. Liquid Glass (ab iOS 26, dar
 | Bereich | Inhalt |
 |---|---|
 | **Heute** (Dashboard) | Begrüßung mit Namen; jede Statistik öffnet per Tipp eine Großansicht; über „Heute anpassen“ wählbar: zwei kleine Quadrate neben dem großen Wochen-Quadrat (Standard Streak und Rekorde) und die Karten darunter (Standard Kraftkurve der häufigsten Übung und Wochen-Quests); Bento-Raster, Wochen-Quests mit Fortschritt; Hauptbutton fest unten („Training starten“, bei laufendem Training „Training fortsetzen“); nach einer längeren Pause Comeback-Ansicht |
-| **Training starten** | Freies Training (leer), Vorlagen (Ganzkörper A und B, Oberkörper, Unterkörper; bei Installationen vor dem 27.10.2026 noch Push / Pull / Beine), letztes Training wiederholen |
+| **Training starten** | Vorschlag des Tages aus dem eigenen Wochenplan (nur Vorschlag), freies Training (leer), eigene Vorlagen anlegen und bearbeiten mit Wochentagen, Vorlagen (Ganzkörper A und B, Oberkörper, Unterkörper; bei Installationen vor dem 27.10.2026 noch Push / Pull / Beine), letztes Training wiederholen |
 | **Workout-Übersicht** | Nach unten wischen minimiert das laufende Training; Name direkt oben eintragen; Übungen hinzufügen, mit ↑ / ↓ verschieben, entfernen (auch mit erledigten Sätzen, nach Rückfrage); Übungsbibliothek mit Suche und Muskel-Filter (ganze Zeile tippbar); eigene Übungen über „+“ mit Name, Gerät und Muskelgruppe; als Vorlage speichern |
 | **Lift-Fenster** | Sätze mit Haptik abhaken; Gewicht/Wdh. per Tipp auf die Zahl eintippen, − / + mit Schritten je Gerät (Langhantel 2,5 · Kurzhantel 2 · Maschine/Kabel 5 · Körpergewicht 1,25 kg, optional immer 1,25 kg), gedrückt halten zählt schnell weiter; Werte vom letzten Mal vorausgefüllt, Satz hinzufügen / löschen (lange drücken), erledigte Sätze per Tipp korrigieren, Übung über „…“ entfernen, Notiz pro Übung (z. B. Einstellung der Maschine), Seiten getrennt tracken pro Übung (Wdh. links/rechts, Hinweis bei mehr als 2 Wdh. Unterschied, Rekorde pro Seite), Pausentimer, Rekord-Erkennung mit Bonus-XP; Technik-Fotos (Start/Ende im Wechsel, einklappbar) mit „Tipps“ zu jeder Standard-Übung |
 | **Pausentimer** | Live Activity auf dem Sperrbildschirm und in der Dynamic Island, Mitteilung „Pause vorbei“, −15 s / +15 s / Überspringen, Vibration wenn die Pause in der App abläuft |
@@ -87,6 +87,6 @@ Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht di
 ## Nächste Schritte
 
 - Drag & Drop zum Umsortieren
-- Vorlagen bearbeiten, Streak-Freeze
+- Streak-Freeze
 - Apple Watch & Apple Health
 - Später: Crew / Team-Ziele

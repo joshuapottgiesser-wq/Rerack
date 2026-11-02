@@ -13,6 +13,9 @@ import Charts
 
 struct DashboardView: View {
     @Environment(WorkoutCoordinator.self) private var coordinator
+    @Environment(\.modelContext) private var context
+    @Query(sort: \WorkoutTemplate.sortIndex) private var templates: [WorkoutTemplate]
+    @AppStorage(WeeklyPlan.key) private var planRaw = ""
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var workouts: [Workout]
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
@@ -60,6 +63,13 @@ struct DashboardView: View {
                                     .statExpandable(.week, in: statZoom, selection: $detail)
                                 smallTile(smallTiles[0], engine: engine)
                                 smallTile(smallTiles[1], engine: engine)
+                            }
+                        }
+
+                        if let suggestion = todaySuggestion(engine: engine) {
+                            TodaySuggestionCard(template: suggestion) {
+                                let workout = WorkoutBuilder.makeWorkout(title: suggestion.name, names: suggestion.exerciseNames, history: workouts, context: context)
+                                coordinator.startDirectly(workout)
                             }
                         }
 
@@ -125,6 +135,14 @@ struct DashboardView: View {
     }
 
     private var displayName: String { UserProfile.display(userName) }
+
+    /// Vorlage des Tages (`WeeklyPlan`), nur ein Vorschlag. Weg, wenn ein Training läuft oder heute
+    /// schon ein volles geschafft ist. Wer ihn ignoriert, sieht morgen einfach den nächsten.
+    private func todaySuggestion(engine: ProgressEngine) -> WorkoutTemplate? {
+        let today = engine.calendar.startOfDay(for: engine.now)
+        guard running.isEmpty, !engine.fullTrainingDays(inWeekOf: engine.currentWeekStart).contains(today) else { return nil }
+        return WeeklyPlan.template(forWeekday: engine.todayIndex, raw: planRaw, in: templates)
+    }
 
     private func headline(remaining: Int) -> String {
         switch remaining {

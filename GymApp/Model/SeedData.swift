@@ -80,6 +80,20 @@ enum SeedData {
 /// `@MainActor`, weil es den Zwischenspeicher (`ProgressCache`) liest. Alle Aufrufer sind Ansichten.
 @MainActor
 enum WorkoutBuilder {
+    /// Legt ein neues Training mit diesen Übungen an und speichert es. Öffnen muss es der Aufrufer.
+    static func makeWorkout(title: String, names: [String], history: [Workout], context: ModelContext) -> Workout {
+        let library = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        let workout = Workout(title: title)
+        context.insert(workout)
+        for (index, name) in names.enumerated() {
+            let muscle = library.first { $0.name == name }?.muscle ?? SeedData.muscle(for: name)
+            let item = makeItem(order: index, name: name, muscle: muscle, history: history)
+            workout.items.append(item)
+        }
+        try? context.save()
+        return workout
+    }
+
     static func makeItem(order: Int, name: String, muscle: String, history: [Workout]) -> WorkoutExercise {
         let item = WorkoutExercise(order: order, name: name, muscle: muscle)
         let previous = lastSides(for: name, history: history)

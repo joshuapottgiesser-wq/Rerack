@@ -8,15 +8,66 @@
 import SwiftUI
 import SwiftData
 
-/// Übungsbibliothek mit Suche und Muskelgruppen-Filter.
+/// Auswahl für ein Training. Die Liste selbst ist `ExerciseLibraryPicker`, die auch der Vorlagen-Editor nutzt.
 struct ExercisePickerSheet: View {
     @Bindable var workout: Workout
     let history: [Workout]
     /// Beim Bearbeiten vergangener Trainings werden neue Sätze direkt als erledigt angelegt.
     var newSetsDone: Bool = false
 
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+
+    var body: some View {
+        ExerciseLibraryPicker(
+            // Namen der Übungen, die schon im Training sind, einmal statt pro Zeile.
+            addedNames: Set(workout.items.map(\.name)),
+            history: history,
+            addedLabel: { L("\($0) ist im Training", "\($0) is in the workout") },
+            onToggle: { toggle($0) },
+            onCreate: { exercise in
+                if !workout.items.contains(where: { $0.name == exercise.name }) {
+                    append(name: exercise.name, muscle: exercise.muscle)
+                }
+            }
+        )
+    }
+
+    private func toggle(_ exercise: Exercise) {
+        if let existing = workout.items.first(where: { $0.name == exercise.name }) {
+            guard !existing.isStarted || newSetsDone else { return }
+            workout.items.removeAll { $0 === existing }
+            context.delete(existing)
+            workout.renumber(workout.orderedItems)
+        } else {
+            append(name: exercise.name, muscle: exercise.muscle)
+        }
+        Haptics.tap()
+    }
+
+    private func append(name: String, muscle: String) {
+        let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle, history: history.filter { $0 !== workout })
+        if newSetsDone {
+            for set in item.sets {
+                set.done = true
+                set.completedAt = workout.startedAt
+            }
+        }
+        workout.items.append(item)
+    }
+}
+
+/// Übungsbibliothek mit Suche und Muskelgruppen-Filter. Was Antippen bewirkt, entscheidet der Aufrufer.
+struct ExerciseLibraryPicker: View {
+    let addedNames: Set<String>
+    /// Für das geschätzte Maximum in der Liste.
+    let history: [Workout]
+    /// Vorlesetext einer schon gewählten Übung, bekommt den angezeigten Namen.
+    let addedLabel: (String) -> String
+    let onToggle: (Exercise) -> Void
+    /// Eine eigene Übung wurde angelegt.
+    let onCreate: (Exercise) -> Void
+
+    @Environment(\.dismiss) private var dismiss
     @Query(sort: \Exercise.name) private var library: [Exercise]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
 
@@ -45,8 +96,6 @@ struct ExercisePickerSheet: View {
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         let rows = filtered(trimmed)
-        // Namen der Übungen, die schon im Training sind, einmal statt pro Zeile.
-        let addedNames = Set(workout.items.map(\.name))
         // Geschätztes Maximum pro Übung (Joshi, 02.11.2026: in der Auswahl immer sichtbar). Die Engine kommt aus
         // dem Zwischenspeicher, das Verzeichnis wird einmal gebaut.
         let engine = ProgressCache.shared.engine(workouts: history, weeklyGoal: weeklyGoal)
@@ -72,7 +121,7 @@ struct ExercisePickerSheet: View {
                         let best = ProgressCache.shared.estimatedMax(for: exercise.name, engine: engine)
                         // Die ganze Zeile ist tippbar, nicht nur das Plus.
                         Button {
-                            toggle(exercise)
+                            onToggle(exercise)
                         } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -116,7 +165,7 @@ struct ExercisePickerSheet: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(added
-                            ? L("\(Names.show(exercise.name)) ist im Training", "\(Names.show(exercise.name)) is in the workout")
+                            ? addedLabel(Names.show(exercise.name))
                             : L("\(Names.show(exercise.name)) hinzufügen", "Add \(Names.show(exercise.name))"))
                         .accessibilityValue(best.map { L("1RM ca. \(Fmt.kg($0.value.rounded())) Kilogramm", "Estimated 1RM \(Fmt.kg($0.value.rounded())) kilograms") } ?? "")
                         .listRowBackground(Color.clear)
@@ -178,33 +227,8 @@ struct ExercisePickerSheet: View {
             CustomExerciseSheet(initialName: customPrefill) { exercise in
                 query = ""
                 muscle = "Alle"
-                if !workout.items.contains(where: { $0.name == exercise.name }) {
-                    append(name: exercise.name, muscle: exercise.muscle)
-                }
+                onCreate(exercise)
             }
         }
-    }
-
-    private func toggle(_ exercise: Exercise) {
-        if let existing = workout.items.first(where: { $0.name == exercise.name }) {
-            guard !existing.isStarted || newSetsDone else { return }
-            workout.items.removeAll { $0 === existing }
-            context.delete(existing)
-            workout.renumber(workout.orderedItems)
-        } else {
-            append(name: exercise.name, muscle: exercise.muscle)
-        }
-        Haptics.tap()
-    }
-
-    private func append(name: String, muscle: String) {
-        let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle, history: history.filter { $0 !== workout })
-        if newSetsDone {
-            for set in item.sets {
-                set.done = true
-                set.completedAt = workout.startedAt
-            }
-        }
-        workout.items.append(item)
     }
 }
