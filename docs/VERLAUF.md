@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 02.11.2026
 
+**Volumen und Kraft auf mindestens 12 Wochen (ungetestet, Code-Stand 02.11.2026, 09:39):** `VolumeStrength.weeks = 12`, Karte folgt dem Zeitraum-Schalter (12 W, 1 J, Alle; bei 4 W 12), Hinweise immer aus 12 Wochen.
+
 **Volumen und Kraft (ungetestet, Code-Stand 02.11.2026, 09:33):** `Logic/VolumeStrength.swift` (`ProgressEngine.volumeStrength()`, `VolumeStrength.hints`, `workingSets`), `Features/Stats/VolumeStrengthCard.swift`, in `StatsView` unter „Muskelbalance“. Muskelbalance zählt jetzt nur Arbeitssätze (Zahlen können niedriger sein als vorher). Plateau-Text ohne „leichtere Woche“. Logik mit Python-Nachbau an Beispieldaten geprüft (Aufwärmen fällt raus, steigende Kraft → kein Hinweis, 2 Sätze flach → „mehr Sätze“, 5 Sätze an 1 Tag flach → „2 Tage“). **Testen:** Statistik öffnen → Karte mit Punkten und Liste? Zahlen plausibel gegen deinen Verlauf? Mit weniger als 4 Wochen Daten nur der Hinweistext. Wird die Statistik merklich langsamer (Debug-Ausgabe „Volumen und Kraft“)?
 Build 1 (0.2) wartet laut Joshi noch auf Apples Prüfung; Wischen, Gewicht-Übernahme, Pro und Coach hat Joshi getestet.
 

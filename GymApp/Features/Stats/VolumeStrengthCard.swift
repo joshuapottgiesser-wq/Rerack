@@ -12,15 +12,19 @@ import SwiftUI
 
 struct VolumeStrengthCard: View {
     let rows: [MuscleVolumeStrength]
+    /// Zeitraum der Zeilen in Wochen (folgt dem Zeitraum-Schalter, mindestens 12).
+    let weeks: Int
+    /// Grundlage der Coach-Hinweise: immer die letzten 12 Wochen, damit „Alle“ alte Trainings nicht mitzählt.
+    let hintRows: [MuscleVolumeStrength]
     var onLocked: () -> Void
 
     private var charted: [MuscleVolumeStrength] { rows.filter { $0.strengthChange != nil } }
-    private var hints: [VolumeHint] { VolumeStrength.hints(rows) }
+    private var hints: [VolumeHint] { VolumeStrength.hints(hintRows) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: L("Volumen und Kraft", "Volume and strength"),
-                         detail: L("\(VolumeStrength.weeks) Wochen", "\(VolumeStrength.weeks) weeks"))
+                         detail: L("\(weeks) Wochen", "\(weeks) weeks"))
 
             if charted.isEmpty {
                 Text(L("Nach ein paar Wochen mit Gewicht siehst du hier, wie deine Sätze pro Woche und dein Kraftzuwachs zusammenhängen.",

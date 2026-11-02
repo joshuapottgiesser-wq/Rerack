@@ -57,7 +57,7 @@ struct StatsView: View {
                             }
                             heatmapCard(engine: engine)
                             muscleCard(engine: engine)
-                            VolumeStrengthCard(rows: engine.volumeStrength(), onLocked: { paywallFeature = .coach })
+                            volumeStrengthCard(engine: engine)
                             if let plateau = engine.plateau {
                                 plateauCard(plateau)
                             }
@@ -351,6 +351,16 @@ struct StatsView: View {
         if count >= muscleTarget { return (L("im Ziel", "on target"), Theme.teal, Theme.goodSoft, Theme.good) }
         if count >= muscleTarget - 2 { return (L("knapp", "close"), Theme.violet, Theme.track, Theme.fg) }
         return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
+    }
+
+    // MARK: Volumen und Kraft
+
+    /// Folgt dem Zeitraum-Schalter, aber nie unter 12 Wochen (bei „4 W“ also 12). Die Hinweise rechnen immer mit 12.
+    private func volumeStrengthCard(engine: ProgressEngine) -> some View {
+        let weeks = max(VolumeStrength.weeks, weekCount(engine))
+        let rows = engine.volumeStrength(weeks: weeks)
+        let hintRows = weeks == VolumeStrength.weeks ? rows : engine.volumeStrength()
+        return VolumeStrengthCard(rows: rows, weeks: weeks, hintRows: hintRows, onLocked: { paywallFeature = .coach })
     }
 
     // MARK: Plateau

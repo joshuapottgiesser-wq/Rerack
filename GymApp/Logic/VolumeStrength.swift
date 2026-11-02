@@ -45,8 +45,10 @@ struct VolumeHint: Identifiable, Equatable {
 }
 
 enum VolumeStrength {
-    /// Abgeschlossene Wochen, die ausgewertet werden (die laufende Woche zählt nicht, sie ist noch unvollständig).
-    static let weeks = 8
+    /// Mindestens so viele abgeschlossene Wochen werden ausgewertet (die laufende Woche zählt nicht, sie ist noch
+    /// unvollständig). 12 statt 8 (Joshi, 02.11.2026): Kraft steigt bei Trainierten langsam, und das beste e1RM
+    /// einer Woche schwankt um ein paar Prozent. Die Coach-Hinweise rechnen immer mit genau diesem Zeitraum.
+    static let weeks = 12
     /// Ab hier bringt mehr Volumen für Kraft kaum noch etwas (Pelland et al. 2024).
     static let strengthSetsPlateau = 4.0
     /// Unter diesem Zuwachs im Zeitraum gilt die Kraft als stagnierend. Eigene Schwelle, kein Studienwert.
@@ -85,11 +87,11 @@ enum VolumeStrength {
 }
 
 extension ProgressEngine {
-    /// Volumen und Kraft pro Muskelgruppe über die letzten `VolumeStrength.weeks` abgeschlossenen Wochen.
+    /// Volumen und Kraft pro Muskelgruppe über die letzten `weeks` abgeschlossenen Wochen (mindestens `VolumeStrength.weeks`).
     /// Nur Muskeln, die im Zeitraum trainiert wurden, in der Reihenfolge von `SeedData.muscles`.
-    func volumeStrength() -> [MuscleVolumeStrength] {
+    func volumeStrength(weeks: Int = VolumeStrength.weeks) -> [MuscleVolumeStrength] {
         Self.measure("Volumen und Kraft") { () -> [MuscleVolumeStrength] in
-            let weekCount = VolumeStrength.weeks
+            let weekCount = max(weeks, VolumeStrength.weeks)
             let starts = Array(weeksBack(weekCount + 1).dropLast())
             var sets: [String: Int] = [:]
             var days: [String: Set<Date>] = [:]
