@@ -4,7 +4,7 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 02.11.2026
 
-**Fix Datenbank-Fehler (Branch `feature/train-together`, ungetestet, Code-Stand siehe `BuildInfo.swift`):** Nach dem Einschalten von iCloud zeigte die App laut Joshi „Your data couldn't be loaded“. Vermutete Ursache: `ModelConfiguration` nutzt standardmäßig `cloudKitDatabase: .automatic` und versucht dann, den Verlauf über CloudKit zu synchronisieren. Die Modelle erfüllen dessen Regeln nicht, und die Trainings sollen ohnehin auf dem iPhone bleiben. Jetzt `.none` in `AppDatabase.load`. **Testen:** App öffnet normal, alle Trainings sind da, Community-Tab zeigt „Crew gründen“.
+**Fix Datenbank-Fehler (Branch `feature/train-together`, Code-Stand 02.11.2026, 18:02, laut Joshi behoben: App öffnet, alle Trainings da):** Nach dem Einschalten von iCloud zeigte die App laut Joshi „Your data couldn't be loaded“. Vermutete Ursache: `ModelConfiguration` nutzt standardmäßig `cloudKitDatabase: .automatic` und versucht dann, den Verlauf über CloudKit zu synchronisieren. Die Modelle erfüllen dessen Regeln nicht, und die Trainings sollen ohnehin auf dem iPhone bleiben. Jetzt `.none` in `AppDatabase.load`. **Testen:** App öffnet normal, alle Trainings sind da, Community-Tab zeigt „Crew gründen“.
 
 **Rückmeldung Joshi zu `feature/train-together` (02.11.2026):** SharePlay ließ sich im Teilen-Fenster erst nicht wählen, jetzt geht es laut Joshi. Was den Unterschied gemacht hat, ist nicht bestätigt, vermutet wird die Capability „Group Activities“. Die App läuft also auf dem Gerät. Offen sind der Ablauf mit zwei Geräten und die Crews.
 
