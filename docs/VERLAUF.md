@@ -4,7 +4,9 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 02.11.2026
 
-**Crews, Freundesgruppen (Branch `feature/train-together`, Joshi: direkt mit bauen, damit beides zusammen getestet wird; nichts kompiliert, nichts getestet, Code-Stand siehe `BuildInfo.swift`):**
+**Rückmeldung Joshi zu `feature/train-together` (02.11.2026):** SharePlay ließ sich im Teilen-Fenster erst nicht wählen, jetzt geht es laut Joshi. Was den Unterschied gemacht hat, ist nicht bestätigt, vermutet wird die Capability „Group Activities“. Die App läuft also auf dem Gerät. Offen sind der Ablauf mit zwei Geräten und die Crews.
+
+**Crews, Freundesgruppen (Branch `feature/train-together`, Joshi: direkt mit bauen, damit beides zusammen getestet wird; beim Schreiben nichts kompiliert, nichts getestet, Code-Stand siehe `BuildInfo.swift`):**
 - **Neu:** `Logic/CrewModel.swift` (Regeln für Lagerfeuer, Feed, Challenges, Namensfilter), `Logic/CrewService.swift` (CloudKit), `App/CrewSceneDelegate.swift` (Crew-Links), `Features/Community/CrewViews.swift` (Liste, Einladung, Gründen, Link und QR-Code), `Features/Community/CrewDetailView.swift`.
 - **Geändert:** `GymAppApp` (App Delegate), `RootView`, `WorkoutFlowView` (Stand nach dem Abschluss schreiben), `CommunityView` (Abschnitt Crews, „Bald“ nur noch Challenges für alle), `PrivacyInfo.xcprivacy` (Eintrag für „Melden“). Keine Schema-Version, kein Eingriff in `project.pbxproj`.
 - **In Xcode (Joshi), genau in dieser Reihenfolge:** 1. Signing & Capabilities → „+ Capability“ → iCloud → Haken bei CloudKit → Container `iCloud.de.joshi.gymapp` anlegen und auswählen. 2. Info → Schlüssel `CKSharingSupported`, Typ Boolean, Wert YES. Ohne den Schlüssel zeigt die App nur einen Hinweis. Mit Schlüssel, aber ohne iCloud stürzt sie im Community-Tab ab. Selbst committen. 3. CloudKit Dashboard → Security Roles: `CrewReport` darf nur der Entwickler lesen (Standard ist für alle lesbar).
