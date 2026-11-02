@@ -121,6 +121,8 @@ struct WorkoutFlowView: View {
         // Training vorbei: Instagram & Co. werden nicht mehr umgeleitet.
         TrainingSession.ended()
         TogetherService.shared.workoutDidFinish()
+        // Crew: Eigenen Stand schreiben. Ohne Netz holt das der nächste Abgleich nach.
+        Task { await CrewService.shared.refreshIfHasCrews() }
 
         // Stand NACH dem Training über den Zwischenspeicher: Liest nur dieses eine Training neu,
         // alle anderen kommen als fertige Kopie. Vorher wurde hier der ganze Verlauf neu gelesen

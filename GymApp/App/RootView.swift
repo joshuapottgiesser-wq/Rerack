@@ -128,6 +128,7 @@ struct RootView: View {
             if phase == .active {
                 syncTrainingSession()
                 TogetherService.shared.sceneBecameActive()
+                Task { await CrewService.shared.refreshIfHasCrews(minimumAge: 300) }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .rerackReturnToWorkout)) { _ in
@@ -153,6 +154,21 @@ struct RootView: View {
         // Train Together: Sitzungen kommen jederzeit an, solange die App offen ist.
         .task {
             await TogetherService.shared.listen(context: context, coordinator: coordinator)
+        }
+        // Crews: Mitglieder sehen deinen Stand, sobald die App geöffnet ist. Ohne Crew passiert hier nichts.
+        .task {
+            CrewService.shared.configure(context: context)
+            // Die App wurde über einen Crew-Link gestartet.
+            if CrewService.shared.pendingInvite != nil { tab = .community }
+            await CrewService.shared.refreshIfHasCrews()
+        }
+        // Einladung kommt im Community-Tab an, dort steht die Zustimmung.
+        .onChange(of: CrewService.shared.pendingInvite != nil) { _, hasInvite in
+            if hasInvite {
+                coordinator.showSettings = false
+                coordinator.showStart = false
+                tab = .community
+            }
         }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView {

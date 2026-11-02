@@ -1,8 +1,8 @@
 //
 //  CommunityView.swift
 //
-//  Tab „Community“. Train Together ist echt (Joshi, 02.11.2026) und löst die reine Vorschau ab.
-//  Crews und Challenges bleiben als „Bald“-Karten, solange `FeatureFlags.communityTeaser` an ist.
+//  Tab „Community“. Train Together und Crews sind echt (Joshi, 02.11.2026) und lösen die reine Vorschau ab.
+//  Challenges für alle bleiben als „Bald“-Karte, solange `FeatureFlags.communityTeaser` an ist.
 //  Vor dem App-Store-Start ausschalten oder durch die echte Funktion ersetzen: Apple lehnt
 //  Platzhalter-Funktionen im App Store gern ab.
 //
@@ -33,6 +33,8 @@ struct CommunityView: View {
 
                         trainTogether
 
+                        CrewSection()
+
                         if FeatureFlags.communityTeaser {
                             soonCards
                         }
@@ -42,9 +44,16 @@ struct CommunityView: View {
                     .padding(.bottom, 24)
                 }
                 .scrollIndicators(.hidden)
+                .refreshable {
+                    await CrewService.shared.refresh()
+                }
                 .tabContentEntrance()
             }
             .toolbar(.hidden, for: .navigationBar)
+            // Erst hier spricht die App mit CloudKit, wer den Tab nie öffnet, merkt nichts davon.
+            .task {
+                await CrewService.shared.refresh()
+            }
         }
     }
 
@@ -120,20 +129,14 @@ struct CommunityView: View {
             }
             .padding(.top, 8)
 
-            feature(icon: "person.3.fill",
-                    color: Theme.xp, soft: Theme.xpSoft,
-                    title: L("Crews mit Freunden", "Crews with friends"),
-                    text: L("Kleine Gruppen per Einladung. Ihr seht, wer sein Wochenziel geschafft hat, und stellt euch gegenseitig Challenges. Pausen zählen nicht als Versagen.",
-                            "Small invite-only groups. See who hit their weekly goal and set challenges for each other. Breaks never count as failure."))
-
             feature(icon: "flag.checkered",
                     color: Theme.data, soft: Theme.dataSoft,
                     title: L("Challenges für alle", "Challenges for everyone"),
                     text: L("Zeitlich begrenzte Challenges, bei denen alle mitmachen können, mit einem Abzeichen, das dir bleibt.",
                             "Time-limited challenges anyone can join, with a badge you keep forever."))
 
-            Text(L("Was wünschst du dir davon am meisten? Schreib es uns über das TestFlight-Feedback.",
-                   "What would you like most? Tell us through TestFlight feedback."))
+            Text(L("Was wünschst du dir noch? Schreib es uns über das TestFlight-Feedback.",
+                   "What else would you like? Tell us through TestFlight feedback."))
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
