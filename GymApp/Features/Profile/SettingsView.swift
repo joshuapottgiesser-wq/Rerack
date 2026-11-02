@@ -17,7 +17,7 @@ struct SettingsView: View {
 
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
-    @AppStorage(Palette.storageKey) private var palette = Palette.ember.rawValue
+    @AppStorage(AppPalette.storageKey) private var palette = AppPalette.ember.rawValue
     @State private var paywallFeature: ProFeature?
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
@@ -56,7 +56,7 @@ struct SettingsView: View {
                         SectionTitle(title: L("Farbe", "Color"))
                             .padding(.top, 8)
                         HStack(spacing: 8) {
-                            ForEach(Palette.allCases) { option in
+                            ForEach(AppPalette.allCases) { option in
                                 paletteTile(option)
                             }
                         }
@@ -331,12 +331,12 @@ struct SettingsView: View {
     // MARK: Bausteine
 
     /// Palette wählen. Ember ist immer frei, die anderen sind Pro-Kandidaten (`ProFeature.themes`).
-    private func paletteTile(_ option: Palette) -> some View {
+    private func paletteTile(_ option: AppPalette) -> some View {
         let selected = palette == option.rawValue
         return Button {
             Haptics.tap()
             if option == .ember || ProStore.shared.isUnlocked(.themes) {
-                Palette.current = option
+                AppPalette.current = option
             } else {
                 paywallFeature = .themes
             }

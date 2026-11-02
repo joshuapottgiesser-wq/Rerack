@@ -30,13 +30,13 @@ extension Color {
 
 /// Wählbare Farbpalette (Richtung „Aktuell reduziert“, Joshi, 02.11.2026): ein Akzent plus eine Datenfarbe.
 /// Alle Text-Kombinationen haben mindestens 4,5:1 Kontrast, auch die Schrift auf dem Akzent (`onAccent`).
-enum Palette: String, CaseIterable, Identifiable {
+enum AppPalette: String, CaseIterable, Identifiable {
     case ember, emberOnly, ice, sage, rose
 
     static let storageKey = "appPalette"
 
     /// Wird beim Auflösen jeder Farbe gelesen, deshalb hier zwischengespeichert statt jedes Mal aus UserDefaults.
-    static var current = Palette(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .ember {
+    static var current = AppPalette(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .ember {
         didSet { UserDefaults.standard.set(current.rawValue, forKey: storageKey) }
     }
 
@@ -79,7 +79,7 @@ enum Palette: String, CaseIterable, Identifiable {
         }
     }
 
-    /// XP nutzen die Datenfarbe, damit es bei zwei Farben pro Palette bleibt. „Nur Ember“ hat als Datenfarbe
+    /// XP nutzen die Datenfarbe, damit es bei zwei Farben pro AppPalette bleibt. „Nur Ember“ hat als Datenfarbe
     /// Weiß bzw. Schwarz, dort laufen XP im Akzent.
     fileprivate func xp(_ colors: Colors) -> UInt32 {
         self == .emberOnly ? colors.accent : colors.data
@@ -87,10 +87,10 @@ enum Palette: String, CaseIterable, Identifiable {
 }
 
 extension Color {
-    /// Farbe aus der aktuellen Palette. Wechselt die Palette, baut `RootView` die Tabs neu auf.
-    fileprivate static func palette(lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1, _ pick: @escaping (Palette, Palette.Colors) -> UInt32) -> Color {
+    /// Farbe aus der aktuellen AppPalette. Wechselt die AppPalette, baut `RootView` die Tabs neu auf.
+    fileprivate static func palette(lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1, _ pick: @escaping (AppPalette, AppPalette.Colors) -> UInt32) -> Color {
         Color(uiColor: UIColor { traits in
-            let palette = Palette.current
+            let palette = AppPalette.current
             return traits.userInterfaceStyle == .dark
                 ? UIColor(hex: pick(palette, palette.dark), alpha: darkAlpha)
                 : UIColor(hex: pick(palette, palette.light), alpha: lightAlpha)
@@ -115,7 +115,7 @@ enum Theme {
     static let glassStroke = Color.adaptive(UIColor(white: 1, alpha: 0.95), UIColor(white: 1, alpha: 0.09))
     static let cardShadow = Color.adaptive(UIColor(hex: 0x1F2440, alpha: 0.12), UIColor.clear)
 
-    // Akzent: Aktion und Streak. Heißt weiter „ember“, auch wenn die Palette anders gefärbt ist.
+    // Akzent: Aktion und Streak. Heißt weiter „ember“, auch wenn die AppPalette anders gefärbt ist.
     static let ember = Color.palette { $1.accent }
     static let emberDeep = Color.palette { $1.accentDeep }
     static let emberSoft = Color.palette(lightAlpha: 0.12, darkAlpha: 0.18) { $1.accent }
@@ -131,7 +131,7 @@ enum Theme {
     static let xp = Color.palette { $0.xp($1) }
     static let xpSoft = Color.palette(lightAlpha: 0.12, darkAlpha: 0.18) { $0.xp($1) }
 
-    // Gold: Rekorde. Bedeutung statt Palette, bleibt in jeder Palette gleich.
+    // Gold: Rekorde. Bedeutung statt AppPalette, bleibt in jeder AppPalette gleich.
     static let gold = Color.adaptive(UIColor(hex: 0xFFB020), UIColor(hex: 0xFFC247))
     static let goldSoft = Color.adaptive(UIColor(hex: 0xFFB020, alpha: 0.20), UIColor(hex: 0xFFC247, alpha: 0.14))
     static let goldInk = Color.adaptive(UIColor(hex: 0x6E4300), UIColor(hex: 0xFFD27A))

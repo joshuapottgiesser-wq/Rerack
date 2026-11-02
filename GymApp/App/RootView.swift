@@ -55,7 +55,7 @@ struct RootView: View {
     @State private var coordinator = WorkoutCoordinator()
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
-    @AppStorage(Palette.storageKey) private var palette = Palette.ember.rawValue
+    @AppStorage(AppPalette.storageKey) private var palette = AppPalette.ember.rawValue
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
