@@ -1,7 +1,7 @@
 //
 //  StatsView.swift
 //
-//  Tab „Statistik“ (Lab-Stil): Kennzahlen, Volumen pro Woche, Kraftkurve je Übung,
+//  Tab „Statistik“ (Lab-Stil): Kraftkurve je Übung als Hauptkarte, Volumen und Kennzahlen als Raster,
 //  Trainingskalender, Muskelbalance, Volumen und Kraft und Plateau-Hinweis. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
 //
 
@@ -50,17 +50,20 @@ struct StatsView: View {
                         if workouts.isEmpty {
                             emptyState
                         } else {
-                            kpiRow(engine: engine)
-                            volumeCard(engine: engine)
+                            // Aufbau (Joshi, 02.11.2026: nicht jede Kachel gleich): Kraftkurve als Hauptkarte,
+                            // Plateau direkt darunter, weil es dieselbe Kurve betrifft, dann Volumen hoch neben zwei
+                            // kleinen Kennzahlen, der Kalender ohne Karte, zum Schluss die Muskel-Auswertungen.
                             if let exercise {
                                 strengthCard(engine: engine, tracked: tracked, exercise: exercise)
                             }
-                            heatmapCard(engine: engine)
-                            muscleCard(engine: engine)
-                            volumeStrengthCard(engine: engine)
                             if let plateau = engine.plateau {
                                 plateauCard(plateau)
                             }
+                            bentoRow(engine: engine)
+                            heatmapCard(engine: engine)
+                                .padding(.vertical, 6)
+                            muscleCard(engine: engine)
+                            volumeStrengthCard(engine: engine)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -110,14 +113,22 @@ struct StatsView: View {
 
     // MARK: Kennzahlen
 
-    private func kpiRow(engine: ProgressEngine) -> some View {
+    /// Volumen als hohe Kachel links, rechts zwei kleine Kennzahlen übereinander, beide Seiten gleich hoch.
+    private func bentoRow(engine: ProgressEngine) -> some View {
         let pastWeeks = engine.weeksBack(5).dropLast()
         let avgTrainings = Double(pastWeeks.map { engine.sessions(inWeekOf: $0).count }.reduce(0, +)) / Double(max(pastWeeks.count, 1))
-        return HStack(spacing: 8) {
-            kpi(title: L("Volumen / Woche", "Volume / week"), value: Fmt.tons(engine.volumeThisWeek), note: engine.volumeTrend.map { ($0 >= 0 ? "▲ " : "▼ ") + Fmt.percent(abs($0)) }, good: (engine.volumeTrend ?? 0) >= 0)
-            kpi(title: L("Trainings / Woche", "Workouts / week"), value: Fmt.decimal(avgTrainings), note: L("Ø 4 Wochen", "avg. 4 weeks"), good: true)
-            kpi(title: L("Rekorde im Monat", "Records this month"), value: "\(engine.recordsThisMonth)", note: L("\(engine.recordsThisWeek) diese Woche", "\(engine.recordsThisWeek) this week"), good: true)
+        return HStack(alignment: .top, spacing: 8) {
+            volumeCard(engine: engine)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 8) {
+                kpi(title: L("Trainings / Woche", "Workouts / week"), value: Fmt.decimal(avgTrainings), note: L("Ø 4 Wochen", "avg. 4 weeks"), good: true)
+                    .frame(maxHeight: .infinity)
+                kpi(title: L("Rekorde im Monat", "Records this month"), value: "\(engine.recordsThisMonth)", note: L("\(engine.recordsThisWeek) diese Woche", "\(engine.recordsThisWeek) this week"), good: true)
+                    .frame(maxHeight: .infinity)
+            }
+            .frame(width: 128)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func kpi(title: String, value: String, note: String?, good: Bool) -> some View {
@@ -140,8 +151,9 @@ struct StatsView: View {
                     .minimumScaleFactor(0.8)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .glassCard(radius: 18, padding: 12)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Volumen
@@ -150,8 +162,25 @@ struct StatsView: View {
     /// weil Volumen eine Analyse ist und kein Wochenziel.
     private func volumeCard(engine: ProgressEngine) -> some View {
         let weeks = engine.weeklyVolumes(weeks: weekCount(engine))
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L("Volumen pro Woche", "Volume per week"), detail: L("in Tonnen", "in tonnes"))
+        let trend = engine.volumeTrend
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(L("Volumen diese Woche", "Volume this week"))
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Theme.muted)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(Fmt.tons(engine.volumeThisWeek))
+                    .font(AppFont.number(30))
+                    .foregroundStyle(Theme.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let trend {
+                    Text((trend >= 0 ? "▲ " : "▼ ") + Fmt.percent(abs(trend)))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(trend >= 0 ? Theme.good : Theme.goldInk)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 6)
             Chart(weeks) { week in
                 AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
                     .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.28), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
@@ -161,23 +190,22 @@ struct StatsView: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                    AxisGridLine().foregroundStyle(Theme.track)
-                    AxisValueLabel().foregroundStyle(Theme.muted)
-                }
-            }
+            .chartYAxis(.hidden)
             .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisMarks(values: .automatic(desiredCount: 2)) { _ in
                     AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
                 }
             }
-            .frame(height: 140)
-            .accessibilityLabel(rangeWeeks == 0
-                ? L("Wochenvolumen seit dem ersten Training", "Weekly volume since your first workout")
-                : L("Wochenvolumen der letzten \(rangeWeeks) Wochen", "Weekly volume, last \(rangeWeeks) weeks"))
+            .frame(height: 84)
         }
-        .glassCard(padding: 14)
+        // Vor der Karte, damit die Fläche auf die Höhe der beiden kleinen Kacheln daneben wächst.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .glassCard(radius: 22, padding: 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Volumen diese Woche \(Fmt.tons(engine.volumeThisWeek))", "Volume this week \(Fmt.tons(engine.volumeThisWeek))"))
+        .accessibilityValue(rangeWeeks == 0
+            ? L("Diagramm seit dem ersten Training", "Chart since your first workout")
+            : L("Diagramm der letzten \(rangeWeeks) Wochen", "Chart of the last \(rangeWeeks) weeks"))
     }
 
     // MARK: Kraftkurve
@@ -211,7 +239,7 @@ struct StatsView: View {
                         .font(AppFont.label)
                         .foregroundStyle(Theme.muted)
                     Text("\(Fmt.kg(last)) kg")
-                        .font(AppFont.number(40))
+                        .font(AppFont.number(48))
                         .foregroundStyle(Theme.fg)
                 }
                 Spacer()
@@ -255,11 +283,12 @@ struct StatsView: View {
                         AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
                     }
                 }
-                .frame(height: 170)
+                .frame(height: 190)
                 .accessibilityLabel(L("Kraftkurve \(Names.show(exercise)), aktuell \(Fmt.kg(last)) Kilogramm", "Strength curve \(Names.show(exercise)), currently \(Fmt.kg(last)) kilograms"))
             }
         }
-        .glassCard(padding: 14)
+        // Hauptkarte: größer und runder als alle anderen Kacheln.
+        .glassCard(radius: 30, padding: 18)
     }
 
     // MARK: Kalender
@@ -297,7 +326,8 @@ struct StatsView: View {
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .glassCard(padding: 14)
+        // Ohne Karte, direkt auf dem Hintergrund: bricht die Reihe der Kacheln auf.
+        .padding(.horizontal, 4)
     }
 
     // MARK: Muskelbalance
