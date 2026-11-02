@@ -251,6 +251,8 @@ private struct CrewCreateSheet: View {
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.ember)
                             .fixedSize(horizontal: false, vertical: true)
+                            // Lässt sich kopieren und an Joshi bzw. Claude schicken.
+                            .textSelection(.enabled)
                     }
                     Button {
                         saving = true

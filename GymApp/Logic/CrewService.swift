@@ -93,7 +93,7 @@ final class CrewService {
             await publishOwnProgress()
         } catch {
             lastError = L("Crews konnten gerade nicht geladen werden. Prüfe deine Verbindung.",
-                          "Couldn't load crews right now. Check your connection.")
+                          "Couldn't load crews right now. Check your connection.") + Self.detail(error)
         }
     }
 
@@ -152,12 +152,15 @@ final class CrewService {
         saveMyName(myName)
         let zone = CKRecordZone(zoneName: Self.zonePrefix + UUID().uuidString)
         let database = container.privateCloudDatabase
+        var step = "account"
         do {
             guard try await container.accountStatus() == .available else {
                 accountProblem = true
                 return false
             }
+            step = "zone"
             _ = try await database.save(zone)
+            step = "share"
             let share = CKShare(recordZoneID: zone.zoneID)
             share[CKShare.SystemFieldKey.title] = CrewNameFilter.clean(name) as CKRecordValue
             // Beitreten per Link, jeder schreibt seine eigenen Einträge.
@@ -171,7 +174,7 @@ final class CrewService {
             // Nur die gerade angelegte, noch nie geteilte Zone wegräumen.
             _ = try? await database.deleteRecordZone(withID: zone.zoneID)
             lastError = L("Die Crew konnte nicht angelegt werden. Prüfe deine Verbindung und iCloud.",
-                          "Couldn't create the crew. Check your connection and iCloud.")
+                          "Couldn't create the crew. Check your connection and iCloud.") + " [\(step)]" + Self.detail(error)
             return false
         }
     }
@@ -202,7 +205,7 @@ final class CrewService {
             await refresh()
         } catch {
             lastError = L("Beitreten hat nicht geklappt. Öffne den Link noch einmal.",
-                          "Joining didn't work. Open the link again.")
+                          "Joining didn't work. Open the link again.") + Self.detail(error)
         }
     }
 
@@ -220,7 +223,7 @@ final class CrewService {
             UserDefaults.standard.set(!crews.isEmpty, forKey: Self.hasCrewsKey)
         } catch {
             lastError = L("Verlassen hat nicht geklappt. Versuch es gleich noch einmal.",
-                          "Leaving didn't work. Try again in a moment.")
+                          "Leaving didn't work. Try again in a moment.") + Self.detail(error)
         }
     }
 
@@ -233,7 +236,7 @@ final class CrewService {
             UserDefaults.standard.set(!crews.isEmpty, forKey: Self.hasCrewsKey)
         } catch {
             lastError = L("Auflösen hat nicht geklappt. Versuch es gleich noch einmal.",
-                          "Dissolving didn't work. Try again in a moment.")
+                          "Dissolving didn't work. Try again in a moment.") + Self.detail(error)
         }
     }
 
@@ -253,7 +256,7 @@ final class CrewService {
             await refresh()
         } catch {
             lastError = L("Entfernen hat nicht geklappt. Versuch es gleich noch einmal.",
-                          "Removing didn't work. Try again in a moment.")
+                          "Removing didn't work. Try again in a moment.") + Self.detail(error)
         }
     }
 
@@ -274,7 +277,7 @@ final class CrewService {
             return true
         } catch {
             lastError = L("Melden hat nicht geklappt. Versuch es gleich noch einmal.",
-                          "Reporting didn't work. Try again in a moment.")
+                          "Reporting didn't work. Try again in a moment.") + Self.detail(error)
             return false
         }
     }
@@ -295,7 +298,7 @@ final class CrewService {
             await refresh()
         } catch {
             lastError = L("Die Challenge konnte nicht starten. Versuch es gleich noch einmal.",
-                          "Couldn't start the challenge. Try again in a moment.")
+                          "Couldn't start the challenge. Try again in a moment.") + Self.detail(error)
         }
     }
 
@@ -349,6 +352,20 @@ final class CrewService {
         let stored = UserDefaults.standard.integer(forKey: "weeklyGoal")
         let engine = ProgressCache.shared.engine(workouts: finished, weeklyGoal: stored > 0 ? stored : 3)
         return CrewProgress(engine: engine)
+    }
+
+    /// Technischer Grund hinter einer Fehlermeldung, für die Testphase sichtbar in der App (Joshi, 02.11.2026:
+    /// „couldn't create the crew“ war ohne Grund nicht zu klären). Vor dem App-Store-Start nur noch in Debug-Builds.
+    private static func detail(_ error: Error) -> String {
+        let nsError = error as NSError
+        var text = " (\(nsError.domain) \(nsError.code): \(nsError.localizedDescription))"
+        if let partial = (error as? CKError)?.partialErrorsByItemID {
+            for itemError in partial.values.prefix(3) {
+                let inner = itemError as NSError
+                text += " (\(inner.code): \(inner.localizedDescription))"
+            }
+        }
+        return text
     }
 
     private func saveMyName(_ name: String) {
