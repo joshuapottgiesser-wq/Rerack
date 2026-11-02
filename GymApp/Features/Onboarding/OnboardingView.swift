@@ -22,6 +22,7 @@ struct OnboardingView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
 
     @State private var step = 0
@@ -180,8 +181,40 @@ struct OnboardingView: View {
 
     // MARK: Schritt 1: Worum es geht
 
+    /// Stimmungsbild über der Begrüßung (Higgsfield, 02.11.2026). Dunkel läuft es randlos in das OLED-Schwarz aus,
+    /// hell steht es als Karte, weil ein dunkles Foto auf hellem Grund nicht sauber ausläuft.
+    @ViewBuilder
+    private var heroImage: some View {
+        let image = Image("onboarding-hero")
+            .resizable()
+            .scaledToFit()
+            .accessibilityHidden(true)
+        if colorScheme == .dark {
+            image
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.15),
+                            .init(color: .black, location: 0.6),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .padding(.horizontal, -20)
+                .padding(.top, -24)
+        } else {
+            image
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+    }
+
     private var conceptStep: some View {
         VStack(alignment: .leading, spacing: 20) {
+            heroImage
+
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Von Liftern für Lifter", "By lifters, for lifters"))
                     .font(.system(size: 13, weight: .heavy))

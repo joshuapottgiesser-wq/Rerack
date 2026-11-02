@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 02.11.2026
 
+**Onboarding-Bild aus Higgsfield (Branch `design/aktuell-reduziert`, ungetestet, Code-Stand siehe `BuildInfo.swift`):** `Assets.xcassets/onboarding-hero.imageset` (JPEG, 1264 × 700, von 3:2 unten beschnitten), oben im ersten Onboarding-Schritt (`OnboardingView.heroImage`). Dunkel randlos mit Auslauf in OLED-Schwarz, hell als abgerundete Karte. Erzeugt im Browser mit Nano Banana Pro, 1K, 2 Varianten, 4 Credits; gewählt die Variante mit der stimmigeren Stange in den Haken, die andere hatte Schrift-Reste auf der Scheibe. Der Prompt steht in `README.md`. **Testen:** Einstellungen → „Einführung ansehen“ hell und dunkel, kleines iPhone (Bild schiebt die drei Punkte nach unten, Inhalt scrollt). **Vor dem App-Store-Start:** Nutzungsrechte im Higgsfield-Tarif prüfen.
+
 **Design „Aktuell reduziert“ im Code (Branch `design/aktuell-reduziert`, ungetestet, nichts gebaut, Code-Stand siehe `BuildInfo.swift`):**
 - **Farben:** `Palette` in `Theme.swift` (Ember, Nur Ember, Eis, Salbei, Rosé), Auswahl in Einstellungen → Farbe, Schlüssel `appPalette`. Tokens `Theme.teal` → `Theme.data`, `Theme.violet` → `Theme.xp`. Im Dunkelmodus OLED-Schwarz (#000), Karten #0F0F0F (6 % Weiß, deckend), keine Farblichter; hell ein Farblicht statt drei.
 - **Kontrast:** neue Schrift auf dem Akzent `Theme.onAccent` (behebt Weiß auf Orange mit 2,9:1 aus der Design-Kritik). Alle Paletten mit einem Skript gegen 4,5:1 gerechnet. Dafür ist das helle Ember dunkler als im Entwurf (#C63C0B statt #F04E14), Eis hell #1270AB statt #1479B8.
