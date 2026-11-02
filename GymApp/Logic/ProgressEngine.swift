@@ -659,6 +659,35 @@ struct ProgressEngine {
 
     var fullTrainingsThisWeek: Int { fullTrainings(inWeekOf: currentWeekStart) }
 
+    func weeklyFullTrainings(weeks: Int) -> [WeekValue] {
+        weeksBack(weeks).map { WeekValue(weekStart: $0, value: Double(fullTrainings(inWeekOf: $0))) }
+    }
+
+    /// Ø Trainings pro Woche in den letzten 4 abgeschlossenen Wochen.
+    var averageWorkoutsPerWeek: Double {
+        let pastWeeks = weeksBack(5).dropLast()
+        return Double(pastWeeks.map { sessions(inWeekOf: $0).count }.reduce(0, +)) / Double(max(pastWeeks.count, 1))
+    }
+
+    /// Tage mit vollem Training im laufenden Monat.
+    var trainingDaysThisMonth: Int {
+        Set(snapshots
+            .filter { $0.doneSetCount >= XP.minSetsForWorkout && calendar.isDate($0.startedAt, equalTo: now, toGranularity: .month) }
+            .map { calendar.startOfDay(for: $0.startedAt) }).count
+    }
+
+    // MARK: Sätze
+
+    func doneSets(inWeekOf start: Date) -> Int {
+        sessions(inWeekOf: start).reduce(0) { $0 + $1.doneSetCount }
+    }
+
+    func weeklyDoneSets(weeks: Int) -> [WeekValue] {
+        weeksBack(weeks).map { WeekValue(weekStart: $0, value: Double(doneSets(inWeekOf: $0))) }
+    }
+
+    var doneSetsThisWeek: Int { doneSets(inWeekOf: currentWeekStart) }
+
     /// Wochentage (0 = Montag) mit vollem Training in dieser Woche.
     var trainedWeekdaysThisWeek: Set<Int> {
         Set(fullTrainingDays(inWeekOf: currentWeekStart).map { weekdayIndex($0) })
@@ -843,8 +872,12 @@ struct ProgressEngine {
     /// Arbeitssätze pro Muskel in dieser Woche. Aufwärmsätze (unter der Hälfte des Top-Gewichts) zählen seit
     /// 02.11.2026 nicht mehr, gleiche Zählung wie „Volumen und Kraft“ (`VolumeStrength.workingSets`).
     var muscleSetsThisWeek: [String: Int] {
+        muscleSets(inWeekOf: currentWeekStart)
+    }
+
+    func muscleSets(inWeekOf start: Date) -> [String: Int] {
         var result: [String: Int] = [:]
-        for workout in workoutsThisWeek {
+        for workout in sessions(inWeekOf: start) {
             for item in workout.items {
                 result[item.muscle, default: 0] += VolumeStrength.workingSets(item)
             }

@@ -1,0 +1,560 @@
+//
+//  StatDetailView.swift
+//
+//  Großansicht einer Statistik (Joshi, 02.11.2026). Öffnet sich beim Antippen einer Kachel im
+//  Heute- oder Statistik-Tab: Zeitraum, großes Diagramm zum Ablesen einzelner Wochen, Kennzahlen.
+//  Alle Zahlen kommen aus der `ProgressEngine`, die die Kachel schon benutzt.
+//
+
+import SwiftUI
+import Charts
+
+struct StatDetailView: View {
+    let stat: StatDetail
+    let engine: ProgressEngine
+
+    @Environment(\.dismiss) private var dismiss
+    /// Zeitraum in Wochen. 0 = alles seit dem ersten Training.
+    @State private var rangeWeeks: Int
+    @State private var exercise: String?
+    @State private var selectedDate: Date?
+    @State private var showLastWeek = false
+    @State private var paywallFeature: ProFeature?
+
+    init(stat: StatDetail, engine: ProgressEngine, initialRange: Int = 12) {
+        self.stat = stat
+        self.engine = engine
+        // „Volumen und Kraft“ rechnet mit mindestens 12 Wochen und bietet 4 Wochen nicht an.
+        _rangeWeeks = State(initialValue: stat == .volumeStrength && initialRange == 4 ? 12 : initialRange)
+        if case .strength(let name) = stat {
+            _exercise = State(initialValue: name)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                GlowBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        content
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
+                }
+                .scrollIndicators(.hidden)
+            }
+            .navigationTitle(stat.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Fertig", "Done")) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.large])
+        .proPaywall($paywallFeature)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch stat {
+        case .week: seriesContent(weekMetric)
+        case .volume: seriesContent(volumeMetric)
+        case .sets: seriesContent(setsMetric)
+        case .strength: strengthContent
+        case .streak: streakContent
+        case .records: recordsContent
+        case .calendar: calendarContent
+        case .muscles: musclesContent
+        case .volumeStrength: volumeStrengthContent
+        }
+    }
+
+    // MARK: Zeitraum
+
+    private var weekCount: Int {
+        rangeWeeks == 0 ? engine.weeksSinceFirstWorkout : rangeWeeks
+    }
+
+    /// Ab mehr als 12 Wochen Monat und Jahr an der Zeitachse, sonst Tag und Monat.
+    private var axisFormat: Date.FormatStyle {
+        rangeWeeks == 0 || rangeWeeks > 12
+            ? Date.FormatStyle().month(.abbreviated).year(.twoDigits)
+            : Date.FormatStyle().day().month(.abbreviated)
+    }
+
+    private func rangePicker(includeFourWeeks: Bool = true) -> some View {
+        Picker(L("Zeitraum", "Range"), selection: $rangeWeeks) {
+            if includeFourWeeks {
+                Text("4 W").tag(4)
+            }
+            Text("12 W").tag(12)
+            Text(L("1 J", "1 Y")).tag(52)
+            Text(L("Alle", "All")).tag(0)
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: rangeWeeks) { _, _ in selectedDate = nil }
+    }
+
+    // MARK: Verläufe
+
+    @ViewBuilder
+    private func seriesContent(_ metric: SeriesMetric) -> some View {
+        rangePicker()
+        seriesBody(metric)
+    }
+
+    @ViewBuilder
+    private func seriesBody(_ metric: SeriesMetric) -> some View {
+        let selected = nearestPoint(to: selectedDate, in: metric.points)
+
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(selected.map { L("Woche vom \(Fmt.shortDay($0.weekStart))", "Week of \(Fmt.shortDay($0.weekStart))") } ?? metric.currentLabel)
+                    .font(AppFont.label)
+                    .foregroundStyle(Theme.muted)
+                Text(metric.format(selected?.value ?? metric.points.last?.value ?? 0))
+                    .font(AppFont.number(48))
+                    .foregroundStyle(Theme.fg)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .accessibilityElement(children: .combine)
+
+            SeriesChart(metric: metric, axisFormat: axisFormat, selected: selected, selectedDate: $selectedDate)
+                .frame(height: 300)
+                .accessibilityLabel(L("Diagramm \(stat.title)", "Chart \(stat.title)"))
+
+            Text(L("Zum Ablesen einer Woche übers Diagramm fahren.", "Drag across the chart to read a single week."))
+                .font(AppFont.label)
+                .foregroundStyle(Theme.muted)
+        }
+        .glassCard(radius: 30, padding: 18)
+
+        tileGrid(metric.tiles)
+    }
+
+    private func nearestPoint(to date: Date?, in points: [WeekValue]) -> WeekValue? {
+        guard let date else { return nil }
+        return points.min { abs($0.weekStart.timeIntervalSince(date)) < abs($1.weekStart.timeIntervalSince(date)) }
+    }
+
+    /// Durchschnitt ohne die laufende Woche, sonst zieht eine gerade erst begonnene Woche ihn nach unten.
+    private func averageOfPastWeeks(_ points: [WeekValue]) -> Double {
+        let past = points.count > 1 ? Array(points.dropLast()) : points
+        return past.map(\.value).reduce(0, +) / Double(max(past.count, 1))
+    }
+
+    private var weekMetric: SeriesMetric {
+        let points = engine.weeklyFullTrainings(weeks: weekCount)
+        let values = points.map(\.value)
+        let reached = values.filter { $0 >= Double(engine.weeklyGoal) }.count
+        return SeriesMetric(
+            points: points,
+            bars: true,
+            color: Theme.ember,
+            goal: Double(engine.weeklyGoal),
+            currentLabel: L("Diese Woche", "This week"),
+            format: { Fmt.int(Int($0)) },
+            tiles: [
+                StatTile(title: L("Diese Woche", "This week"), value: Fmt.int(Int(values.last ?? 0))),
+                StatTile(title: L("Beste Woche", "Best week"), value: Fmt.int(Int(values.max() ?? 0))),
+                StatTile(title: L("Ø pro Woche", "Avg. per week"), value: Fmt.decimal(averageOfPastWeeks(points))),
+                StatTile(title: L("Wochenziel geschafft", "Weekly goal reached"), value: "\(reached) / \(values.count)")
+            ]
+        )
+    }
+
+    private var volumeMetric: SeriesMetric {
+        let points = engine.weeklyVolumes(weeks: weekCount)
+        let values = points.map(\.value)
+        return SeriesMetric(
+            points: points,
+            displayScale: 1000,
+            currentLabel: L("Diese Woche", "This week"),
+            format: { Fmt.tons($0) },
+            tiles: [
+                StatTile(title: L("Diese Woche", "This week"), value: Fmt.tons(values.last ?? 0)),
+                StatTile(title: L("Beste Woche", "Best week"), value: Fmt.tons(values.max() ?? 0)),
+                StatTile(title: L("Ø pro Woche", "Avg. per week"), value: Fmt.tons(averageOfPastWeeks(points))),
+                StatTile(title: L("Im Zeitraum", "In this range"), value: Fmt.tons(values.reduce(0, +)))
+            ]
+        )
+    }
+
+    private var setsMetric: SeriesMetric {
+        let points = engine.weeklyDoneSets(weeks: weekCount)
+        let values = points.map(\.value)
+        return SeriesMetric(
+            points: points,
+            bars: true,
+            currentLabel: L("Diese Woche", "This week"),
+            format: { Fmt.int(Int($0)) },
+            tiles: [
+                StatTile(title: L("Diese Woche", "This week"), value: Fmt.int(Int(values.last ?? 0))),
+                StatTile(title: L("Beste Woche", "Best week"), value: Fmt.int(Int(values.max() ?? 0))),
+                StatTile(title: L("Ø pro Woche", "Avg. per week"), value: Fmt.decimal(averageOfPastWeeks(points))),
+                StatTile(title: L("Im Zeitraum", "In this range"), value: Fmt.int(Int(values.reduce(0, +))))
+            ]
+        )
+    }
+
+    // MARK: Kraftkurve
+
+    @ViewBuilder
+    private var strengthContent: some View {
+        let tracked = engine.trackedExercises
+        if let current = exercise ?? tracked.first {
+            rangePicker()
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(tracked, id: \.self) { name in
+                        FilterChip(title: Names.show(name), selected: name == current, selectedFill: Theme.teal) {
+                            exercise = name
+                            selectedDate = nil
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+
+            let metric = strengthMetric(exercise: current)
+            if metric.points.isEmpty {
+                emptyHint(L("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.", "No weighted sets in this range yet."))
+            } else {
+                seriesBody(metric)
+            }
+        } else {
+            emptyHint(L("Nach ein paar Trainings mit Gewicht siehst du hier deine Kraftkurve.", "After a few weighted workouts you'll see your strength curve here."))
+        }
+    }
+
+    private func strengthMetric(exercise: String) -> SeriesMetric {
+        let points = engine.e1RMSeries(exercise: exercise, weeks: weekCount)
+        let diff = (points.last?.value ?? 0) - (points.first?.value ?? 0)
+        // Gleiche Schwelle und Formulierung wie auf den Kacheln.
+        let change = diff >= 0.5 ? "+" + Fmt.kg(diff) + " kg" : (diff <= -0.5 ? "−" + Fmt.kg(abs(diff)) + " kg" : L("stabil", "steady"))
+        return SeriesMetric(
+            points: points,
+            includesZero: false,
+            currentLabel: L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"),
+            format: { Fmt.kg($0) + " kg" },
+            tiles: [
+                StatTile(title: L("Aktuell", "Current"), value: Fmt.kg(points.last?.value ?? 0) + " kg"),
+                StatTile(title: L("Bestwert", "Best"), value: Fmt.kg(points.map(\.value).max() ?? 0) + " kg"),
+                StatTile(title: L("Veränderung", "Change"), value: change),
+                StatTile(title: L("Wochen mit Daten", "Weeks with data"), value: Fmt.int(points.count))
+            ]
+        )
+    }
+
+    // MARK: Streak
+
+    @ViewBuilder
+    private var streakContent: some View {
+        let weeks = engine.weeksBack(min(52, engine.weeksSinceFirstWorkout))
+        let reached = weeks.filter { engine.goalReached(inWeekOf: $0) }.count
+
+        tileGrid([
+            StatTile(title: L("Aktuelle Serie", "Current streak"), value: L("\(engine.streakWeeks) Wo.", "\(engine.streakWeeks) wk")),
+            StatTile(title: L("Längste Serie", "Longest streak"), value: L("\(engine.longestStreakWeeks) Wo.", "\(engine.longestStreakWeeks) wk"))
+        ])
+
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: L("Wochenziel geschafft", "Weekly goal reached"), detail: "\(reached) / \(weeks.count)")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 13), spacing: 4) {
+                ForEach(weeks, id: \.self) { week in
+                    streakCell(week: week)
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(L("Wochenziel in \(reached) von \(weeks.count) Wochen geschafft", "Weekly goal reached in \(reached) of \(weeks.count) weeks"))
+            Text(L("Ziel: \(engine.weeklyGoal) pro Woche. Die laufende Woche bricht deine Serie nicht.", "Goal: \(engine.weeklyGoal) per week. The current week never breaks your streak."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .glassCard(padding: 16)
+    }
+
+    @ViewBuilder
+    private func streakCell(week: Date) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
+        if engine.goalReached(inWeekOf: week) {
+            shape.fill(Theme.ember).aspectRatio(1, contentMode: .fit)
+        } else if week == engine.currentWeekStart {
+            shape.strokeBorder(Theme.ember, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).aspectRatio(1, contentMode: .fit)
+        } else {
+            shape.fill(Theme.track).aspectRatio(1, contentMode: .fit)
+        }
+    }
+
+    // MARK: Rekorde
+
+    @ViewBuilder
+    private var recordsContent: some View {
+        let dates = engine.recordDates
+        let days = recordDays(dates)
+
+        tileGrid([
+            StatTile(title: L("Diese Woche", "This week"), value: Fmt.int(engine.recordsThisWeek)),
+            StatTile(title: L("Dieser Monat", "This month"), value: Fmt.int(dates.filter { engine.calendar.isDate($0.date, equalTo: engine.now, toGranularity: .month) }.count))
+        ])
+
+        if days.isEmpty {
+            emptyHint(L("Dein erster Rekord landet hier.", "Your first record will show up here."))
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionTitle(title: L("Letzte Rekorde", "Latest records"), detail: L("\(Fmt.int(dates.count)) gesamt", "\(Fmt.int(dates.count)) total"))
+                    .padding(.bottom, 6)
+                ForEach(days.prefix(60)) { day in
+                    HStack(spacing: 10) {
+                        Image(systemName: "trophy.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(Theme.gold)
+                            .accessibilityHidden(true)
+                        Text(Names.show(day.name))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                            .lineLimit(1)
+                        if day.count > 1 {
+                            Text("×\(day.count)")
+                                .font(.system(size: 13, weight: .heavy))
+                                .foregroundStyle(Theme.goldInk)
+                        }
+                        Spacer(minLength: 8)
+                        Text(day.date.formatted(.dateTime.day().month(.abbreviated).year(.twoDigits).locale(AppLanguage.locale)))
+                            .font(AppFont.label)
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .frame(minHeight: 44)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .glassCard(padding: 16)
+        }
+    }
+
+    /// Mehrere Rekorde derselben Übung an einem Tag ergeben eine Zeile. Neueste zuerst.
+    private func recordDays(_ dates: [(name: String, date: Date)]) -> [RecordDay] {
+        var result: [String: RecordDay] = [:]
+        for record in dates {
+            let day = engine.calendar.startOfDay(for: record.date)
+            let key = "\(record.name)|\(day.timeIntervalSince1970)"
+            result[key, default: RecordDay(id: key, name: record.name, date: day, count: 0)].count += 1
+        }
+        return result.values.sorted { $0.date == $1.date ? $0.name < $1.name : $0.date > $1.date }
+    }
+
+    // MARK: Kalender
+
+    @ViewBuilder
+    private var calendarContent: some View {
+        let levels = engine.dayLevels(weeks: 52)
+        let starts = engine.weeksBack(52)
+        let trained = levels.flatMap { $0 }.filter { $0 > 0 }.count
+        let trained12 = levels.suffix(12).flatMap { $0 }.filter { $0 > 0 }.count
+
+        tileGrid([
+            StatTile(title: L("Dieser Monat", "This month"), value: L("\(engine.trainingDaysThisMonth) Tage", "\(engine.trainingDaysThisMonth) days")),
+            StatTile(title: L("12 Wochen", "12 weeks"), value: L("\(trained12) Tage", "\(trained12) days")),
+            StatTile(title: L("52 Wochen", "52 weeks"), value: L("\(trained) Tage", "\(trained) days")),
+            StatTile(title: L("Ø pro Woche", "Avg. per week"), value: Fmt.decimal(Double(trained) / Double(max(min(52, engine.weeksSinceFirstWorkout), 1))))
+        ])
+
+        VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 4) {
+                    ForEach(0..<levels.count, id: \.self) { week in
+                        VStack(spacing: 4) {
+                            monthLabel(week: week, starts: starts)
+                            ForEach(0..<7, id: \.self) { day in
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(HeatmapStyle.colors[min(levels[week][day], 3)])
+                                    .frame(width: 24, height: 24)
+                            }
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .defaultScrollAnchor(.trailing)
+            .accessibilityElement()
+            .accessibilityLabel(L("Trainingskalender: \(trained) Trainingstage in 52 Wochen", "Training calendar: \(trained) training days in 52 weeks"))
+            HeatmapLegend()
+        }
+        .glassCard(padding: 16)
+    }
+
+    /// Monatsname über der ersten Woche eines Monats. Er darf über die schmale Spalte hinausragen.
+    private func monthLabel(week: Int, starts: [Date]) -> some View {
+        let start = starts[week]
+        let isNewMonth = week == 0 || !engine.calendar.isDate(start, equalTo: starts[week - 1], toGranularity: .month)
+        return ZStack(alignment: .leading) {
+            if isNewMonth {
+                Text(start.formatted(.dateTime.month(.abbreviated).locale(AppLanguage.locale)))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize()
+            }
+        }
+        .frame(width: 24, height: 16, alignment: .leading)
+    }
+
+    // MARK: Muskelbalance
+
+    @ViewBuilder
+    private var musclesContent: some View {
+        Picker(L("Woche", "Week"), selection: $showLastWeek) {
+            Text(L("Diese Woche", "This week")).tag(false)
+            Text(L("Letzte Woche", "Last week")).tag(true)
+        }
+        .pickerStyle(.segmented)
+
+        let week = showLastWeek ? engine.weeksBack(2)[0] : engine.currentWeekStart
+        VStack(alignment: .leading, spacing: 18) {
+            SectionTitle(title: L("Arbeitssätze", "Working sets"), detail: L("Ziel \(MuscleBalanceList.target) pro Muskel", "Goal \(MuscleBalanceList.target) per muscle"))
+            MuscleBalanceList(sets: engine.muscleSets(inWeekOf: week))
+        }
+        .glassCard(padding: 16)
+    }
+
+    // MARK: Volumen und Kraft
+
+    @ViewBuilder
+    private var volumeStrengthContent: some View {
+        rangePicker(includeFourWeeks: false)
+        let weeks = max(VolumeStrength.weeks, weekCount)
+        let rows = engine.volumeStrength(weeks: weeks)
+        let hintRows = weeks == VolumeStrength.weeks ? rows : engine.volumeStrength()
+        VolumeStrengthCard(rows: rows, weeks: weeks, hintRows: hintRows, onLocked: { paywallFeature = .coach }, chartHeight: 340)
+    }
+
+    // MARK: Teile
+
+    private func tileGrid(_ tiles: [StatTile]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(tiles) { tile in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tile.title)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(tile.value)
+                        .font(AppFont.number(28))
+                        .foregroundStyle(Theme.fg)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassCard(radius: 18, padding: 12)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func emptyHint(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, minHeight: 120)
+            .multilineTextAlignment(.center)
+            .glassCard(padding: 16)
+    }
+}
+
+// MARK: - Daten
+
+private struct StatTile: Identifiable {
+    let title: String
+    let value: String
+
+    var id: String { title }
+}
+
+private struct RecordDay: Identifiable {
+    let id: String
+    let name: String
+    let date: Date
+    var count: Int
+}
+
+/// Ein Wochenverlauf für `SeriesChart` samt Kennzahlen darunter.
+private struct SeriesMetric {
+    let points: [WeekValue]
+    /// Teiler für die Diagramm-Achse, z. B. 1000 für Tonnen.
+    var displayScale: Double = 1
+    var bars = false
+    var color: Color = Theme.teal
+    var includesZero = true
+    var goal: Double? = nil
+    let currentLabel: String
+    let format: (Double) -> String
+    let tiles: [StatTile]
+}
+
+// MARK: - Diagramm
+
+private struct SeriesChart: View {
+    let metric: SeriesMetric
+    let axisFormat: Date.FormatStyle
+    let selected: WeekValue?
+    @Binding var selectedDate: Date?
+
+    var body: some View {
+        Chart {
+            ForEach(metric.points) { point in
+                marks(for: point)
+            }
+            if let goal = metric.goal {
+                RuleMark(y: .value(L("Ziel", "Goal"), goal))
+                    .foregroundStyle(Theme.fg.opacity(0.5))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            }
+            if let selected {
+                RuleMark(x: .value("Woche", selected.weekStart))
+                    .foregroundStyle(Theme.fg.opacity(0.35))
+                    .lineStyle(StrokeStyle(lineWidth: 1))
+            }
+        }
+        .chartYScale(domain: .automatic(includesZero: metric.includesZero))
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                AxisGridLine().foregroundStyle(Theme.track)
+                AxisValueLabel().foregroundStyle(Theme.muted)
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
+            }
+        }
+        .chartXSelection(value: $selectedDate)
+        .sensoryFeedback(.selection, trigger: selected?.id)
+    }
+
+    @ChartContentBuilder
+    private func marks(for point: WeekValue) -> some ChartContent {
+        if metric.bars {
+            BarMark(x: .value("Woche", point.weekStart, unit: .weekOfYear), y: .value("Wert", point.value / metric.displayScale))
+                .foregroundStyle(metric.color)
+                .cornerRadius(3)
+        } else {
+            AreaMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+                .foregroundStyle(LinearGradient(colors: [metric.color.opacity(0.25), metric.color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                .interpolationMethod(.monotone)
+            LineMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+                .foregroundStyle(metric.color)
+                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                .interpolationMethod(.monotone)
+            PointMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+                .foregroundStyle(metric.color)
+                .symbolSize(point.id == selected?.id ? 90 : (metric.points.count > 30 ? 0 : 18))
+        }
+    }
+}

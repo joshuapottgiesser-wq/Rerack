@@ -1,10 +1,11 @@
 //
 //  OnboardingView.swift
 //
-//  Startbildschirm beim allerersten Öffnen (Joshi, 27.10.2026). Drei kurze Schritte:
+//  Startbildschirm beim allerersten Öffnen (Joshi, 27.10.2026). Vier kurze Schritte:
 //  1. Worum es geht (Erscheinen zählt, Wochenziel statt Tagesserie, Pausen werden verziehen).
-//  2. Eigenes Wochenziel festlegen.
-//  3. Optional den Verlauf aus Strong mitnehmen.
+//  2. Name für die Begrüßung im Heute-Tab (freiwillig, seit 02.11.2026).
+//  3. Eigenes Wochenziel festlegen.
+//  4. Optional den Verlauf aus Strong mitnehmen.
 //  Spielerisch ab dem ersten Schritt (Joshi, 27.10.2026): Nach dem Wochenziel ploppt „+50 XP“ auf,
 //  am Ende das Abzeichen „Angekommen“ (`BadgePopView`). Die XP sind echte Startschritte (`StarterStep`),
 //  damit niemand bei 0 XP anfängt. Jeder Schritt zählt nur einmal.
@@ -21,6 +22,8 @@ struct OnboardingView: View {
 
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
+    @AppStorage(UserProfile.nameKey) private var userName = ""
+    @FocusState private var nameFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }) private var finished: [Workout]
 
@@ -36,7 +39,11 @@ struct OnboardingView: View {
     @State private var showGoalPill = false
 
     static let doneKey = "onboardingDone"
-    private let stepCount = 3
+    private let stepCount = 4
+    private let nameStepIndex = 1
+    private let goalStepIndex = 2
+
+    private var displayName: String { UserProfile.display(userName) }
 
     var body: some View {
         NavigationStack {
@@ -51,7 +58,8 @@ struct OnboardingView: View {
                         Group {
                             switch step {
                             case 0: conceptStep
-                            case 1: goalStep
+                            case nameStepIndex: nameStep
+                            case goalStepIndex: goalStep
                             default: importStep
                             }
                         }
@@ -76,7 +84,9 @@ struct OnboardingView: View {
                     BadgePopView(
                         symbol: "flag.checkered",
                         title: L("Angekommen", "Arrived"),
-                        subtitle: L("Dein erstes Abzeichen. Du startest nicht bei null.", "Your first badge. You’re not starting from zero."),
+                        subtitle: displayName.isEmpty
+                            ? L("Dein erstes Abzeichen. Du startest nicht bei null.", "Your first badge. You’re not starting from zero.")
+                            : L("Dein erstes Abzeichen, \(displayName). Du startest nicht bei null.", "Your first badge, \(displayName). You’re not starting from zero."),
                         xp: arrivedXP,
                         buttonTitle: L("Zum Training", "Let’s train")
                     ) {
@@ -136,7 +146,7 @@ struct OnboardingView: View {
         Button {
             if step < stepCount - 1 {
                 // Wochenziel bestätigt: erster echter Fortschritt.
-                if step == 1, StarterStep.goal.complete() {
+                if step == goalStepIndex, StarterStep.goal.complete() {
                     goalReward = StarterStep.goal.xp
                     Haptics.success()
                 }
@@ -146,7 +156,7 @@ struct OnboardingView: View {
             }
         } label: {
             HStack {
-                Text(step < stepCount - 1 ? L("Weiter", "Continue") : L("Los geht’s", "Let’s go"))
+                Text(primaryTitle)
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.right")
                     .font(.system(size: 18, weight: .heavy))
@@ -160,7 +170,14 @@ struct OnboardingView: View {
         .buttonStyle(ChunkyButtonStyle())
     }
 
+    private var primaryTitle: String {
+        if step == stepCount - 1 { return L("Los geht’s", "Let’s go") }
+        if step == nameStepIndex, displayName.isEmpty { return L("Ohne Namen weiter", "Continue without a name") }
+        return L("Weiter", "Continue")
+    }
+
     private func go(to newStep: Int) {
+        nameFocused = false
         forward = newStep > step
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.3)) {
             step = newStep
@@ -251,12 +268,54 @@ struct OnboardingView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Schritt 2: Wochenziel
+    // MARK: Schritt 2: Name
+
+    private var nameStep: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Wie sollen wir dich nennen?", "What should we call you?"))
+                    .font(AppFont.title(30))
+                    .foregroundStyle(Theme.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("Dein Name begrüßt dich auf dem Startbildschirm. Er bleibt auf deinem iPhone, du kannst ihn auch weglassen.",
+                       "Your name greets you on the home screen. It stays on your iPhone, and you can leave it out."))
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            TextField(L("Dein Name", "Your name"), text: $userName)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(Theme.fg)
+                .textContentType(.givenName)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.next)
+                .focused($nameFocused)
+                .frame(minHeight: 44)
+                .onChange(of: userName) { _, new in
+                    let limited = UserProfile.limited(new)
+                    if limited != new { userName = limited }
+                }
+                .onSubmit { go(to: goalStepIndex) }
+                .glassCard(padding: 14)
+        }
+        .task {
+            // Tastatur erst öffnen, wenn der Schritt hereingeglitten ist.
+            guard displayName.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(350))
+            if step == nameStepIndex { nameFocused = true }
+        }
+    }
+
+    // MARK: Schritt 3: Wochenziel
 
     private var goalStep: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(L("Wie oft willst du pro Woche trainieren?", "How often do you want to train per week?"))
+                Text(displayName.isEmpty
+                     ? L("Wie oft willst du pro Woche trainieren?", "How often do you want to train per week?")
+                     : L("\(displayName), wie oft willst du pro Woche trainieren?", "\(displayName), how often do you want to train per week?"))
                     .font(AppFont.title(30))
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
@@ -365,7 +424,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: Schritt 3: Strong-Import
+    // MARK: Schritt 4: Strong-Import
 
     private var importStep: some View {
         VStack(alignment: .leading, spacing: 20) {

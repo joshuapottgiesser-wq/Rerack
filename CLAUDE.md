@@ -36,7 +36,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Texte immer zweisprachig: `L("Deutsch", "English")`. Gespeicherte Übungs- und Muskelnamen sind deutsch und werden mit `Names.show(...)` angezeigt.
 - Farben, Schrift und Haptik über `Theme`, `AppFont`, `Haptics` (`GymApp/Design`). Karten mit `.glassCard(...)`, Glas mit `.liquidGlass(in:)`, Hauptbuttons mit `ChunkyButtonStyle`.
 - Eingaben begrenzen mit `InputLimits` (0–1000 kg, 1–200 Wdh.).
-- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`.
+- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`.
 - Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“).
 - **Datenmodell ändern nur mit neuer Schema-Version** (`GymApp/App/AppDatabase.swift`, Anleitung oben in der Datei): alte Modelle im neuesten Schema einfrieren (wie `SchemaV1`), neues Schema + Migrationsschritt anlegen. Aktuell: `SchemaV2` (seit 28.10.2026). Sonst kann ein Update die Datenbank nicht mehr öffnen.
 - Neue Required-Reason-APIs (UserDefaults, Datei-Zeitstempel, Systemlaufzeit, Speicherplatz …) in `GymApp/PrivacyInfo.xcprivacy` eintragen. Sobald Daten das iPhone verlassen (Feedback, Community), dort auch `NSPrivacyCollectedDataTypes` ergänzen.
@@ -59,7 +59,8 @@ Details stehen in `README.md`.
 - Startschritte/Onboarding: `Logic/StarterSteps.swift`, `Features/Onboarding/OnboardingView.swift`, `Design/BadgePopView.swift`.
 - Datenbank und Migration: `App/AppDatabase.swift` (Anleitung oben in der Datei).
 - Kurzbefehl-Umleitung: `Logic/TrainingSession.swift`, `App/RerackIntents.swift`, `Features/Profile/RedirectSetupView.swift`.
-- Dashboard: Raster B1, „Training starten“ bzw. „Training fortsetzen“ fest unten über der Tab-Leiste (`safeAreaInset`). Die Volumenkurve steht nur im Statistik-Tab.
+- Dashboard: Raster B1, „Training starten“ bzw. „Training fortsetzen“ fest unten über der Tab-Leiste (`safeAreaInset`). Kleine Kacheln und Karten wählbar (`Logic/Personalization.swift`, `DashboardCustomizeView`).
+- Großansicht jeder Statistik: `Features/Stats/StatDetailView.swift`, Antippen und geteilte Bausteine in `StatComponents.swift` (`statExpandable`).
 - Testszenarien: Einstellungen → Entwicklung → Testszenarien, nur in Debug-Builds. `TestScenarios.swift`, `TestScenariosView.swift`. Ersetzt nur Trainings mit `isDemo`. Ausgelegt auf Wochenziel 3.
 - Technik-Fotos: `ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises` (2,1 MB, einklappbar). Joshi überlegt, sie langfristig rauszunehmen; Empfehlung: nach dem TestFlight-Test entscheiden.
 

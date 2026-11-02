@@ -1,8 +1,9 @@
 //
 //  DashboardView.swift
 //
-//  Tab „Heute“. Raster B1: Woche als großes Quadrat, daneben Streak und Rekorde, darunter
-//  Kraftkurve und Wochen-Quests, unten fest der Hauptbutton „Training starten“ bzw. „fortsetzen“.
+//  Tab „Heute“. Raster B1: Woche als großes Quadrat, daneben zwei wählbare kleine Kacheln, darunter
+//  wählbare Karten (`DashboardCustomizeView`), unten fest der Hauptbutton „Training starten“ bzw. „fortsetzen“.
+//  Ohne eigene Auswahl: Streak und Rekorde, Kraftkurve und Wochen-Quests.
 //  Alle Zahlen kommen aus der zwischengespeicherten `ProgressEngine` (`ProgressCache`).
 //
 
@@ -19,21 +20,29 @@ struct DashboardView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @Environment(\.scenePhase) private var scenePhase
     @State private var showCardioLog = false
+    @AppStorage(UserProfile.nameKey) private var userName = ""
+    @AppStorage(DashboardLayout.smallTilesKey) private var smallTilesRaw = DashboardLayout.defaultSmallTiles
+    @AppStorage(DashboardLayout.cardsKey) private var cardsRaw = DashboardLayout.defaultCards
+    @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
+    @State private var showCustomize = false
+    /// Geöffnete Großansicht. Jede Kachel lässt sich antippen (Joshi, 02.11.2026).
+    @State private var detail: StatPresentation?
+    @Namespace private var statZoom
     private let tracker = ActivityQuestTracker.shared
 
     var body: some View {
         let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
         let doneThisWeek = engine.fullTrainingsThisWeek
         let remaining = max(0, weeklyGoal - doneThisWeek)
-        let quests = engine.quests
         let comeback = engine.comeback
+        let smallTiles = DashboardLayout.smallTiles(from: smallTilesRaw)
 
         NavigationStack {
             ZStack {
                 GlowBackground()
                 ScrollView {
                     // Raster B1 (Design-Canvas „Raster B · andere Kennzahlen“, gewählt am 26.10.2026):
-                    // Woche als großes Quadrat, daneben Streak und Rekorde, darunter Kraftkurve und Quests.
+                    // Woche als großes Quadrat, daneben zwei kleine Kacheln, darunter die gewählten Karten.
                     VStack(alignment: .leading, spacing: 12) {
                         header
 
@@ -41,14 +50,16 @@ struct DashboardView: View {
                             ComebackDashboard(status: comeback, engine: engine)
                         } else {
                             Text(workouts.isEmpty ? starterHeadline : headline(remaining: remaining))
-                                .font(AppFont.title(26))
+                                // Mit Begrüßung darüber eine Stufe kleiner, damit nicht zwei gleich große Titel stehen.
+                                .font(AppFont.title(displayName.isEmpty ? 26 : 22))
                                 .foregroundStyle(Theme.fg)
                                 .fixedSize(horizontal: false, vertical: true)
 
                             BentoLayout(spacing: 10) {
                                 weekTile(engine: engine, done: doneThisWeek)
-                                streakTile(streak: engine.streakWeeks)
-                                recordTile(records: engine.recordsThisWeek)
+                                    .statExpandable(.week, in: statZoom, selection: $detail)
+                                smallTile(smallTiles[0], engine: engine)
+                                smallTile(smallTiles[1], engine: engine)
                             }
                         }
 
@@ -58,9 +69,21 @@ struct DashboardView: View {
                             starterCard(engine: engine)
                         }
 
-                        strengthCard(engine: engine)
+                        ForEach(DashboardLayout.cards(from: cardsRaw)) { card in
+                            dashboardCard(card, engine: engine)
+                        }
 
-                        questCard(quests: quests, engine: engine)
+                        Button {
+                            Haptics.tap()
+                            showCustomize = true
+                        } label: {
+                            Label(L("Heute anpassen", "Customize Today"), systemImage: "slider.horizontal.3")
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -91,8 +114,17 @@ struct DashboardView: View {
             .sheet(isPresented: $showCardioLog) {
                 CardioLogSheet()
             }
+            .sheet(isPresented: $showCustomize) {
+                DashboardCustomizeView(trackedExercises: engine.trackedExercises)
+            }
+            .sheet(item: $detail) { presentation in
+                StatDetailView(stat: presentation.stat, engine: engine)
+                    .statZoomDestination(sourceID: presentation.sourceID, in: statZoom)
+            }
         }
     }
+
+    private var displayName: String { UserProfile.display(userName) }
 
     private func headline(remaining: Int) -> String {
         switch remaining {
@@ -159,12 +191,81 @@ struct DashboardView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text(Fmt.longDay(.now))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.muted)
+            VStack(alignment: .leading, spacing: 1) {
+                if !displayName.isEmpty {
+                    Text(verbatim: "Hey \(displayName)")
+                        .font(AppFont.title(32))
+                        .foregroundStyle(Theme.fg)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                Text(Fmt.longDay(.now))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+            }
             Spacer()
             SettingsButton()
         }
+    }
+
+    /// Breite Karte aus der eigenen Auswahl. Quests sind keine Statistik und öffnen deshalb keine Großansicht.
+    @ViewBuilder
+    private func dashboardCard(_ card: DashboardCard, engine: ProgressEngine) -> some View {
+        switch card {
+        case .strength:
+            strengthCard(engine: engine)
+        case .volume:
+            volumeCard(engine: engine)
+                .statExpandable(.volume, source: "card-volume", in: statZoom, selection: $detail)
+        case .calendar:
+            TrainingHeatmap(engine: engine)
+                .glassCard(padding: 14)
+                .statExpandable(.calendar, source: "card-calendar", in: statZoom, selection: $detail)
+        case .muscles:
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze · Ziel \(MuscleBalanceList.target)", "Working sets · goal \(MuscleBalanceList.target)"))
+                MuscleBalanceList(sets: engine.muscleSetsThisWeek)
+            }
+            .glassCard(padding: 14)
+            .statExpandable(.muscles, source: "card-muscles", in: statZoom, selection: $detail)
+        case .quests:
+            questCard(quests: engine.quests, engine: engine)
+        }
+    }
+
+    /// Wochenvolumen als schmaler Verlauf über 8 Wochen, wie die Kraftkurve.
+    private func volumeCard(engine: ProgressEngine) -> some View {
+        let weeks = engine.weeklyVolumes(weeks: 8)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(L("Volumen", "Volume"))
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+                Spacer(minLength: 4)
+                Text(Fmt.tons(engine.volumeThisWeek))
+                    .font(AppFont.number(22))
+                    .foregroundStyle(Theme.fg)
+                Text(L("diese Woche", "this week"))
+                    .font(AppFont.label)
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+            }
+            Chart(weeks) { week in
+                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.26), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .interpolationMethod(.catmullRom)
+                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                    .foregroundStyle(Theme.teal)
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .interpolationMethod(.catmullRom)
+            }
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .frame(height: 48)
+            .accessibilityLabel(L("Volumen der letzten 8 Wochen", "Volume, last 8 weeks"))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(padding: 14)
     }
 
     // MARK: Kacheln
@@ -343,34 +444,97 @@ struct DashboardView: View {
         .accessibilityLabel(accessibility)
     }
 
-    private func streakTile(streak: Int) -> some View {
-        smallTile(
-            value: "\(streak)",
-            label: streak == 1 ? L("Woche Streak", "week streak") : L("Wochen Streak", "weeks streak"),
-            accessibility: L("Streak: \(streak) Wochen in Folge", "Streak: \(streak) weeks in a row")
-        ) {
-            Image(systemName: "flame.fill")
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
+    /// Eine der zwei wählbaren Kacheln. `source` trennt sie vom gleichen Inhalt als breite Karte (Zoom).
+    private func smallTile(_ tile: DashboardSmallTile, engine: ProgressEngine) -> some View {
+        smallTileContent(tile, engine: engine)
+            .statExpandable(smallTileDetail(tile), source: "tile-\(tile.rawValue)", in: statZoom, selection: $detail)
+    }
+
+    private func smallTileDetail(_ tile: DashboardSmallTile) -> StatDetail {
+        switch tile {
+        case .streak: return .streak
+        case .records: return .records
+        case .averageWorkouts: return .week
+        case .volume: return .volume
+        case .sets: return .sets
+        case .trainingDays: return .calendar
         }
     }
 
-    private func recordTile(records: Int) -> some View {
-        smallTile(
-            value: "\(records)",
-            label: records == 1 ? L("Rekord diese Woche", "record this week") : L("Rekorde diese Woche", "records this week"),
-            accessibility: L("\(records) Rekorde diese Woche", "\(records) records this week")
-        ) {
-            Image(systemName: "trophy.fill")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Theme.gold)
+    @ViewBuilder
+    private func smallTileContent(_ tile: DashboardSmallTile, engine: ProgressEngine) -> some View {
+        switch tile {
+        case .streak:
+            let streak = engine.streakWeeks
+            smallTile(
+                value: "\(streak)",
+                label: streak == 1 ? L("Woche Streak", "week streak") : L("Wochen Streak", "weeks streak"),
+                accessibility: L("Streak: \(streak) Wochen in Folge", "Streak: \(streak) weeks in a row")
+            ) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundStyle(LinearGradient(colors: [Theme.gold, Theme.ember], startPoint: .top, endPoint: .bottom))
+            }
+        case .records:
+            let records = engine.recordsThisWeek
+            smallTile(
+                value: "\(records)",
+                label: records == 1 ? L("Rekord diese Woche", "record this week") : L("Rekorde diese Woche", "records this week"),
+                accessibility: L("\(records) Rekorde diese Woche", "\(records) records this week")
+            ) {
+                tileSymbol("trophy.fill", color: Theme.gold)
+            }
+        case .averageWorkouts:
+            let average = Fmt.decimal(engine.averageWorkoutsPerWeek)
+            smallTile(
+                value: average,
+                label: L("Ø Trainings pro Woche", "avg. workouts a week"),
+                accessibility: L("Im Schnitt \(average) Trainings pro Woche", "\(average) workouts a week on average")
+            ) {
+                tileSymbol("chart.bar.fill", color: Theme.teal)
+            }
+        case .volume:
+            let volume = Fmt.tons(engine.volumeThisWeek)
+            smallTile(
+                value: volume,
+                label: L("Volumen diese Woche", "volume this week"),
+                accessibility: L("\(volume) Volumen diese Woche", "\(volume) volume this week")
+            ) {
+                tileSymbol("scalemass.fill", color: Theme.teal)
+            }
+        case .sets:
+            let sets = engine.doneSetsThisWeek
+            smallTile(
+                value: "\(sets)",
+                label: sets == 1 ? L("Satz diese Woche", "set this week") : L("Sätze diese Woche", "sets this week"),
+                accessibility: L("\(sets) Sätze diese Woche", "\(sets) sets this week")
+            ) {
+                tileSymbol("checklist", color: Theme.teal)
+            }
+        case .trainingDays:
+            let days = engine.trainingDaysThisMonth
+            smallTile(
+                value: "\(days)",
+                label: days == 1 ? L("Trainingstag im Monat", "training day this month") : L("Trainingstage im Monat", "training days this month"),
+                accessibility: L("\(days) Trainingstage in diesem Monat", "\(days) training days this month")
+            ) {
+                tileSymbol("calendar", color: Theme.ember)
+            }
         }
     }
 
-    /// Breite Kachel: geschätztes Maximum der häufigsten Übung über 8 Wochen.
+    private func tileSymbol(_ name: String, color: Color) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(color)
+    }
+
+    /// Breite Kachel: geschätztes Maximum über 8 Wochen, von der gewählten oder der häufigsten Übung.
     @ViewBuilder
     private func strengthCard(engine: ProgressEngine) -> some View {
-        let exercise = engine.trackedExercises.first
+        let tracked = engine.trackedExercises
+        let isChosen = tracked.contains(strengthExercise)
+        let exercise: String? = isChosen ? strengthExercise : tracked.first
         let series = exercise.map { engine.e1RMSeries(exercise: $0, weeks: 8) } ?? []
 
         VStack(alignment: .leading, spacing: 10) {
@@ -404,15 +568,18 @@ struct DashboardView: View {
                 .chartYScale(domain: .automatic(includesZero: false))
                 .frame(height: 48)
                 .accessibilityLabel(L("Geschätztes Maximum \(Names.show(exercise)), letzte 8 Wochen", "Estimated max \(Names.show(exercise)), last 8 weeks"))
-                Text(strengthCaption(diff: diff))
+                Text(strengthCaption(diff: diff, isChosen: isChosen))
                     .font(AppFont.label)
                     .foregroundStyle(Theme.muted)
             } else {
-                Text(L("Kraftkurve", "Strength curve"))
+                Text(isChosen ? Names.show(strengthExercise) : L("Kraftkurve", "Strength curve"))
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(Theme.fg)
-                Text(L("Nach ein paar Trainings mit Gewicht siehst du hier, wie sich deine häufigste Übung entwickelt.",
-                       "After a few weighted workouts you'll see how your most frequent exercise develops."))
+                Text(isChosen
+                     ? L("Für diese Übung gibt es in den letzten 8 Wochen noch zu wenige Trainings.",
+                         "There aren't enough workouts for this exercise in the last 8 weeks yet.")
+                     : L("Nach ein paar Trainings mit Gewicht siehst du hier, wie sich deine häufigste Übung entwickelt.",
+                         "After a few weighted workouts you'll see how your most frequent exercise develops."))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -420,9 +587,16 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
+        .statExpandable(.strength(exercise), source: "card-strength", in: statZoom, selection: $detail)
     }
 
-    private func strengthCaption(diff: Double) -> String {
+    /// Den Zusatz „deine häufigste Übung“ gibt es nur, wenn die Übung nicht selbst gewählt ist.
+    private func strengthCaption(diff: Double, isChosen: Bool) -> String {
+        if isChosen {
+            if diff >= 0.5 { return L("+\(Fmt.kg(diff)) kg in 8 Wochen", "+\(Fmt.kg(diff)) kg in 8 weeks") }
+            if diff <= -0.5 { return L("\(Fmt.kg(diff)) kg in 8 Wochen", "\(Fmt.kg(diff)) kg in 8 weeks") }
+            return L("Stabil in den letzten 8 Wochen", "Steady over the last 8 weeks")
+        }
         if diff >= 0.5 {
             return L("+\(Fmt.kg(diff)) kg in 8 Wochen, deine häufigste Übung", "+\(Fmt.kg(diff)) kg in 8 weeks, your most frequent exercise")
         }

@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
+    @AppStorage(UserProfile.nameKey) private var userName = ""
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -44,7 +45,24 @@ struct SettingsView: View {
                 GlowBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
+                        SectionTitle(title: L("Dein Name", "Your name"))
+                        TextField(L("Für die Begrüßung (freiwillig)", "For the greeting (optional)"), text: $userName)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                            .textContentType(.givenName)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .frame(minHeight: 44)
+                            .onChange(of: userName) { _, new in
+                                let limited = UserProfile.limited(new)
+                                if limited != new { userName = limited }
+                            }
+                            .padding(.horizontal, 6)
+                            .glassCard(padding: 8)
+
                         SectionTitle(title: L("Erscheinungsbild", "Appearance"))
+                            .padding(.top, 8)
                         HStack(spacing: 8) {
                             ForEach(AppAppearance.allCases) { option in
                                 appearanceTile(option)

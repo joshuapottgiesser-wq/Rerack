@@ -17,6 +17,8 @@ struct VolumeStrengthCard: View {
     /// Grundlage der Coach-Hinweise: immer die letzten 12 Wochen, damit „Alle“ alte Trainings nicht mitzählt.
     let hintRows: [MuscleVolumeStrength]
     var onLocked: () -> Void
+    /// Höher in der Großansicht (`StatDetailView`).
+    var chartHeight: CGFloat = 180
 
     private var charted: [MuscleVolumeStrength] { rows.filter { $0.strengthChange != nil } }
     private var hints: [VolumeHint] { VolumeStrength.hints(hintRows) }
@@ -82,7 +84,7 @@ struct VolumeStrengthCard: View {
                 AxisValueLabel().foregroundStyle(Theme.muted)
             }
         }
-        .frame(height: 180)
+        .frame(height: chartHeight)
         .accessibilityElement()
         .accessibilityLabel(L("Diagramm Sätze pro Woche gegen Kraftveränderung je Muskelgruppe. Die Werte stehen in der Liste darunter.",
                               "Chart of weekly sets against strength change per muscle group. The values are in the list below."))

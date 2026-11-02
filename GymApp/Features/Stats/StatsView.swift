@@ -19,8 +19,9 @@ struct StatsView: View {
     @State private var rangeWeeks = 12
     @State private var selectedExercise: String?
     @State private var paywallFeature: ProFeature?
-
-    private let muscleTarget = 10
+    /// Geöffnete Großansicht. Jede Kachel lässt sich antippen (Joshi, 02.11.2026).
+    @State private var detail: StatPresentation?
+    @Namespace private var statZoom
 
     var body: some View {
         let engine = ProgressCache.shared.engine(workouts: workouts, weeklyGoal: weeklyGoal)
@@ -60,10 +61,15 @@ struct StatsView: View {
                                 plateauCard(plateau)
                             }
                             bentoRow(engine: engine)
-                            heatmapCard(engine: engine)
+                            // Ohne Karte, direkt auf dem Hintergrund: bricht die Reihe der Kacheln auf.
+                            TrainingHeatmap(engine: engine, titleTrailing: 16)
+                                .padding(.horizontal, 4)
+                                .statExpandable(.calendar, in: statZoom, selection: $detail)
                                 .padding(.vertical, 6)
                             muscleCard(engine: engine)
+                                .statExpandable(.muscles, in: statZoom, selection: $detail)
                             volumeStrengthCard(engine: engine)
+                                .statExpandable(.volumeStrength, in: statZoom, selection: $detail)
                         }
                     }
                     .padding(.horizontal, 16)
@@ -74,6 +80,10 @@ struct StatsView: View {
                 .tabContentEntrance()
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $detail) { presentation in
+                StatDetailView(stat: presentation.stat, engine: engine, initialRange: rangeWeeks)
+                    .statZoomDestination(sourceID: presentation.sourceID, in: statZoom)
+            }
         }
         .proPaywall($paywallFeature)
     }
@@ -115,15 +125,16 @@ struct StatsView: View {
 
     /// Volumen als hohe Kachel links, rechts zwei kleine Kennzahlen übereinander, beide Seiten gleich hoch.
     private func bentoRow(engine: ProgressEngine) -> some View {
-        let pastWeeks = engine.weeksBack(5).dropLast()
-        let avgTrainings = Double(pastWeeks.map { engine.sessions(inWeekOf: $0).count }.reduce(0, +)) / Double(max(pastWeeks.count, 1))
-        return HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             volumeCard(engine: engine)
+                .statExpandable(.volume, in: statZoom, selection: $detail)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(spacing: 8) {
-                kpi(title: L("Trainings / Woche", "Workouts / week"), value: Fmt.decimal(avgTrainings), note: L("Ø 4 Wochen", "avg. 4 weeks"), good: true)
+                kpi(title: L("Trainings / Woche", "Workouts / week"), value: Fmt.decimal(engine.averageWorkoutsPerWeek), note: L("Ø 4 Wochen", "avg. 4 weeks"), good: true)
+                    .statExpandable(.week, in: statZoom, selection: $detail)
                     .frame(maxHeight: .infinity)
                 kpi(title: L("Rekorde im Monat", "Records this month"), value: "\(engine.recordsThisMonth)", note: L("\(engine.recordsThisWeek) diese Woche", "\(engine.recordsThisWeek) this week"), good: true)
+                    .statExpandable(.records, in: statZoom, selection: $detail)
                     .frame(maxHeight: .infinity)
             }
             .frame(width: 128)
@@ -233,154 +244,76 @@ struct StatsView: View {
             }
             .scrollIndicators(.hidden)
 
-            HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"))
-                        .font(AppFont.label)
-                        .foregroundStyle(Theme.muted)
-                    Text("\(Fmt.kg(last)) kg")
-                        .font(AppFont.number(48))
-                        .foregroundStyle(Theme.fg)
+            // Vergrößern liegt nur auf Zahl und Diagramm, die Übungs-Chips darüber bleiben frei.
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"))
+                            .font(AppFont.label)
+                            .foregroundStyle(Theme.muted)
+                        Text("\(Fmt.kg(last)) kg")
+                            .font(AppFont.number(48))
+                            .foregroundStyle(Theme.fg)
+                    }
+                    Spacer()
+                    if series.count > 1 {
+                        Text(trendText)
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(rising ? Theme.good : Theme.goldInk)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(rising ? Theme.goodSoft : Theme.goldSoft))
+                    }
                 }
-                Spacer()
-                if series.count > 1 {
-                    Text(trendText)
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(rising ? Theme.good : Theme.goldInk)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(rising ? Theme.goodSoft : Theme.goldSoft))
-                }
-            }
 
-            if series.isEmpty {
-                Text(L("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.", "No weighted sets in this range yet."))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, minHeight: 120)
-            } else {
-                Chart(series) { point in
-                    AreaMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.25), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                        .interpolationMethod(.monotone)
-                    LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(Theme.teal)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        .interpolationMethod(.monotone)
-                    PointMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(Theme.teal)
-                        .symbolSize(point.id == series.last?.id ? 70 : 18)
-                }
-                .chartYScale(domain: .automatic(includesZero: false))
-                .chartYAxis {
-                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
-                        AxisGridLine().foregroundStyle(Theme.track)
-                        AxisValueLabel().foregroundStyle(Theme.muted)
+                if series.isEmpty {
+                    Text(L("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.", "No weighted sets in this range yet."))
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 120)
+                } else {
+                    Chart(series) { point in
+                        AreaMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                            .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.25), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                            .interpolationMethod(.monotone)
+                        LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                            .foregroundStyle(Theme.teal)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.monotone)
+                        PointMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                            .foregroundStyle(Theme.teal)
+                            .symbolSize(point.id == series.last?.id ? 70 : 18)
                     }
-                }
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYAxis {
+                        AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
+                            AxisGridLine().foregroundStyle(Theme.track)
+                            AxisValueLabel().foregroundStyle(Theme.muted)
+                        }
                     }
+                    .chartXAxis {
+                        AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                            AxisValueLabel(format: axisFormat).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .frame(height: 190)
+                    .accessibilityLabel(L("Kraftkurve \(Names.show(exercise)), aktuell \(Fmt.kg(last)) Kilogramm", "Strength curve \(Names.show(exercise)), currently \(Fmt.kg(last)) kilograms"))
                 }
-                .frame(height: 190)
-                .accessibilityLabel(L("Kraftkurve \(Names.show(exercise)), aktuell \(Fmt.kg(last)) Kilogramm", "Strength curve \(Names.show(exercise)), currently \(Fmt.kg(last)) kilograms"))
             }
+            .statExpandable(.strength(exercise), in: statZoom, selection: $detail)
         }
         // Hauptkarte: größer und runder als alle anderen Kacheln.
         .glassCard(radius: 30, padding: 18)
     }
 
-    // MARK: Kalender
-
-    private func heatmapCard(engine: ProgressEngine) -> some View {
-        let weeks = 12
-        let levels = engine.dayLevels(weeks: weeks)
-        let trainedDays = levels.flatMap { $0 }.filter { $0 > 0 }.count
-        let colors: [Color] = [Theme.track, Theme.ember.opacity(0.32), Theme.ember.opacity(0.62), Theme.ember]
-
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L("Trainingstage · 12 Wochen", "Training days · 12 weeks"), detail: L("\(trainedDays) Tage", "\(trainedDays) days"))
-            HStack(spacing: 4) {
-                ForEach(0..<levels.count, id: \.self) { week in
-                    VStack(spacing: 4) {
-                        ForEach(0..<7, id: \.self) { day in
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(colors[min(levels[week][day], 3)])
-                                .frame(height: 18)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .accessibilityElement()
-            .accessibilityLabel(L("Trainingskalender: \(trainedDays) Trainingstage in 12 Wochen", "Training calendar: \(trainedDays) training days in 12 weeks"))
-            HStack(spacing: 4) {
-                Text(L("weniger", "less"))
-                ForEach(0..<4, id: \.self) { i in
-                    RoundedRectangle(cornerRadius: 3).fill(colors[i]).frame(width: 12, height: 12)
-                }
-                Text(L("mehr", "more"))
-            }
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Theme.muted)
-            .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-        // Ohne Karte, direkt auf dem Hintergrund: bricht die Reihe der Kacheln auf.
-        .padding(.horizontal, 4)
-    }
-
     // MARK: Muskelbalance
 
     private func muscleCard(engine: ProgressEngine) -> some View {
-        let sets = engine.muscleSetsThisWeek
-        let maxScale = Double(max(16, sets.values.max() ?? 0))
-
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze diese Woche · Ziel \(muscleTarget)", "Working sets this week · goal \(muscleTarget)"))
-            ForEach(SeedData.muscles, id: \.self) { muscle in
-                let count = sets[muscle] ?? 0
-                let status = muscleStatus(count)
-                HStack(spacing: 8) {
-                    Text(Names.show(muscle))
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 78, alignment: .leading)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Theme.track)
-                            Capsule()
-                                .fill(status.color)
-                                .frame(width: max(0, geo.size.width * Double(count) / maxScale))
-                            Rectangle()
-                                .fill(Theme.fg)
-                                .frame(width: 2, height: 18)
-                                .offset(x: geo.size.width * Double(muscleTarget) / maxScale - 1)
-                        }
-                    }
-                    .frame(height: 10)
-                    Text("\(count)")
-                        .font(.system(size: 14, weight: .heavy))
-                        .monospacedDigit()
-                        .frame(width: 26, alignment: .trailing)
-                    Text(status.label)
-                        .font(.system(size: 11, weight: .heavy))
-                        .foregroundStyle(status.ink)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(status.soft))
-                        .frame(width: 76, alignment: .trailing)
-                }
-                .foregroundStyle(Theme.fg)
-                .accessibilityElement(children: .combine)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze diese Woche · Ziel \(MuscleBalanceList.target)", "Working sets this week · goal \(MuscleBalanceList.target)"))
+            MuscleBalanceList(sets: engine.muscleSetsThisWeek)
         }
         .glassCard(padding: 14)
-    }
-
-    private func muscleStatus(_ count: Int) -> (label: String, color: Color, soft: Color, ink: Color) {
-        if count >= muscleTarget { return (L("im Ziel", "on target"), Theme.teal, Theme.goodSoft, Theme.good) }
-        if count >= muscleTarget - 2 { return (L("knapp", "close"), Theme.violet, Theme.track, Theme.fg) }
-        return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
     }
 
     // MARK: Volumen und Kraft
