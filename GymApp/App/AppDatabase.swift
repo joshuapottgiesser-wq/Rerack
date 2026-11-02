@@ -151,7 +151,10 @@ enum AppDatabase {
             let container = try ModelContainer(
                 for: schema,
                 migrationPlan: GymMigrationPlan.self,
-                configurations: ModelConfiguration(schema: schema)
+                // Ausdrücklich ohne iCloud. Standard ist `.automatic`: Sobald die App CloudKit nutzt (Crews), würde
+                // SwiftData sonst den ganzen Verlauf synchronisieren wollen und das Öffnen scheitert an den
+                // Modellen. Trainings bleiben auf dem iPhone (Fair & privat). Fehler von Joshi, 02.11.2026.
+                configurations: ModelConfiguration(schema: schema, cloudKitDatabase: .none)
             )
             return .success(container)
         } catch {
