@@ -2,6 +2,11 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 02.11.2026
+
+**Volumen und Kraft (ungetestet, Code-Stand 02.11.2026, 09:33):** `Logic/VolumeStrength.swift` (`ProgressEngine.volumeStrength()`, `VolumeStrength.hints`, `workingSets`), `Features/Stats/VolumeStrengthCard.swift`, in `StatsView` unter „Muskelbalance“. Muskelbalance zählt jetzt nur Arbeitssätze (Zahlen können niedriger sein als vorher). Plateau-Text ohne „leichtere Woche“. Logik mit Python-Nachbau an Beispieldaten geprüft (Aufwärmen fällt raus, steigende Kraft → kein Hinweis, 2 Sätze flach → „mehr Sätze“, 5 Sätze an 1 Tag flach → „2 Tage“). **Testen:** Statistik öffnen → Karte mit Punkten und Liste? Zahlen plausibel gegen deinen Verlauf? Mit weniger als 4 Wochen Daten nur der Hinweistext. Wird die Statistik merklich langsamer (Debug-Ausgabe „Volumen und Kraft“)?
+Build 1 (0.2) wartet laut Joshi noch auf Apples Prüfung; Wischen, Gewicht-Übernahme, Pro und Coach hat Joshi getestet.
+
 ## 01.11.2026
 
 **Coach ohne leichten Tag (Joshi, ungetestet, Code-Stand 01.11.2026, 23:17):** Fälle „leichter Tag“ und „zurück danach“ entfernt, ebenso Ziel-Wdh. Übrig: Steigern nach +2 Wdh. und Plateau ab 7 Wdh. → Gewicht hoch. Plateau unter 7 Wdh. → keine Karte.

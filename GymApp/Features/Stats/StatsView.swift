@@ -2,7 +2,7 @@
 //  StatsView.swift
 //
 //  Tab „Statistik“ (Lab-Stil): Kennzahlen, Volumen pro Woche, Kraftkurve je Übung,
-//  Trainingskalender, Muskelbalance und Plateau-Hinweis. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
+//  Trainingskalender, Muskelbalance, Volumen und Kraft und Plateau-Hinweis. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
 //
 
 import SwiftUI
@@ -18,6 +18,7 @@ struct StatsView: View {
     /// Zeitraum für Volumen und Kraftkurve in Wochen. 0 = alles seit dem ersten Training.
     @State private var rangeWeeks = 12
     @State private var selectedExercise: String?
+    @State private var paywallFeature: ProFeature?
 
     private let muscleTarget = 10
 
@@ -56,6 +57,7 @@ struct StatsView: View {
                             }
                             heatmapCard(engine: engine)
                             muscleCard(engine: engine)
+                            VolumeStrengthCard(rows: engine.volumeStrength(), onLocked: { paywallFeature = .coach })
                             if let plateau = engine.plateau {
                                 plateauCard(plateau)
                             }
@@ -70,6 +72,7 @@ struct StatsView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
         }
+        .proPaywall($paywallFeature)
     }
 
     // MARK: Zeitraum
@@ -304,7 +307,7 @@ struct StatsView: View {
         let maxScale = Double(max(16, sets.values.max() ?? 0))
 
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Sätze diese Woche · Ziel \(muscleTarget)", "Sets this week · goal \(muscleTarget)"))
+            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze diese Woche · Ziel \(muscleTarget)", "Working sets this week · goal \(muscleTarget)"))
             ForEach(SeedData.muscles, id: \.self) { muscle in
                 let count = sets[muscle] ?? 0
                 let status = muscleStatus(count)
@@ -363,7 +366,9 @@ struct StatsView: View {
                 Text(L("\(Names.show(plateau.exercise)) stagniert seit \(plateau.weeks) Wochen", "\(Names.show(plateau.exercise)) has stalled for \(plateau.weeks) weeks"))
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundStyle(Theme.fg)
-                Text(L("Dein e1RM liegt konstant bei \(Fmt.kg(plateau.value)) kg. Eine leichtere Woche mit 10 % weniger Gewicht hilft oft beim nächsten Sprung.", "Your e1RM is stuck at \(Fmt.kg(plateau.value)) kg. A lighter week with 10 % less weight often helps with the next jump."))
+                // Vorher stand hier „eine leichtere Woche mit 10 % weniger Gewicht hilft oft“. Raus (Joshi, 02.11.2026),
+                // dafür gibt es keinen Studienbeleg. Was helfen kann, zeigt „Volumen und Kraft“ darüber.
+                Text(L("Dein e1RM liegt konstant bei \(Fmt.kg(plateau.value)) kg. Unter „Volumen und Kraft“ siehst du, ob Sätze oder Trainingstage fehlen.", "Your e1RM is stuck at \(Fmt.kg(plateau.value)) kg. “Volume and strength” shows whether sets or training days are missing."))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Theme.goldInk)
             }

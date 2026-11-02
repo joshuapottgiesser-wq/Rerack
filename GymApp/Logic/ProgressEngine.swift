@@ -840,11 +840,13 @@ struct ProgressEngine {
 
     // MARK: Muskeln
 
+    /// Arbeitssätze pro Muskel in dieser Woche. Aufwärmsätze (unter der Hälfte des Top-Gewichts) zählen seit
+    /// 02.11.2026 nicht mehr, gleiche Zählung wie „Volumen und Kraft“ (`VolumeStrength.workingSets`).
     var muscleSetsThisWeek: [String: Int] {
         var result: [String: Int] = [:]
         for workout in workoutsThisWeek {
             for item in workout.items {
-                result[item.muscle, default: 0] += item.doneSets.count
+                result[item.muscle, default: 0] += VolumeStrength.workingSets(item)
             }
         }
         return result
