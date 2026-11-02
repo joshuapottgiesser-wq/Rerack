@@ -56,7 +56,7 @@ struct CardioCard: View {
                 let kind = CardioKind(rawValue: entry.kind) ?? .other
                 HStack(spacing: 10) {
                     Image(systemName: kind.symbol)
-                        .foregroundStyle(Theme.teal)
+                        .foregroundStyle(Theme.data)
                         .frame(width: 28)
                         .accessibilityHidden(true)
                     Text(kind.title + " · " + L("\(entry.minutes) Min.", "\(entry.minutes) min"))
@@ -65,7 +65,7 @@ struct CardioCard: View {
                     Spacer()
                     Image(systemName: "checkmark")
                         .font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(Theme.teal)
+                        .foregroundStyle(Theme.data)
                         .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 12)
@@ -93,9 +93,9 @@ struct CardioCard: View {
             HStack(spacing: 12) {
                 Image(systemName: kind.symbol)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.data)
                     .frame(width: 44, height: 44)
-                    .background(Theme.tealSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(Theme.dataSoft, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(kind.title)
@@ -103,7 +103,7 @@ struct CardioCard: View {
                         .foregroundStyle(Theme.fg)
                     Text(paused ? L("Pausiert", "Paused") : L("Läuft", "Running"))
                         .font(AppFont.label)
-                        .foregroundStyle(paused ? Theme.goldInk : Theme.teal)
+                        .foregroundStyle(paused ? Theme.goldInk : Theme.data)
                 }
                 Spacer()
                 // Läuft über Datumswerte, deshalb stimmt die Zeit auch nach Minimieren oder Neustart.
@@ -127,7 +127,7 @@ struct CardioCard: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .tint(Theme.teal)
+                .tint(Theme.data)
 
                 Button {
                     Haptics.success()
@@ -139,7 +139,7 @@ struct CardioCard: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Theme.teal)
+                .tint(Theme.data)
 
                 Button {
                     confirmDiscard = true
@@ -175,7 +175,7 @@ struct CardioStartSheet: View {
                         SectionTitle(title: L("Was machst du?", "What are you doing?"))
                         FlowLayout(spacing: 8) {
                             ForEach(CardioKind.allCases) { option in
-                                FilterChip(title: option.title, selected: kind == option, selectedFill: Theme.teal) {
+                                FilterChip(title: option.title, selected: kind == option, selectedFill: Theme.data) {
                                     Haptics.tap()
                                     kind = option
                                 }
@@ -192,7 +192,7 @@ struct CardioStartSheet: View {
                                 .font(.system(size: 14, weight: .semibold))
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
-                        .tint(Theme.teal)
+                        .tint(Theme.data)
                     }
                     .padding(16)
                 }
@@ -227,7 +227,7 @@ struct CardioStartSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: "applewatch")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.violet)
+                    .foregroundStyle(Theme.xp)
                     .accessibilityHidden(true)
                 Text(L("Mit Uhr unterwegs?", "Wearing a watch?"))
                     .font(.system(size: 15, weight: .heavy))
@@ -254,11 +254,11 @@ struct CardioStartSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
-                .tint(Theme.teal)
+                .tint(Theme.data)
             } else if tracker.healthConnected {
                 Label(L("Apple Health ist verbunden", "Apple Health is connected"), systemImage: "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.data)
             }
         }
         .glassCard(padding: 16)

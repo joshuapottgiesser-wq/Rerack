@@ -48,6 +48,7 @@ final class ProgressCache {
     @ObservationIgnored private var recentSetsIndex: [String: [CoachSession]]?
     /// Pro Übung das geschätzte Maximum für die Übungsauswahl (02.11.2026).
     @ObservationIgnored private var maxIndex: [String: EstimatedMax]?
+    @ObservationIgnored private var kiloCache: KiloClub?
 
     // Woran der Zwischenspeicher erkennt, dass neu gerechnet werden muss. `ids` sind die Speicheradressen
     // der Trainings-Objekte. Sie bleiben stabil, weil die zwischengespeicherte Engine die Objekte festhält.
@@ -99,6 +100,7 @@ final class ProgressCache {
         lastSetsIndex = nil
         recentSetsIndex = nil
         maxIndex = nil
+        kiloCache = nil
         return engine
     }
 
@@ -200,6 +202,23 @@ final class ProgressCache {
         return maxIndex?[name]
     }
 
+    /// Kilo-Club für den Heute-Screen: bestes e1RM aus Kniebeuge, Bankdrücken und Kreuzheben,
+    /// gerechnet wie im Abzeichen (`BadgeMetrics`, nur Sätze bis 10 Wdh.).
+    func kiloClub(engine: ProgressEngine) -> KiloClub {
+        if let kiloCache { return kiloCache }
+        var best: [String: Double] = [:]
+        for workout in engine.snapshots {
+            for item in workout.items where BadgeMetrics.kiloLifts.contains(item.name) {
+                for set in item.doneSets where (1...BadgeMetrics.kiloMaxReps).contains(set.side.standard.reps) {
+                    best[item.name] = max(best[item.name] ?? 0, set.e1RM)
+                }
+            }
+        }
+        let club = KiloClub(lifts: BadgeMetrics.kiloLifts.map { KiloClub.Lift(name: $0, value: best[$0]) })
+        kiloCache = club
+        return club
+    }
+
     /// Rekordliste und „Letztes Mal“ für das laufende Training. Gehört sie zu einem anderen Training, neu anlegen.
     func liftHistory(for workout: Workout) -> HistoryBookCache {
         if let entry = liftHistoryCache, entry.owner === workout {
@@ -226,6 +245,28 @@ final class ProgressCache {
 }
 
 /// Geschätztes Maximum (1RM) einer Übung, siehe `ProgressCache.estimatedMax(for:engine:)`.
+/// Summe der geschätzten Maxima aus Kniebeuge, Bankdrücken und Kreuzheben mit der nächsten Stufe.
+struct KiloClub {
+    struct Lift: Identifiable {
+        let name: String
+        let value: Double?
+        var id: String { name }
+    }
+
+    let lifts: [Lift]
+
+    var total: Double { lifts.reduce(0) { $0 + ($1.value ?? 0) } }
+    var hasData: Bool { total > 0 }
+    /// Nächste Stufe. `nil` = höchste Stufe erreicht.
+    var nextGoal: Double? { BadgeMetrics.kiloGoals.first { $0 > total } }
+    /// Fortschritt von der letzten erreichten Stufe zur nächsten (0–1).
+    var progress: Double {
+        guard let nextGoal else { return 1 }
+        let start = BadgeMetrics.kiloGoals.last { $0 <= total } ?? 0
+        return (total - start) / max(nextGoal - start, 1)
+    }
+}
+
 struct EstimatedMax {
     static let recentWeeks = 12
     let value: Double

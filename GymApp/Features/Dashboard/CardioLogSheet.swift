@@ -50,7 +50,7 @@ struct CardioLogSheet: View {
                             .padding(.top, 4)
                         FlowLayout(spacing: 8) {
                             ForEach(CardioKind.allCases) { option in
-                                FilterChip(title: option.title, selected: kind == option, selectedFill: Theme.teal) {
+                                FilterChip(title: option.title, selected: kind == option, selectedFill: Theme.data) {
                                     Haptics.tap()
                                     kind = option
                                 }
@@ -102,7 +102,7 @@ struct CardioLogSheet: View {
                                         Text("\(value)")
                                             .font(AppFont.number(20))
                                             .monospacedDigit()
-                                            .foregroundStyle(selected ? Color.white : Theme.fg)
+                                            .foregroundStyle(selected ? Theme.onAccent : Theme.fg)
                                             .frame(maxWidth: .infinity, minHeight: 44)
                                             .background(
                                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -175,9 +175,9 @@ struct CardioLogSheet: View {
         return HStack(spacing: 12) {
             Image(systemName: entryKind.symbol)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Theme.teal)
+                .foregroundStyle(Theme.data)
                 .frame(width: 36, height: 36)
-                .background(Theme.tealSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Theme.dataSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entryKind.title + " · " + L("\(entry.minutes) Min.", "\(entry.minutes) min"))

@@ -55,6 +55,7 @@ struct RootView: View {
     @State private var coordinator = WorkoutCoordinator()
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(Palette.storageKey) private var palette = Palette.ember.rawValue
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -99,8 +100,8 @@ struct RootView: View {
             }
             // Richtung für den Übergang der Tab-Inhalte (`tabContentEntrance`).
             .environment(\.tabDirection, tabDirection)
-            // Bei Sprachwechsel alle Bildschirme neu aufbauen.
-            .id(language)
+            // Bei Sprach- oder Palettenwechsel alle Bildschirme neu aufbauen.
+            .id(language + palette)
         }
         .tint(Theme.ember)
         .environment(coordinator)

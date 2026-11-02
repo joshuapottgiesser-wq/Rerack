@@ -98,7 +98,7 @@ struct StatsView: View {
         VStack(spacing: 10) {
             Image(systemName: "chart.line.uptrend.xyaxis")
                 .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(Theme.teal)
+                .foregroundStyle(Theme.data)
             Text(L("Noch keine Daten", "No data yet"))
                 .font(.system(size: 18, weight: .heavy))
                 .foregroundStyle(Theme.fg)
@@ -183,10 +183,10 @@ struct StatsView: View {
             Spacer(minLength: 6)
             Chart(weeks) { week in
                 AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.28), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.28), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
                 LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
-                    .foregroundStyle(Theme.teal)
+                    .foregroundStyle(Theme.data)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
@@ -225,7 +225,7 @@ struct StatsView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(tracked.prefix(8), id: \.self) { name in
-                        FilterChip(title: Names.show(name), selected: name == exercise, selectedFill: Theme.teal) {
+                        FilterChip(title: Names.show(name), selected: name == exercise, selectedFill: Theme.data) {
                             selectedExercise = name
                         }
                     }
@@ -261,14 +261,14 @@ struct StatsView: View {
             } else {
                 Chart(series) { point in
                     AreaMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(LinearGradient(colors: [Theme.teal.opacity(0.25), Theme.teal.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.25), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.monotone)
                     LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(Theme.teal)
+                        .foregroundStyle(Theme.data)
                         .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                         .interpolationMethod(.monotone)
                     PointMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                        .foregroundStyle(Theme.teal)
+                        .foregroundStyle(Theme.data)
                         .symbolSize(point.id == series.last?.id ? 70 : 18)
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
@@ -378,8 +378,8 @@ struct StatsView: View {
     }
 
     private func muscleStatus(_ count: Int) -> (label: String, color: Color, soft: Color, ink: Color) {
-        if count >= muscleTarget { return (L("im Ziel", "on target"), Theme.teal, Theme.goodSoft, Theme.good) }
-        if count >= muscleTarget - 2 { return (L("knapp", "close"), Theme.violet, Theme.track, Theme.fg) }
+        if count >= muscleTarget { return (L("im Ziel", "on target"), Theme.data, Theme.goodSoft, Theme.good) }
+        if count >= muscleTarget - 2 { return (L("knapp", "close"), Theme.data, Theme.track, Theme.fg) }
         return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
     }
 

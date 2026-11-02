@@ -138,14 +138,14 @@ struct VolumeStrengthCard: View {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: hint.kind == .moreSets ? "plus.circle.fill" : "calendar.badge.plus")
                             .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Theme.violet)
+                            .foregroundStyle(Theme.data)
                             .frame(width: 32, height: 32)
-                            .background(Circle().fill(Theme.violetSoft))
+                            .background(Circle().fill(Theme.dataSoft))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("Coach", "Coach"))
                                 .font(AppFont.label)
-                                .foregroundStyle(Theme.violet)
+                                .foregroundStyle(Theme.data)
                             Text(hint.text)
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Theme.fg)
@@ -160,9 +160,9 @@ struct VolumeStrengthCard: View {
                 HStack(spacing: 10) {
                     Image(systemName: "wand.and.stars")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.data)
                         .frame(width: 32, height: 32)
-                        .background(Circle().fill(Theme.violetSoft))
+                        .background(Circle().fill(Theme.dataSoft))
                         .accessibilityHidden(true)
                     Text(L("Der Coach hat \(hints.count == 1 ? "einen Hinweis" : "\(hints.count) Hinweise") zu deinem Volumen.",
                            "The coach has \(hints.count == 1 ? "a tip" : "\(hints.count) tips") on your volume."))

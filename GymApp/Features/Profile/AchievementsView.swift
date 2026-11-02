@@ -48,13 +48,13 @@ struct AchievementsView: View {
                                 HStack(alignment: .firstTextBaseline) {
                                     Text("Level \(level.level)")
                                         .font(AppFont.number(44))
-                                        .foregroundStyle(Theme.violet)
+                                        .foregroundStyle(Theme.xp)
                                     Spacer()
                                     Text(L("\(Fmt.int(engine.totalXP)) XP gesamt", "\(Fmt.int(engine.totalXP)) XP total"))
                                         .font(AppFont.label)
                                         .foregroundStyle(Theme.muted)
                                 }
-                                ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.violet, height: 12)
+                                ProgressBar(value: Double(level.into) / Double(level.needed), color: Theme.xp, height: 12)
                                 Text(L("\(Fmt.int(level.needed - level.into)) XP bis Level \(level.level + 1)",
                                        "\(Fmt.int(level.needed - level.into)) XP to level \(level.level + 1)"))
                                     .font(AppFont.label)

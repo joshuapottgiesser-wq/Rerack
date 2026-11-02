@@ -161,6 +161,7 @@ struct LiftView: View {
                         if splitSides {
                             imbalanceHint
                         }
+                        liftInsight
                     }
 
                     if restEnd != nil {
@@ -372,7 +373,7 @@ struct LiftView: View {
             let weaker = reps < repsRight ? L("links", "left") : L("rechts", "right")
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "arrow.left.and.right")
-                    .foregroundStyle(Theme.violet)
+                    .foregroundStyle(Theme.xp)
                     .accessibilityHidden(true)
                 Text(L("\(difference) Wdh. Unterschied. Versuch, beide Seiten nah beieinander zu halten: Die stärkere Seite ist das Ziel für \(weaker).",
                        "\(difference) reps apart. Try to keep both sides close: the stronger side is the target for the \(weaker) side."))
@@ -382,9 +383,68 @@ struct LiftView: View {
                 Spacer(minLength: 0)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.violetSoft))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.xpSoft))
             .transition(.opacity)
         }
+    }
+
+    // MARK: Kennzahlen zum Satz
+
+    /// Für erfahrene Lifter (Joshi, 02.11.2026): e1RM des eingestellten Satzes, ab wie vielen Wdh. er ein
+    /// Rekord wäre, und bei der Langhantel die Scheiben pro Seite. Fehlt alles, bleibt die Karte weg.
+    @ViewBuilder
+    private var liftInsight: some View {
+        let values = entered
+        let e1RM = values.weight > 0 && values.standard.reps <= BadgeMetrics.kiloMaxReps ? values.e1RM : nil
+        let recordFrom = recordFloor()
+        let load = isBarbell ? PlateCalculator.load(total: weight) : nil
+        if e1RM != nil || recordFrom != nil || load != nil {
+            VStack(alignment: .leading, spacing: 10) {
+                if e1RM != nil || recordFrom != nil {
+                    HStack(alignment: .top, spacing: 8) {
+                        if let e1RM {
+                            insightValue(L("Geschätztes 1RM", "Estimated 1RM"), Fmt.kg(e1RM) + " kg")
+                        }
+                        if let recordFrom {
+                            insightValue(L("Rekord ab", "Record from"), L("\(recordFrom) Wdh.", "\(recordFrom) reps"))
+                        }
+                    }
+                }
+                if let load {
+                    PlateRow(load: load)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(radius: 22, padding: 12)
+        }
+    }
+
+    private func insightValue(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(AppFont.label)
+                .foregroundStyle(Theme.muted)
+            Text(value)
+                .font(AppFont.number(22))
+                .foregroundStyle(Theme.fg)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var isBarbell: Bool {
+        library.first { $0.name == current.name }?.equipment == "Langhantel"
+    }
+
+    /// Ab wie vielen Wiederholungen das eingestellte Gewicht ein Rekord wäre. Bei getrennten Seiten nicht:
+    /// Dort sagt der Hinweis oben, welche Seite gerade einen Rekord brächte.
+    private func recordFloor() -> Int? {
+        guard !splitSides, weight > 0 else { return nil }
+        let book = recordBook()
+        if let best = book.bestReps(name: current.name, weight: weight) { return best + 1 }
+        return book.isRecord(name: current.name, weight: weight, reps: 1) ? 1 : nil
     }
 
     private func lastTimeText() -> String? {
@@ -413,7 +473,7 @@ struct LiftView: View {
                         Circle().fill(set.done ? Theme.ember : Theme.track)
                         Text("\(index + 1)")
                             .font(.system(size: 13, weight: .heavy))
-                            .foregroundStyle(set.done ? Color.white : Theme.muted)
+                            .foregroundStyle(set.done ? Theme.onAccent : Theme.muted)
                     }
                     .frame(width: 28, height: 28)
 
@@ -679,7 +739,7 @@ struct LiftView: View {
                     Circle().stroke(Theme.track, lineWidth: 5)
                     Circle()
                         .trim(from: 0, to: restTotal > 0 ? remaining / restTotal : 0)
-                        .stroke(Theme.violet, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .stroke(Theme.xp, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 46, height: 46)
@@ -1066,7 +1126,7 @@ private struct LiftProgressStrip: View {
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
 
-            Pill(text: "+\(xp) XP", background: Theme.violetSoft)
+            Pill(text: "+\(xp) XP", background: Theme.track)
         }
     }
 }

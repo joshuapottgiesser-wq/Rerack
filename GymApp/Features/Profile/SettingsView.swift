@@ -17,6 +17,8 @@ struct SettingsView: View {
 
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(Palette.storageKey) private var palette = Palette.ember.rawValue
+    @State private var paywallFeature: ProFeature?
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
@@ -48,6 +50,14 @@ struct SettingsView: View {
                         HStack(spacing: 8) {
                             ForEach(AppAppearance.allCases) { option in
                                 appearanceTile(option)
+                            }
+                        }
+
+                        SectionTitle(title: L("Farbe", "Color"))
+                            .padding(.top, 8)
+                        HStack(spacing: 8) {
+                            ForEach(Palette.allCases) { option in
+                                paletteTile(option)
                             }
                         }
 
@@ -315,9 +325,45 @@ struct SettingsView: View {
                 }
             }
         }
+        .proPaywall($paywallFeature)
     }
 
     // MARK: Bausteine
+
+    /// Palette wählen. Ember ist immer frei, die anderen sind Pro-Kandidaten (`ProFeature.themes`).
+    private func paletteTile(_ option: Palette) -> some View {
+        let selected = palette == option.rawValue
+        return Button {
+            Haptics.tap()
+            if option == .ember || ProStore.shared.isUnlocked(.themes) {
+                Palette.current = option
+            } else {
+                paywallFeature = .themes
+            }
+        } label: {
+            VStack(spacing: 6) {
+                HStack(spacing: -6) {
+                    Circle().fill(Color(uiColor: UIColor(hex: option.dark.accent)))
+                    Circle().fill(Color(uiColor: UIColor(hex: option.dark.data)))
+                }
+                .frame(width: 44, height: 24)
+                Text(option.title)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.track))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(selected ? Theme.fg : Color.clear, lineWidth: 2)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(option.title)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
 
     private func appearanceTile(_ option: AppAppearance) -> some View {
         let selected = appearance == option.rawValue

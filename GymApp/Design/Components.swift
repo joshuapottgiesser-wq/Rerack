@@ -10,23 +10,20 @@ import Foundation
 
 // MARK: - Hintergrund mit Farblicht (Glas-Look)
 
-/// Drei weiche Farblichter hinter jedem Bildschirm.
-/// Früher drei Kreise mit `.blur(radius: 70–80)`. Ein so großer Weichzeichner wird in jedem Bild neu
-/// gerechnet, sobald sich etwas bewegt, z. B. beim Runterwischen des Trainings-Fensters: Dann rechnet
-/// das iPhone ihn im Fenster UND im Dashboard dahinter, und die Glas-Karten darüber lesen ihn noch einmal.
-/// Das war die wahrscheinlichste Ursache fürs Ruckeln (Joshi, 26.10.2026). Jetzt ist jedes Licht ein
-/// fertiger Farbverlauf (`GlowSpot`), der wie ein weichgezeichneter Kreis aussieht, aber kaum Rechenzeit kostet.
+/// Dunkel: OLED-Schwarz ohne Farblicht. Hell: ein weiches Licht im Akzent (Richtung „Aktuell reduziert“, 02.11.2026).
+/// Das Licht ist ein fertiger Farbverlauf (`GlowSpot`) statt eines Kreises mit `.blur`, weil ein so großer
+/// Weichzeichner bei jeder Bewegung neu gerechnet wird (Joshi, 26.10.2026: Wischen ruckelte).
 struct GlowBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Theme.bg
-                GlowSpot(color: Theme.glowEmber, diameter: 280, blur: 70)
-                    .position(x: 20, y: 150)
-                GlowSpot(color: Theme.glowViolet, diameter: 260, blur: 75)
-                    .position(x: geo.size.width + 10, y: geo.size.height * 0.45)
-                GlowSpot(color: Theme.glowTeal, diameter: 240, blur: 80)
-                    .position(x: 110, y: geo.size.height + 20)
+        ZStack {
+            Theme.bg
+            if colorScheme == .light {
+                GeometryReader { _ in
+                    GlowSpot(color: Theme.glow, diameter: 280, blur: 70)
+                        .position(x: 20, y: 150)
+                }
             }
         }
         .ignoresSafeArea()
@@ -70,6 +67,7 @@ struct GlassCard: ViewModifier {
         if solid {
             // Feste Fläche statt Glas: deutlich weniger Arbeit für die Grafik beim Scrollen und Animieren.
             // Apple sieht Glas ohnehin für die Bedienebene (Leisten, Knöpfe) vor, nicht für Inhalt.
+            // Seit „Aktuell reduziert“ (02.11.2026) der Standard für alle Inhaltskarten.
             content
                 .padding(padding)
                 .background(shape.fill(Theme.solid))
@@ -83,7 +81,7 @@ struct GlassCard: ViewModifier {
 }
 
 private struct SolidCardsKey: EnvironmentKey {
-    static let defaultValue = false
+    static let defaultValue = true
 }
 
 extension EnvironmentValues {
@@ -112,7 +110,7 @@ struct ChunkyButtonStyle: ButtonStyle {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         return configuration.label
             .font(.system(size: 19, weight: .heavy))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(shape.fill(fill))
             .background(shape.fill(edge).offset(y: pressed ? 1 : 5))
@@ -192,7 +190,7 @@ struct FilterChip: View {
 
 struct ProgressBar: View {
     var value: Double
-    var color: Color = Theme.violet
+    var color: Color = Theme.data
     var height: CGFloat = 10
 
     var body: some View {

@@ -42,14 +42,14 @@ struct CoachCard: View {
         return HStack(alignment: .center, spacing: 12) {
             Image(systemName: "arrow.up.circle.fill")
                 .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(Theme.violet)
+                .foregroundStyle(Theme.xp)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(Theme.violetSoft))
+                .background(Circle().fill(Theme.xpSoft))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(L("Coach", "Coach"))
                     .font(AppFont.label)
-                    .foregroundStyle(Theme.violet)
+                    .foregroundStyle(Theme.xp)
                 Text(headline(s))
                     .font(.system(size: 17, weight: .heavy))
                     .foregroundStyle(Theme.fg)
@@ -73,10 +73,10 @@ struct CoachCard: View {
                 } label: {
                     Text(L("Übernehmen", "Apply"))
                         .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.xp)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
-                        .background(Capsule().fill(Theme.violetSoft))
+                        .background(Capsule().fill(Theme.xpSoft))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Vorschlag übernehmen: \(headline(s))", "Apply suggestion: \(headline(s))"))
@@ -93,9 +93,9 @@ struct CoachCard: View {
             HStack(spacing: 12) {
                 Image(systemName: "wand.and.stars")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Theme.violet)
+                    .foregroundStyle(Theme.xp)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Theme.violetSoft))
+                    .background(Circle().fill(Theme.xpSoft))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Coach: Vorschlag für heute", "Coach: today's suggestion"))

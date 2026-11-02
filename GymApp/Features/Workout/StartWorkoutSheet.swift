@@ -32,7 +32,7 @@ struct StartWorkoutSheet: View {
                                 Image(systemName: "plus")
                                     .font(.system(size: 22, weight: .heavy))
                                     .frame(width: 48, height: 48)
-                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.22)))
+                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.onAccent.opacity(0.16)))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(L("Freies Training", "Free workout"))
                                         .font(.system(size: 19, weight: .heavy))
@@ -64,7 +64,7 @@ struct StartWorkoutSheet: View {
                                 HStack(spacing: 12) {
                                     Image(systemName: "arrow.counterclockwise")
                                         .font(.system(size: 20, weight: .bold))
-                                        .foregroundStyle(Theme.teal)
+                                        .foregroundStyle(Theme.data)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(L("Letztes Training wiederholen", "Repeat last workout"))
                                             .font(.system(size: 15, weight: .heavy))

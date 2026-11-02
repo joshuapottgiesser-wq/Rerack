@@ -107,7 +107,7 @@ struct ExercisePickerSheet: View {
                                 }
                                 Image(systemName: added ? "checkmark" : "plus")
                                     .font(.system(size: 15, weight: .heavy))
-                                    .foregroundStyle(added ? Color.white : Theme.fg)
+                                    .foregroundStyle(added ? Theme.onAccent : Theme.fg)
                                     .frame(width: 40, height: 40)
                                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(added ? Theme.ember : Theme.track))
                             }

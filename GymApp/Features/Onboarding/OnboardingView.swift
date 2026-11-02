@@ -151,7 +151,7 @@ struct OnboardingView: View {
                 Image(systemName: "arrow.right")
                     .font(.system(size: 18, weight: .heavy))
                     .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.22)))
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.onAccent.opacity(0.16)))
                     .accessibilityHidden(true)
             }
             .padding(.leading, 22)
@@ -210,8 +210,8 @@ struct OnboardingView: View {
                 )
                 conceptRow(
                     symbol: "calendar",
-                    color: Theme.teal,
-                    soft: Theme.tealSoft,
+                    color: Theme.data,
+                    soft: Theme.dataSoft,
                     title: L("Wochenziel statt Tagesserie", "Weekly goal, not daily streaks"),
                     text: L("Du legst fest, wie oft du pro Woche trainierst. Ruhetage machen nichts kaputt.",
                             "You decide how often you train per week. Rest days never break anything.")
@@ -377,12 +377,12 @@ struct OnboardingView: View {
                     Text(L("Wochenziel steht", "Weekly goal set"))
                         .foregroundStyle(Theme.fg)
                     Text("+\(goalReward) XP")
-                        .foregroundStyle(Theme.violet)
+                        .foregroundStyle(Theme.xp)
                 }
                 .font(.system(size: 15, weight: .heavy))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Capsule().fill(Theme.violetSoft))
+                .background(Capsule().fill(Theme.xpSoft))
                 .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
             }
@@ -406,9 +406,9 @@ struct OnboardingView: View {
                     HStack(spacing: 14) {
                         Image(systemName: "square.and.arrow.down")
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(Theme.violet)
+                            .foregroundStyle(Theme.xp)
                             .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.violetSoft))
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.xpSoft))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("Strong-Export importieren", "Import Strong export"))

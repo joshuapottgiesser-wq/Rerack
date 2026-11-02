@@ -20,8 +20,8 @@ enum ProFeature: String, CaseIterable, Identifiable {
 
     var isAvailable: Bool {
         switch self {
-        case .splitSides, .coach: return true
-        case .trainTogetherHost, .insights, .themes, .widgets: return false
+        case .splitSides, .coach, .themes: return true
+        case .trainTogetherHost, .insights, .widgets: return false
         }
     }
 
