@@ -198,7 +198,7 @@ Joshi baut Rerack vor allem für sich selbst und ist erfahrener Lifter. Anfänge
 - Technik-Fotos standardmäßig eingeklappt (gebaut 02.11.2026).
 - Onboarding bleibt (Joshi: schon kurz). Erklärtexte kürzen (offen).
 - Übungsauswahl zeigt immer das geschätzte 1RM (gebaut 02.11.2026): bestes e1RM der letzten 12 Wochen, sonst das beste überhaupt (blasser, „älter“); nur Sätze mit Gewicht und ≤ 10 Wdh. wie beim Kilo-Club.
-- Offen: Level-System rausnehmen (Joshi findet es zu kindisch für Erfahrene). Achtung: Comeback (Level-Abzug), Abzeichen Zurückerobert/Phönix und XP-Anzeigen hängen am Level.
+- **Level (Joshi, 02.11.2026):** nicht löschen, sondern vom Heute-Screen nehmen (zu kindisch für Erfahrene). XP und Level laufen im Hintergrund weiter für Comeback (Level-Abzug) und die Abzeichen Zurückerobert/Phönix, sichtbar nur noch im Profil. Auf dem Heute-Screen stattdessen Serie, Wochenziel und 1RM-Fortschritt. Umsetzung zusammen mit dem neuen Design.
 - Offen: 1RM-Bestenlisten in Communities, evtl. relativ zum Körpergewicht.
 - Ideen: Rekorde pro Wiederholungsbereich, optional RIR, Challenges als Twist.
 
