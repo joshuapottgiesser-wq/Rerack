@@ -383,15 +383,6 @@ struct TogetherChatSheet: View {
     @State private var rejected = false
     @FocusState private var focused: Bool
 
-    /// Kurze Antworten für zwischen zwei Sätzen, ohne tippen.
-    private let quick = [
-        L("Bin dran", "My turn"),
-        L("Noch ein Satz", "One more set"),
-        L("Gerät ist besetzt", "Machine is taken"),
-        L("Stark! 💪", "Strong! 💪"),
-        L("Fertig für heute", "Done for today"),
-    ]
-
     var body: some View {
         let service = TogetherService.shared
         NavigationStack {
@@ -462,26 +453,6 @@ struct TogetherChatSheet: View {
 
     private func composer(_ service: TogetherService) -> some View {
         VStack(spacing: 8) {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(quick, id: \.self) { text in
-                        Button {
-                            send(text, service)
-                        } label: {
-                            Text(text)
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundStyle(Theme.fg)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 36)
-                                .background(Capsule().fill(Theme.track))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, 16)
-            }
-            .scrollIndicators(.hidden)
-
             if rejected {
                 Text(L("Diese Nachricht geht so nicht raus.", "This message can't be sent like that."))
                     .font(.system(size: 12, weight: .semibold))
@@ -529,7 +500,7 @@ struct TogetherChatSheet: View {
     private func send(_ text: String, _ service: TogetherService) {
         if service.sendChat(text) {
             Haptics.tap()
-            if text == draft { draft = "" }
+            draft = ""
         } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             rejected = true
         }

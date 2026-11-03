@@ -4,10 +4,12 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Chat ohne Schnellantworten (Joshi: „ai slop“; ungetestet, Code-Stand 03.11.2026, 15:43):** Die vorgefertigten Antworten im Train-Together-Chat sind raus, nur noch eigenes Tippen.
+
 **Crew Schritt 1+2 und Chat (Joshi; ungetestet, Code-Stand 03.11.2026, 15:38):**
 - **Train Together im Trainingsstart (Design E):** „Zusammen“ oben rechts in „Training starten“ öffnet `TogetherStartSheet` (Einladen per Nachrichten/FaceTime, Name und Gewichte). Funktioniert ortsunabhängig: Die Einladung läuft über SharePlay im Internet, es muss niemand im selben Gym sein; aneinanderhalten geht nur zusätzlich im selben Raum. Über echte Distanz noch nicht getestet. Im Community-Tab steht Train Together nur noch, solange eine Sitzung läuft.
 - **Live-Status:** Neuer Schalter „Zeigen, wenn ich trainiere“ (`crewShareLive`, Standard aus). Dann schreibt die App beim Start und Ende eines Trainings `liveSince` in den eigenen `CrewMember` (neues CloudKit-Feld, höchstens 4 Stunden gültig). „Aus deiner Crew gerade im Training“ (`CrewLiveCard`) oben in „Training starten“ mit „Einladen“. **CloudKit-Schema danach nach Production deployen.**
-- **Chat während Train Together:** Sprechblasen-Knopf mit Zähler in der Partner-Leiste, `TogetherChatSheet` mit Schnellantworten („Bin dran“, „Noch ein Satz“ …), max. 200 Zeichen, Wortfilter für eigene und fremde Nachrichten (`CrewNameFilter.isTextAllowed`). Letzte ungelesene Nachricht steht kurz in der Leiste. Läuft nur über die SharePlay-Sitzung, nichts wird gespeichert, nach dem Training weg.
+- **Chat während Train Together:** Sprechblasen-Knopf mit Zähler in der Partner-Leiste, `TogetherChatSheet`, max. 200 Zeichen, Wortfilter für eigene und fremde Nachrichten (`CrewNameFilter.isTextAllowed`). Letzte ungelesene Nachricht steht kurz in der Leiste. Läuft nur über die SharePlay-Sitzung, nichts wird gespeichert, nach dem Training weg.
 - **Einstellungen neu geordnet:** Übersicht mit Unterseiten Profil, Training, Crew & Privatsphäre (neu: Together-Name, Gewichte zeigen, Live-Status), Darstellung, Daten, Hilfe & Info, Entwicklung (Debug). Code-Stand bleibt unten auf der Übersicht. Eine eigene Seite „Heute“ gibt es noch nicht, die Widgets stellt man weiter im Wackel-Modus ein.
 - **Prüfen:** Einladen aus „Training starten“ öffnet das Training; Chat zwischen zwei iPhones (auch über Mobilfunk an verschiedenen Orten); Live-Karte erscheint beim anderen nach dem Aktualisieren; alle Einstellungen auf den Unterseiten wirken wie vorher.
 
