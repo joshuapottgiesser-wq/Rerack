@@ -2,6 +2,10 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 03.11.2026
+
+**Neues App-Icon „R-Glas-Scheibe“ (Joshi, ungetestet in Xcode):** Glas-Hantelscheibe mit zwei Griffmulden und glühendem R, aus Higgsfield (Variante 2c). Ersetzt K2 in `AppIcon.appiconset` (Standard, Dunkel, Getönt, je 1024 × 1024 RGB). Quelle und Erzeugung in `design/icon/`. Higgsfield-Stil-Test für Abzeichen läuft: Flamme Legendär und Kilo-Club Gold passen (Kilo mit Knick in der Stange, neu würfeln), Angekommen fehlt noch. Prüfen: Icon auf dem Homescreen hell, dunkel, getönt; kleine Größen in Einstellungen und Spotlight.
+
 ## 02.11.2026
 
 **Design „Aktuell reduziert“ nach `main` gemerged (Joshi: „das Design ist wieder zurückgesetzt“; ungetestet, Code-Stand 02.11.2026, 21:39):** Das Design lag nur auf `design/aktuell-reduziert` (und damit in `feature/train-together`), der Pull von `main` hatte es scheinbar zurückgesetzt. Beim Merge Konflikte in Heute und Statistik gelöst: wählbare Kacheln und Karten bleiben, Kilo-Club und Ruhetag-Zeile vom Design kommen dazu, Kilo-Club steht fest unter dem Raster. Neue Ansichten auf die Design-Tokens umgestellt (`Theme.data`, `Theme.xp`, `Theme.onAccent`). Train Together und Crews bleiben auf ihrem Branch und sind auf `main` nicht sichtbar.
