@@ -45,7 +45,7 @@ Prompt = Stil-Block + Motiv + Material. Bei Ableitungen aus dem Master nur: `Sam
 | Bewegtes Gewicht (`volume…`) | Bronze, Silber, Gold, Glut, Legendär | `Badge shape: hexagon. Motif: a mountain peak, {low hill, mountain, tall mountain, volcano with glowing crater, giant snow-capped massif}.` |
 | Rekorde (`records…`) | Bronze, Silber, Gold, Legendär | `Badge shape: round medallion. Motif: a bold lightning bolt, sharper and brighter at higher tiers.` |
 | Laufbahn (`cardio…`) | Bronze, Silber, Gold, Legendär | `Badge shape: hexagon. Motif: an oval running track seen from above with lane lines.` |
-| Angekommen (`intro`) | Einzel | `Badge shape: round medallion. Motif: a checkered finish flag on a short pole.` |
+| Angekommen (`arrived`) | Einzel | `Badge shape: round medallion. Motif: a checkered finish flag on a short pole.` |
 | Erster Schritt (`first`) | Einzel | `Badge shape: round medallion. Motif: a single footprint.` |
 | Früher Vogel (`earlybird`) | Gold | `Badge shape: rounded rectangle plaque. Motif: a sun rising over a horizon line with short rays.` |
 | Gleichgewicht (`balance`) | Einzel | `Badge shape: round medallion. Motif: a balanced scale with two equal pans.` |
