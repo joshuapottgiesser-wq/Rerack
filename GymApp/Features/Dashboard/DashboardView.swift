@@ -1,9 +1,10 @@
 //
 //  DashboardView.swift
 //
-//  Tab „Heute“. Raster B1: Woche als großes Quadrat, daneben zwei wählbare kleine Kacheln, darunter
-//  wählbare Karten (`DashboardCustomizeView`), unten fest der Hauptbutton „Training starten“ bzw. „fortsetzen“.
-//  Ohne eigene Auswahl: Streak und Rekorde, Kraftkurve und Wochen-Quests.
+//  Tab „Heute“ als Widget-Seite (Joshi, 03.11.2026): Jede Statistik ist ein Widget (`DashboardWidget`), das man
+//  im Wackel-Modus hinzufügt, entfernt und verschiebt (`WidgetEditing.swift`). Gezeigt und berechnet wird nur,
+//  was ausgewählt ist, Standard ist Wochen-Quadrat und Streak. Fest bleiben Begrüßung, Comeback, Vorschlag
+//  des Tages, Startschritte und unten der Hauptbutton „Training starten“ bzw. „fortsetzen“.
 //  Alle Zahlen kommen aus der zwischengespeicherten `ProgressEngine` (`ProgressCache`).
 //
 
@@ -24,13 +25,11 @@ struct DashboardView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showCardioLog = false
     @AppStorage(UserProfile.nameKey) private var userName = ""
-    @AppStorage(DashboardLayout.smallTilesKey) private var smallTilesRaw = DashboardLayout.defaultSmallTiles
-    @AppStorage(DashboardLayout.cardsKey) private var cardsRaw = DashboardLayout.defaultCards
+    @AppStorage(DashboardLayout.widgetsKey) private var widgetsRaw = DashboardLayout.defaultWidgets
     @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
-    @AppStorage(TileRelevance.autoKey) private var autoTiles = true
-    /// Gerade angezeigte Kachel je Stapel. `nil` = die vordere, also die wichtigste.
-    @State private var pageSelection: [DashboardSmallTile?] = [nil, nil]
-    @State private var showCustomize = false
+    /// Wackel-Modus: Widgets entfernen, verschieben, hinzufügen.
+    @State private var isEditing = false
+    @State private var showGallery = false
     /// Geöffnete Großansicht. Jede Kachel lässt sich antippen (Joshi, 02.11.2026).
     @State private var detail: StatPresentation?
     @Namespace private var statZoom
@@ -41,18 +40,20 @@ struct DashboardView: View {
         let doneThisWeek = engine.fullTrainingsThisWeek
         let remaining = max(0, weeklyGoal - doneThisWeek)
         let comeback = engine.comeback
-        let smallTiles = DashboardLayout.smallTiles(from: smallTilesRaw)
-        let highlights = TileRelevance.highlights(engine: engine)
-        let stacks = TileRelevance.stacks(preferred: smallTiles, highlights: highlights, auto: autoTiles)
+        let widgets = DashboardLayout.widgets(from: widgetsRaw)
+        // Hinweise nur rechnen, wenn überhaupt ein kleines Widget zu sehen ist.
+        let highlights = widgets.contains { $0.size == .small } ? TileRelevance.highlights(engine: engine) : [:]
 
         NavigationStack {
             ZStack {
                 GlowBackground()
                 ScrollView {
-                    // Raster B1 (Design-Canvas „Raster B · andere Kennzahlen“, gewählt am 26.10.2026):
-                    // Woche als großes Quadrat, daneben zwei kleine Kacheln, darunter die gewählten Karten.
                     VStack(alignment: .leading, spacing: 12) {
-                        header
+                        if isEditing {
+                            editBar(available: DashboardWidget.allCases.filter { !widgets.contains($0) })
+                        } else {
+                            header
+                        }
 
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
@@ -68,13 +69,6 @@ struct DashboardView: View {
                                     .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(Theme.muted)
                             }
-
-                            BentoLayout(spacing: 10) {
-                                weekTile(engine: engine, done: doneThisWeek)
-                                    .statExpandable(.week, in: statZoom, selection: $detail)
-                                tileStack(stacks[0], slot: 0, engine: engine, highlights: highlights)
-                                tileStack(stacks[1], slot: 1, engine: engine, highlights: highlights)
-                            }
                         }
 
                         if let suggestion = todaySuggestion(engine: engine) {
@@ -88,25 +82,27 @@ struct DashboardView: View {
                         // „nicht bei null anfangen“). Ersetzt die frühere Karte „So sammelst du XP“.
                         if workouts.isEmpty {
                             starterCard
-                        } else {
-                            kiloCard(ProgressCache.shared.kiloClub(engine: engine))
                         }
 
-                        ForEach(DashboardLayout.cards(from: cardsRaw)) { card in
-                            dashboardCard(card, engine: engine)
+                        // Nur was ausgewählt ist, wird gezeichnet und damit auch berechnet.
+                        ForEach(DashboardLayout.rows(widgets)) { row in
+                            widgetRow(row, engine: engine, done: doneThisWeek, highlights: highlights)
                         }
 
-                        Button {
-                            Haptics.tap()
-                            showCustomize = true
-                        } label: {
-                            Label(L("Heute anpassen", "Customize Today"), systemImage: "slider.horizontal.3")
-                                .font(.system(size: 14, weight: .bold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .contentShape(Rectangle())
+                        if !isEditing {
+                            Button {
+                                Haptics.tap()
+                                startEditing()
+                            } label: {
+                                Label(widgets.isEmpty ? L("Statistiken hinzufügen", "Add statistics") : L("Heute anpassen", "Customize Today"),
+                                      systemImage: "slider.horizontal.3")
+                                    .font(.system(size: 14, weight: .bold))
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Theme.muted)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -117,15 +113,17 @@ struct DashboardView: View {
                 // Hauptaktion immer erreichbar, fest über der Tab-Leiste. Der Inhalt scrollt dahinter
                 // und bekommt automatisch genug Abstand, damit nichts verdeckt wird.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    primaryButton(running: running.first, comeback: comeback != nil)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                        .padding(.bottom, 8)
-                        .background(alignment: .bottom) {
-                            LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg.opacity(0.92)], startPoint: .top, endPoint: .center)
-                                .ignoresSafeArea(edges: .bottom)
-                                .allowsHitTesting(false)
-                        }
+                    if !isEditing {
+                        primaryButton(running: running.first, comeback: comeback != nil)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 8)
+                            .padding(.bottom, 8)
+                            .background(alignment: .bottom) {
+                                LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg.opacity(0.92)], startPoint: .top, endPoint: .center)
+                                    .ignoresSafeArea(edges: .bottom)
+                                    .allowsHitTesting(false)
+                            }
+                    }
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -137,8 +135,13 @@ struct DashboardView: View {
             .sheet(isPresented: $showCardioLog) {
                 CardioLogSheet()
             }
-            .sheet(isPresented: $showCustomize) {
-                DashboardCustomizeView(trackedExercises: engine.trackedExercises)
+            .sheet(isPresented: $showGallery) {
+                WidgetGalleryView(available: DashboardWidget.allCases.filter { !widgets.contains($0) },
+                                  trackedExercises: engine.trackedExercises) { widget in
+                    withAnimation(.snappy) {
+                        widgetsRaw = DashboardLayout.raw(widgets + [widget])
+                    }
+                }
             }
             .sheet(item: $detail) { presentation in
                 StatDetailView(stat: presentation.stat, engine: engine)
@@ -246,13 +249,114 @@ struct DashboardView: View {
         }
     }
 
-    /// Breite Karte aus der eigenen Auswahl. Quests sind keine Statistik und öffnen deshalb keine Großansicht.
+    // MARK: Widgets
+
+    private func startEditing() {
+        withAnimation(.snappy) { isEditing = true }
+    }
+
+    /// Leiste im Wackel-Modus statt der Begrüßung.
+    private func editBar(available: [DashboardWidget]) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                Haptics.tap()
+                showGallery = true
+            } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(IconCircleButtonStyle())
+            .disabled(available.isEmpty)
+            .opacity(available.isEmpty ? 0.35 : 1)
+            .accessibilityLabel(L("Widget hinzufügen", "Add widget"))
+            Spacer(minLength: 8)
+            Text(L("Heute bearbeiten", "Edit Today"))
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundStyle(Theme.fg)
+            Spacer(minLength: 8)
+            Button {
+                Haptics.tap()
+                withAnimation(.snappy) { isEditing = false }
+            } label: {
+                Text(L("Fertig", "Done"))
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(Capsule().fill(Theme.ember))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder
-    private func dashboardCard(_ card: DashboardCard, engine: ProgressEngine) -> some View {
-        switch card {
+    private func widgetRow(_ row: WidgetRow, engine: ProgressEngine, done: Int, highlights: [DashboardSmallTile: TileHighlight]) -> some View {
+        switch row {
+        case .bento(let big, let smalls):
+            BentoLayout(spacing: 10) {
+                editable(big) { widgetView(big, engine: engine, done: done, highlights: highlights) }
+                ForEach(smalls) { small in
+                    editable(small) { widgetView(small, engine: engine, done: done, highlights: highlights) }
+                }
+            }
+        case .smalls(let smalls):
+            HStack(spacing: 10) {
+                ForEach(smalls) { small in
+                    editable(small) { widgetView(small, engine: engine, done: done, highlights: highlights) }
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
+                // Leere Plätze, damit kleine Widgets immer gleich groß sind.
+                ForEach(smalls.count..<3, id: \.self) { _ in
+                    Color.clear
+                        .aspectRatio(1, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        case .wide(let widget):
+            editable(widget) { widgetView(widget, engine: engine, done: done, highlights: highlights) }
+        }
+    }
+
+    private func editable<Content: View>(_ widget: DashboardWidget, @ViewBuilder content: () -> Content) -> some View {
+        EditableWidget(
+            widget: widget,
+            isEditing: isEditing,
+            onEnterEdit: { startEditing() },
+            onRemove: { remove(widget) },
+            onDrop: { moved in move(moved, before: widget) },
+            content: content
+        )
+    }
+
+    private func remove(_ widget: DashboardWidget) {
+        let widgets = DashboardLayout.widgets(from: widgetsRaw).filter { $0 != widget }
+        withAnimation(.snappy) { widgetsRaw = DashboardLayout.raw(widgets) }
+    }
+
+    private func move(_ moved: DashboardWidget, before target: DashboardWidget) {
+        var widgets = DashboardLayout.widgets(from: widgetsRaw).filter { $0 != moved }
+        let index = widgets.firstIndex(of: target) ?? widgets.count
+        widgets.insert(moved, at: index)
+        Haptics.tap()
+        withAnimation(.snappy) { widgetsRaw = DashboardLayout.raw(widgets) }
+    }
+
+    /// Inhalt eines Widgets. Quests sind keine Statistik und öffnen deshalb keine Großansicht.
+    @ViewBuilder
+    private func widgetView(_ widget: DashboardWidget, engine: ProgressEngine, done: Int, highlights: [DashboardSmallTile: TileHighlight]) -> some View {
+        switch widget {
+        case .week:
+            weekTile(engine: engine, done: done)
+                .statExpandable(.week, in: statZoom, selection: $detail)
+        case .streak, .records, .averageWorkouts, .volume, .sets, .trainingDays:
+            if let tile = widget.smallTile {
+                smallTile(tile, engine: engine, reason: highlights[tile]?.reason)
+            }
+        case .kilo:
+            kiloCard(ProgressCache.shared.kiloClub(engine: engine))
         case .strength:
             strengthCard(engine: engine)
-        case .volume:
+        case .volumeChart:
             volumeCard(engine: engine)
                 .statExpandable(.volume, source: "card-volume", in: statZoom, selection: $detail)
         case .calendar:
@@ -533,34 +637,6 @@ struct DashboardView: View {
         .glassCard(radius: 22, padding: 12)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(reason.map { accessibility + ", " + $0 } ?? accessibility)
-    }
-
-    /// Stapel aus drei kleinen Kacheln zum Durchwischen (Joshi, 03.11.2026). Vorn steht, was gerade wichtig ist
-    /// (`TileRelevance`); ändert sich das, springt der Stapel wieder nach vorn.
-    private func tileStack(_ stack: [DashboardSmallTile], slot: Int, engine: ProgressEngine,
-                           highlights: [DashboardSmallTile: TileHighlight]) -> some View {
-        let current = pageSelection[slot].flatMap { stack.contains($0) ? $0 : nil } ?? stack[0]
-        return TabView(selection: Binding(get: { current }, set: { pageSelection[slot] = $0 })) {
-            ForEach(stack) { tile in
-                smallTile(tile, engine: engine, reason: highlights[tile]?.reason)
-                    .tag(tile)
-            }
-        }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(alignment: .bottom) {
-            HStack(spacing: 4) {
-                ForEach(stack) { tile in
-                    Circle()
-                        .fill(tile == current ? Theme.fg : Theme.trackStrong)
-                        .frame(width: 5, height: 5)
-                }
-            }
-            .padding(.bottom, 4)
-            .accessibilityHidden(true)
-        }
-        .sensoryFeedback(.selection, trigger: current)
-        .onChange(of: stack.first) { _, _ in pageSelection[slot] = nil }
     }
 
     /// Schlüssel für `CountUpNumber`, je Woche eigener Wert, damit eine neue Woche nicht herunterzählt.
@@ -870,9 +946,10 @@ struct DashboardView: View {
 }
 
 /// Bento-Raster: erstes Element als großes Quadrat (2×2), die nächsten zwei als kleine Quadrate rechts daneben.
-/// Breite der kleinen Quadrate = (Gesamtbreite − 2 × Abstand) / 3.
-// Eigenes SwiftUI-Layout: misst die Breite einmal und platziert die drei Kacheln fest.
-// Weitere Kacheln bekommen Größe null und sind unsichtbar.
+/// Breite der kleinen Quadrate = (Gesamtbreite − 2 × Abstand) / 3. Mit nur einem kleinen Widget wird es rechts
+/// doppelt so hoch, ohne kleines Widget nimmt das große die volle Breite (gleiche Höhe).
+// Eigenes SwiftUI-Layout: misst die Breite einmal und platziert die Kacheln fest.
+// Mehr als drei Kacheln bekommen Größe null und sind unsichtbar.
 struct BentoLayout: Layout {
     var spacing: CGFloat = 10
 
@@ -888,9 +965,11 @@ struct BentoLayout: Layout {
         for (index, subview) in subviews.enumerated() {
             switch index {
             case 0:
-                subview.place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: big, height: big))
+                let width = subviews.count == 1 ? bounds.width : big
+                subview.place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: ProposedViewSize(width: width, height: big))
             case 1:
-                subview.place(at: CGPoint(x: bounds.minX + big + spacing, y: bounds.minY), proposal: ProposedViewSize(width: cell, height: cell))
+                let height = subviews.count == 2 ? big : cell
+                subview.place(at: CGPoint(x: bounds.minX + big + spacing, y: bounds.minY), proposal: ProposedViewSize(width: cell, height: height))
             case 2:
                 subview.place(at: CGPoint(x: bounds.minX + big + spacing, y: bounds.minY + cell + spacing), proposal: ProposedViewSize(width: cell, height: cell))
             default:

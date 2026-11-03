@@ -1,10 +1,9 @@
 //
 //  TileRelevance.swift
 //
-//  Welche kleinen Kacheln im Heute-Tab vorn stehen (Joshi, 03.11.2026: „nicht immer die gleichen Statistiken“).
-//  Jede Kachel bekommt einen Grund, warum sie gerade wichtig ist, die zwei stärksten stehen vorn. Ohne Grund
-//  gewinnen die Wunsch-Kacheln aus „Heute anpassen“. Alles wird aus der `ProgressEngine` berechnet, die Auswahl
-//  ändert sich also nur, wenn sich die Lage ändert (Training, neuer Tag), nicht bei jedem Öffnen.
+//  Kurzer Hinweis an kleinen Widgets im Heute-Tab, warum sie gerade wichtig sind, z. B. „Neu“ oder „Noch 1“
+//  (Joshi, 03.11.2026). Früher bestimmte die Stärke (`score`) auch, welche Kachel vorn stand; seit dem
+//  Wackel-Modus hat jedes Widget seinen festen Platz, `score` bleibt für eine spätere Sortierung.
 //
 
 import Foundation
@@ -16,9 +15,6 @@ struct TileHighlight {
 }
 
 enum TileRelevance {
-    /// Schalter „Passend zur Lage wechseln“ in „Heute anpassen“. Standard an.
-    static let autoKey = "dashboardAutoTiles"
-
     static func highlights(engine: ProgressEngine) -> [DashboardSmallTile: TileHighlight] {
         var result: [DashboardSmallTile: TileHighlight] = [:]
         let cal = engine.calendar
@@ -67,21 +63,5 @@ enum TileRelevance {
             }
         }
         return result
-    }
-
-    /// Zwei Stapel zum Durchwischen, je drei Kacheln. Vorn die zwei wichtigsten, dahinter der Rest
-    /// abwechselnd verteilt, damit nie dieselbe Kachel in beiden Stapeln steht.
-    static func stacks(preferred: [DashboardSmallTile], highlights: [DashboardSmallTile: TileHighlight], auto: Bool) -> [[DashboardSmallTile]] {
-        func rank(_ tile: DashboardSmallTile) -> Int {
-            let wish = preferred.firstIndex(of: tile).map { 10 - $0 } ?? 0
-            return (auto ? highlights[tile]?.score ?? 0 : 0) + wish
-        }
-        let order = DashboardSmallTile.allCases.enumerated()
-            .sorted { rank($0.element) == rank($1.element) ? $0.offset < $1.offset : rank($0.element) > rank($1.element) }
-            .map(\.element)
-        let rest = Array(order.dropFirst(2))
-        let first = [order[0]] + rest.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
-        let second = [order[1]] + rest.enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
-        return [first, second]
     }
 }
