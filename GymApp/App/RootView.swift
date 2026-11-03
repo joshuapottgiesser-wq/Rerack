@@ -76,7 +76,7 @@ final class WorkoutCoordinator {
 struct RootView: View {
     @State private var coordinator = WorkoutCoordinator()
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
-    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue.rawValue
     @AppStorage(AppPalette.storageKey) private var palette = AppPalette.ember.rawValue
     @AppStorage(OnboardingView.doneKey) private var onboardingDone = false
     @Environment(\.modelContext) private var context
@@ -126,7 +126,7 @@ struct RootView: View {
         .tint(Theme.ember)
         .environment(coordinator)
         .environment(\.locale, AppLanguage.locale)
-        .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
+        .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .defaultValue).colorScheme)
         // Startbildschirm beim allerersten Öffnen. Wer schon Trainings hat (z. B. nach einem Update),
         // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
         // Laufendes Training für die Kurzbefehl-Aktion abgleichen und „Zurück ins Rerack-Training“ ausführen.
@@ -181,7 +181,7 @@ struct RootView: View {
                 showOnboarding = false
             }
             .environment(\.locale, AppLanguage.locale)
-            .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
+            .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .defaultValue).colorScheme)
         }
         .sheet(isPresented: $coordinator.showSettings, onDismiss: { coordinator.presentPending() }) {
             SettingsView()

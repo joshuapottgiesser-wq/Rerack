@@ -67,6 +67,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
     static let storageKey = "appAppearance"
 
+    /// Ohne eigene Wahl startet die App dunkel (Joshi, 03.11.2026: Dark Mode als Standard, die Abzeichen
+    /// und OLED-Schwarz wirken dort am besten). Hell und System bleiben in den Einstellungen wählbar.
+    static let defaultValue = AppAppearance.dark
+
     var colorScheme: ColorScheme? {
         switch self {
         case .system: return nil

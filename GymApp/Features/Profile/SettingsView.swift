@@ -16,7 +16,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
 
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
-    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.defaultValue.rawValue
     @AppStorage(AppPalette.storageKey) private var palette = AppPalette.ember.rawValue
     @State private var paywallFeature: ProFeature?
     @AppStorage("weeklyGoal") private var weeklyGoal = 3

@@ -196,6 +196,9 @@ Doc: https://claude.ai/artifact/AnxmG4mrPKY9RnonfNoYsW. Joshi fragte nach Besten
 ### App-Icon R-Glas-Scheibe (Joshi, 03.11.2026)
 Nachfolger von K2: Glas-Hantelscheibe mit zwei Griffmulden und glühendem R statt Glutkern, aus Higgsfield. Joshi wollte ausdrücklich ein R. Bekannte Nachteile, von Claude vorher genannt: wirkt klein wie ®, bindet das Icon an „Rerack“ (Marke offen). Logo B (Rack-Haken) und C (Flamme in der Scheibe) verworfen.
 
+### Dark Mode als Standard (Joshi, 03.11.2026)
+Die App startet ohne eigene Wahl im Dunkelmodus (OLED-Schwarz, Abzeichen wirken dort am besten). Hell und System bleiben in den Einstellungen.
+
 ### Vorlagen an Wochentagen (Joshi, 02.11.2026)
 Eigene Vorlagen bauen und Tagen zuweisen, **nur als Vorschlag, keine Pflicht**: kein „verpasst“, keine Mitteilung, keine Auswirkung auf XP, Serie, Wochenziel oder Comeback. Ein Tag hat eine Vorlage, eine Vorlage beliebig viele Tage. Plan in UserDefaults, um eine Migration vor dem Freundetest zu vermeiden. Vorlagen speichern nur Übungen und Reihenfolge; feste Satzzahlen wären ein eigener Schritt mit Migration.
 
