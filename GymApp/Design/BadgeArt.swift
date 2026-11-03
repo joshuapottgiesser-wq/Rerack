@@ -6,6 +6,9 @@
 //  Material pro Stufe: gebürstete Bronze, Chrom, Gold mit Guilloche, Basalt mit Glutrissen,
 //  holografisches Glas (Legendär). Bewegung (Holo, Glutrisse, Flamme) nur bei freigeschalteten Abzeichen
 //  und nie mit „Bewegung reduzieren“.
+//  Seit 03.11.2026 gibt es für jedes Abzeichen ein Bild aus Higgsfield (`Assets.xcassets/Badges`, `badge-<id>`,
+//  transparenter Hintergrund). Ist es da, zeigt `BadgeArt` das Bild und legt bei Glut und Legendär ein
+//  Schimmern darüber; die Zeichnung unten bleibt als Rückfall und für das versteckte Abzeichen („?“).
 //
 
 import SwiftUI
@@ -23,7 +26,18 @@ struct BadgeArt: View {
     var body: some View {
         let moving = live && !reduceMotion && badge.unlocked && BadgeRenderer.hasMotion(badge)
         Group {
-            if moving {
+            if let image = BadgeImages.image(for: badge) {
+                image
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .overlay {
+                        if moving {
+                            BadgeShimmer(warm: badge.material == .glut)
+                                .mask(image.resizable().scaledToFit())
+                        }
+                    }
+            } else if moving {
                 // 30 Bilder pro Sekunde reichen für langsames Schimmern und schonen den Akku.
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
                     canvas(time: timeline.date.timeIntervalSinceReferenceDate)
@@ -505,5 +519,40 @@ enum SVGPath {
             }
         }
         return path
+    }
+}
+
+// MARK: - Bilder aus Higgsfield
+
+enum BadgeImages {
+    /// Bild eines Abzeichens, falls im Asset-Katalog vorhanden. Das versteckte Abzeichen zeigt vor dem
+    /// Freischalten weiter das gezeichnete Fragezeichen, sonst wäre das Geheimnis gelüftet.
+    static func image(for badge: AwardBadge) -> Image? {
+        guard !(badge.hidden && !badge.unlocked) else { return nil }
+        let name = "badge-" + badge.id
+        guard UIImage(named: name) != nil else { return nil }
+        return Image(name)
+    }
+}
+
+/// Langsamer Lichtstreifen über dem Bild: weiß bei Legendär (Holo), warm bei Glut.
+private struct BadgeShimmer: View {
+    let warm: Bool
+
+    var body: some View {
+        // 30 Bilder pro Sekunde reichen für langsames Schimmern und schonen den Akku.
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+            let period = 3.4
+            let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            GeometryReader { geo in
+                LinearGradient(colors: [.clear, (warm ? Color.orange : Color.white).opacity(0.45), .clear],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: geo.size.width * 0.45, height: geo.size.height * 1.8)
+                    .rotationEffect(.degrees(20))
+                    .offset(x: -geo.size.width * 0.6 + phase * geo.size.width * 1.9, y: -geo.size.height * 0.4)
+            }
+        }
+        .blendMode(.plusLighter)
+        .allowsHitTesting(false)
     }
 }

@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Neue Abzeichen aus Higgsfield (Joshi: „alle Badges neu“; ungetestet, Code-Stand 03.11.2026, 14:43):** Alle 40 Abzeichen von Claude im eingebauten Browser in Joshis Higgsfield-Konto erzeugt (Nano Banana Pro, 2K, ca. 90 Credits), freigestellt und als `badge-<id>` (320 px PNG mit Transparenz, zusammen 5,3 MB) in `Assets.xcassets/Badges`. `BadgeArt` zeigt das Bild, wenn vorhanden, bei Glut, Legendär und Flammen mit Lichtstreifen (`BadgeShimmer`, aus mit „Bewegung reduzieren“); die gezeichnete Fassung bleibt als Rückfall und für das versteckte Abzeichen vor dem Freischalten. Gesperrte Abzeichen werden wie bisher entsättigt, die Maske kommt jetzt aus der Transparenz des Bildes. Beschriftungen auf dem Abzeichen selbst („200 KG“, „BESTMARKE“) entfallen, Titel und Fortschritt stehen weiter darunter. Quellen in `design/higgsfield/abzeichen-quellen.md`. **Prüfen:** Erfolge-Tab hell und dunkel, gesperrte Abzeichen, Schmiede-Moment nach dem Import.
+
 **Widgets verschieben und Übung der Kraftkurve (Joshi; ungetestet, Code-Stand 03.11.2026, 14:08):** Im Wackel-Modus oben rechts an jedem Widget zwei Pfeile (‹ nach vorn, › nach hinten), tauschen mit dem Nachbarn; Ziehen geht weiter. Kraftkurve: Übungsname oben links ist ein Menü (Häufigste Übung oder jede Übung mit Gewicht), außerhalb des Wackel-Modus; Antippen der restlichen Karte öffnet weiter die Großansicht.
 
 **Startaufbau Heute (Joshi; ungetestet, Code-Stand 03.11.2026, 14:03):** Standard jetzt Wochen-Quadrat mit Streak und Rekorden, darunter Kraftkurve und Wochen-Quests. In der Widget-Galerie „Standard wiederherstellen“. Wer schon im Wackel-Modus etwas geändert hat, behält seine Auswahl.

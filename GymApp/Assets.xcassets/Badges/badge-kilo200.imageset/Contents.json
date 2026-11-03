@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "badge-kilo200.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
