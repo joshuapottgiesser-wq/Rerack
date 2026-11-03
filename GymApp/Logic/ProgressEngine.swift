@@ -131,6 +131,9 @@ struct WorkoutSnapshot {
     /// wiederverwendeten Kopie auf das aktuelle Objekt setzt.
     var id: ObjectIdentifier
     let startedAt: Date
+    /// Für den Crew-Feed (Name und Dauer des Trainings).
+    let title: String
+    let finishedAt: Date?
     /// Übungen in Trainings-Reihenfolge.
     let items: [ItemSnapshot]
     let doneSetCount: Int
@@ -142,6 +145,8 @@ struct WorkoutSnapshot {
     init(_ workout: Workout) {
         id = ObjectIdentifier(workout)
         startedAt = workout.startedAt
+        title = workout.title
+        finishedAt = workout.finishedAt
         fromStrong = workout.importSource == StrongImport.sourceTag
         var built: [(order: Int, item: ItemSnapshot)] = []
         var count = 0
@@ -767,13 +772,18 @@ struct ProgressEngine {
 
     /// Alle Rekord-Sätze mit Datum (chronologisch berechnet).
     var recordDates: [(name: String, date: Date)] {
+        recordSets.map { ($0.name, $0.date) }
+    }
+
+    /// Wie `recordDates`, mit den Werten des Satzes (für den Crew-Feed).
+    var recordSets: [(name: String, date: Date, side: SetSides)] {
         var book = RecordBook()
-        var result: [(name: String, date: Date)] = []
+        var result: [(name: String, date: Date, side: SetSides)] = []
         for workout in snapshots {
             for item in workout.items {
                 for set in item.doneSets {
                     if book.isRecord(name: item.name, set.side) {
-                        result.append((item.name, set.completedAt ?? workout.startedAt))
+                        result.append((item.name, set.completedAt ?? workout.startedAt, set.side))
                     }
                     book.register(name: item.name, set.side)
                 }

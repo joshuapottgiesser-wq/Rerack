@@ -4,6 +4,14 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Crew-Fenster als Feed (Design A, Joshi: „ändere erst den Feed“; ungetestet, Code-Stand 03.11.2026, 15:56):**
+- **Aufbau:** oben Ringe der Mitglieder (Fortschritt zum eigenen Wochenziel, „Ziel“, „im Gym“, „Pause“, „Comeback“; Antippen öffnet Melden/Ausblenden/Entfernen), eine Zeile zum Lagerfeuer, die angeheftete Challenge, dann der Feed (neueste zuerst, 30 Tage). Lagerfeuer-Karte, Mitgliederliste, leiser Feed und die Train-Together-Zeile sind aus dem Crew-Fenster raus.
+- **Einträge:** Training mit Name, Dauer und Sätzen; Wochenziel mit Serie; Rekord mit Übung, Gewicht × Wdh. (stärkster des Tages); Comeback. Neue Felder an `CrewEvent` (`title`, `minutes`, `sets`, `exercise`, `weight`, `reps`), `WorkoutSnapshot` kennt dafür Titel und Ende, `ProgressEngine.recordSets` liefert die Rekord-Sätze.
+- **Eigene Beiträge** über „+“ oben rechts (`CrewPost`), **Anfeuern** mit der Flamme (`CrewCheer`, pro Person einmal), **Kommentare** (`CrewComment`) im eigenen Fenster mit Vorschau des letzten in der Karte. Je 200 Zeichen, Wortfilter beim Schreiben und Lesen, Melden schickt den Text mit, Ausblenden blendet Person samt Beiträgen und Kommentaren aus, eigene löschen, wer gegründet hat, darf alles löschen. Code in `Features/Community/CrewFeedViews.swift`.
+- **Crew & Privatsphäre:** neue Schalter „Trainingswerte teilen“ (`crewShareWorkoutDetails`) und „Rekorde mit Gewicht teilen“ (`crewShareRecordDetails`), beide Standard an; Umschalten schreibt die eigenen Einträge neu.
+- **CloudKit:** neue Record-Typen `CrewPost`, `CrewCheer`, `CrewComment`, neue Felder an `CrewEvent` und `CrewReport.text`. Einmal im Debug-Build posten, anfeuern, kommentieren und melden, dann Schema nach Production deployen.
+- **Prüfen:** Feed mit zwei iPhones (Beitrag, Anfeuern, Kommentar erscheinen nach dem Aktualisieren beim anderen), Löschen und Ausblenden, Schalter aus → Werte verschwinden nach dem nächsten Laden, Reihenfolge bleibt beim Neuladen stabil.
+
 **Chat ohne Schnellantworten (Joshi: „ai slop“; ungetestet, Code-Stand 03.11.2026, 15:43):** Die vorgefertigten Antworten im Train-Together-Chat sind raus, nur noch eigenes Tippen.
 
 **Crew Schritt 1+2 und Chat (Joshi; ungetestet, Code-Stand 03.11.2026, 15:38):**

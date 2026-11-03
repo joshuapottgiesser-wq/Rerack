@@ -3,7 +3,8 @@
 //
 //  Crews über CloudKit (Joshi, 02.11.2026). Jede Crew ist eine eigene Zone in der privaten Datenbank der Person,
 //  die sie gegründet hat, und wird als Ganzes geteilt (`CKShare(recordZoneID:)`). Alle anderen sehen dieselbe Zone
-//  in ihrer geteilten Datenbank. Jeder schreibt nur seinen eigenen Eintrag und seine eigenen Feed-Einträge.
+//  in ihrer geteilten Datenbank. Jeder schreibt nur seinen eigenen Eintrag, seine Feed-Einträge, Beiträge,
+//  Kommentare und sein Anfeuern. Löschen fremder Kommentare und Beiträge darf nur, wer die Crew gegründet hat.
 //  Kein eigener Server, kein Konto, kein Schlüssel in der App. Nicht live: Neu geladen wird beim Öffnen,
 //  nach einem Training und beim Zurückkommen in die App.
 //
@@ -99,6 +100,12 @@ final class CrewService {
         }
     }
 
+    /// Freigaben in Crew & Privatsphäre geändert: Einträge mit oder ohne Werte neu schreiben.
+    func sharingChanged() async {
+        guard isAvailable, !crews.isEmpty else { return }
+        await publishOwnProgress()
+    }
+
     /// Training beginnt oder endet: Live-Status an die Crews schicken. Ohne Crew passiert nichts.
     func publishLiveStatus() async {
         guard isAvailable, !crews.isEmpty else { return }
@@ -138,6 +145,9 @@ final class CrewService {
         var members: [CrewMember] = []
         var events: [CrewEvent] = []
         var challenges: [CrewChallenge] = []
+        var posts: [CrewPost] = []
+        var cheers: [CrewCheer] = []
+        var comments: [CrewComment] = []
         var token: CKServerChangeToken?
         var moreComing = true
         while moreComing {
@@ -149,6 +159,9 @@ final class CrewService {
                 case RecordType.member: if let member = Self.member(from: record) { members.append(member) }
                 case RecordType.event: if let event = Self.event(from: record) { events.append(event) }
                 case RecordType.challenge: if let challenge = Self.challenge(from: record) { challenges.append(challenge) }
+                case RecordType.post: if let post = Self.post(from: record) { posts.append(post) }
+                case RecordType.cheer: if let cheer = Self.cheer(from: record) { cheers.append(cheer) }
+                case RecordType.comment: if let comment = Self.comment(from: record) { comments.append(comment) }
                 default: break
                 }
             }
@@ -157,7 +170,8 @@ final class CrewService {
         }
         let name = CrewNameFilter.display(share[CKShare.SystemFieldKey.title] as? String ?? "", fallback: "Crew")
         return Crew(zoneID: zoneID, isOwner: isOwner, share: share, name: name,
-                    members: members, events: events, challenges: challenges)
+                    members: members, events: events, challenges: challenges,
+                    posts: posts, cheers: cheers, comments: comments)
     }
 
     // MARK: Gründen, beitreten, verlassen
@@ -318,6 +332,131 @@ final class CrewService {
         }
     }
 
+    // MARK: Feed
+
+    /// Eigener Beitrag. `false`, wenn der Text leer ist, gefiltert wurde oder das Speichern scheiterte.
+    func post(_ text: String, in crew: Crew) async -> Bool {
+        guard let myID, CrewNameFilter.isTextAllowed(text) else { return false }
+        let post = CrewPost(id: "po-" + UUID().uuidString, memberID: myID, text: CrewNameFilter.cleanText(text), createdAt: .now)
+        let record = CKRecord(recordType: RecordType.post, recordID: CKRecord.ID(recordName: post.id, zoneID: crew.zoneID))
+        record["memberID"] = post.memberID as CKRecordValue
+        record["text"] = post.text as CKRecordValue
+        record["createdAt"] = post.createdAt as CKRecordValue
+        guard await save([record], in: crew) else { return false }
+        update(crew) { $0.posts.append(post) }
+        return true
+    }
+
+    /// Anfeuern an oder aus. Sofort sichtbar, bei einem Fehler wieder zurück.
+    func toggleCheer(_ itemID: String, in crew: Crew) async {
+        guard let myID else { return }
+        let id = "cheer-" + Self.shortHash(itemID) + "-" + Self.shortHash(myID)
+        let recordID = CKRecord.ID(recordName: id, zoneID: crew.zoneID)
+        if crew.cheers.contains(where: { $0.id == id }) {
+            update(crew) { $0.cheers.removeAll { $0.id == id } }
+            if !(await delete([recordID], in: crew)) {
+                update(crew) { $0.cheers.append(CrewCheer(id: id, itemID: itemID, memberID: myID)) }
+            }
+        } else {
+            update(crew) { $0.cheers.append(CrewCheer(id: id, itemID: itemID, memberID: myID)) }
+            let record = CKRecord(recordType: RecordType.cheer, recordID: recordID)
+            record["itemID"] = itemID as CKRecordValue
+            record["memberID"] = myID as CKRecordValue
+            if !(await save([record], in: crew)) {
+                update(crew) { $0.cheers.removeAll { $0.id == id } }
+            }
+        }
+    }
+
+    func comment(_ text: String, on itemID: String, in crew: Crew) async -> Bool {
+        guard let myID, CrewNameFilter.isTextAllowed(text) else { return false }
+        let comment = CrewComment(id: "co-" + UUID().uuidString, itemID: itemID, memberID: myID,
+                                  text: CrewNameFilter.cleanText(text), createdAt: .now)
+        let record = CKRecord(recordType: RecordType.comment, recordID: CKRecord.ID(recordName: comment.id, zoneID: crew.zoneID))
+        record["itemID"] = itemID as CKRecordValue
+        record["memberID"] = myID as CKRecordValue
+        record["text"] = comment.text as CKRecordValue
+        record["createdAt"] = comment.createdAt as CKRecordValue
+        guard await save([record], in: crew) else { return false }
+        update(crew) { $0.comments.append(comment) }
+        return true
+    }
+
+    /// Eigene immer, fremde nur, wer die Crew gegründet hat.
+    func canDelete(authorID: String, in crew: Crew) -> Bool {
+        authorID == myID || crew.isOwner
+    }
+
+    func deletePost(_ post: CrewPost, in crew: Crew) async {
+        guard canDelete(authorID: post.memberID, in: crew) else { return }
+        // Anfeuern und Kommentare am Beitrag gehen mit.
+        let attached = crew.cheers.filter { $0.itemID == post.id }.map(\.id) + crew.comments.filter { $0.itemID == post.id }.map(\.id)
+        let ids = ([post.id] + (crew.isOwner ? attached : [])).map { CKRecord.ID(recordName: $0, zoneID: crew.zoneID) }
+        guard await delete(ids, in: crew) else { return }
+        update(crew) { $0.posts.removeAll { $0.id == post.id } }
+    }
+
+    func deleteComment(_ comment: CrewComment, in crew: Crew) async {
+        guard canDelete(authorID: comment.memberID, in: crew) else { return }
+        guard await delete([CKRecord.ID(recordName: comment.id, zoneID: crew.zoneID)], in: crew) else { return }
+        update(crew) { $0.comments.removeAll { $0.id == comment.id } }
+    }
+
+    /// Meldet einen Text (Beitrag oder Kommentar). Geht wie `report(_:in:)` in die öffentliche Datenbank.
+    func report(text: String, by authorName: String, in crew: Crew) async -> Bool {
+        let record = CKRecord(recordType: RecordType.report)
+        record["crewName"] = crew.name as CKRecordValue
+        record["memberName"] = authorName as CKRecordValue
+        record["text"] = text as CKRecordValue
+        do {
+            _ = try await container.publicCloudDatabase.save(record)
+            return true
+        } catch {
+            lastError = L("Melden hat nicht geklappt. Versuch es gleich noch einmal.",
+                          "Reporting didn't work. Try again in a moment.") + Self.detail(error)
+            return false
+        }
+    }
+
+    private func save(_ records: [CKRecord], in crew: Crew) async -> Bool {
+        do {
+            let result = try await database(crew).modifyRecords(saving: records, deleting: [])
+            for record in records {
+                if case .failure(let error)? = result.saveResults[record.recordID] { throw error }
+            }
+            return true
+        } catch {
+            lastError = L("Das hat gerade nicht geklappt. Prüfe deine Verbindung.",
+                          "That didn't work right now. Check your connection.") + Self.detail(error)
+            return false
+        }
+    }
+
+    private func delete(_ ids: [CKRecord.ID], in crew: Crew) async -> Bool {
+        do {
+            _ = try await database(crew).modifyRecords(saving: [], deleting: ids, savePolicy: .changedKeys, atomically: false)
+            return true
+        } catch {
+            lastError = L("Löschen hat gerade nicht geklappt. Prüfe deine Verbindung.",
+                          "Deleting didn't work right now. Check your connection.") + Self.detail(error)
+            return false
+        }
+    }
+
+    private func update(_ crew: Crew, _ change: (inout Crew) -> Void) {
+        guard let index = crews.firstIndex(where: { $0.id == crew.id }) else { return }
+        change(&crews[index])
+    }
+
+    /// Kurzer, fester Schlüssel für Datensatz-Namen (CloudKit erlaubt höchstens 255 Zeichen).
+    private static func shortHash(_ text: String) -> String {
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in text.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 0x100000001b3
+        }
+        return String(hash, radix: 36)
+    }
+
     // MARK: Eigenen Stand schreiben
 
     /// Schreibt nur Unterschiede. Fehler stören nicht: Beim nächsten Laden wird wieder verglichen.
@@ -353,8 +492,14 @@ final class CrewService {
             if result != nil {
                 crews[index].members.removeAll { $0.id == myID }
                 crews[index].members.append(own)
+                // Zeitpunkt des ersten Erscheinens behalten, sonst springt die Reihenfolge im Feed.
+                let postedAt = Dictionary(current.map { ($0.id, $0.postedAt) }, uniquingKeysWith: { first, _ in first })
                 crews[index].events.removeAll { $0.memberID == myID }
-                crews[index].events += wanted
+                crews[index].events += wanted.map { event in
+                    var copy = event
+                    copy.postedAt = (postedAt[event.id] ?? nil) ?? .now
+                    return copy
+                }
             }
         }
     }
@@ -391,7 +536,11 @@ final class CrewService {
 
     private func ownRecordIDs(in crew: Crew, memberID: String) -> [CKRecord.ID] {
         let events = crew.events.filter { $0.memberID == memberID }.map { $0.id }
-        return ([Self.memberRecordName(memberID)] + events).map { CKRecord.ID(recordName: $0, zoneID: crew.zoneID) }
+        let posts = crew.posts.filter { $0.memberID == memberID }.map { $0.id }
+        let cheers = crew.cheers.filter { $0.memberID == memberID }.map { $0.id }
+        let comments = crew.comments.filter { $0.memberID == memberID }.map { $0.id }
+        return ([Self.memberRecordName(memberID)] + events + posts + cheers + comments)
+            .map { CKRecord.ID(recordName: $0, zoneID: crew.zoneID) }
     }
 
     // MARK: Datensätze
@@ -401,6 +550,9 @@ final class CrewService {
         static let event = "CrewEvent"
         static let challenge = "CrewChallenge"
         static let report = "CrewReport"
+        static let post = "CrewPost"
+        static let cheer = "CrewCheer"
+        static let comment = "CrewComment"
     }
 
     private static func memberRecordName(_ id: String) -> String {
@@ -445,6 +597,12 @@ final class CrewService {
         record["kind"] = event.kind.rawValue as CKRecordValue
         record["day"] = event.day as CKRecordValue
         record["count"] = NSNumber(value: event.count)
+        record["title"] = event.title as NSString?
+        record["minutes"] = event.minutes.map { NSNumber(value: $0) }
+        record["sets"] = event.sets.map { NSNumber(value: $0) }
+        record["exercise"] = event.exercise as NSString?
+        record["weight"] = event.weight.map { NSNumber(value: $0) }
+        record["reps"] = event.reps.map { NSNumber(value: $0) }
         return record
     }
 
@@ -452,8 +610,38 @@ final class CrewService {
         guard let memberID = record["memberID"] as? String,
               let kind = (record["kind"] as? String).flatMap(CrewEventKind.init(rawValue:)),
               let day = record["day"] as? Date else { return nil }
+        // Werte von fremden iPhones begrenzen, Namen und Übungen wie Namen filtern.
+        let title = (record["title"] as? String).flatMap { CrewNameFilter.isTextAllowed($0) ? String($0.prefix(40)) : nil }
+        let exercise = (record["exercise"] as? String).flatMap { CrewNameFilter.isTextAllowed($0) ? String($0.prefix(60)) : nil }
         return CrewEvent(id: record.recordID.recordName, memberID: memberID, kind: kind, day: day,
-                         count: min(max((record["count"] as? NSNumber)?.intValue ?? 1, 1), 99))
+                         count: min(max((record["count"] as? NSNumber)?.intValue ?? 1, 1), 99),
+                         title: title,
+                         minutes: (record["minutes"] as? NSNumber).map { min(max($0.intValue, 1), 600) },
+                         sets: (record["sets"] as? NSNumber).map { min(max($0.intValue, 0), 300) },
+                         exercise: exercise,
+                         weight: (record["weight"] as? NSNumber).map { min(max($0.doubleValue, 0), InputLimits.maxWeight) },
+                         reps: (record["reps"] as? NSNumber).map { min(max($0.intValue, 1), InputLimits.maxReps) },
+                         postedAt: record.creationDate)
+    }
+
+    private static func post(from record: CKRecord) -> CrewPost? {
+        guard let memberID = record["memberID"] as? String, let text = record["text"] as? String,
+              CrewNameFilter.isTextAllowed(text) else { return nil }
+        return CrewPost(id: record.recordID.recordName, memberID: memberID, text: CrewNameFilter.cleanText(text),
+                        createdAt: record["createdAt"] as? Date ?? record.creationDate ?? .now)
+    }
+
+    private static func cheer(from record: CKRecord) -> CrewCheer? {
+        guard let itemID = record["itemID"] as? String, let memberID = record["memberID"] as? String else { return nil }
+        return CrewCheer(id: record.recordID.recordName, itemID: itemID, memberID: memberID)
+    }
+
+    private static func comment(from record: CKRecord) -> CrewComment? {
+        guard let itemID = record["itemID"] as? String, let memberID = record["memberID"] as? String,
+              let text = record["text"] as? String, CrewNameFilter.isTextAllowed(text) else { return nil }
+        return CrewComment(id: record.recordID.recordName, itemID: itemID, memberID: memberID,
+                           text: CrewNameFilter.cleanText(text),
+                           createdAt: record["createdAt"] as? Date ?? record.creationDate ?? .now)
     }
 
     private static func challenge(from record: CKRecord) -> CrewChallenge? {

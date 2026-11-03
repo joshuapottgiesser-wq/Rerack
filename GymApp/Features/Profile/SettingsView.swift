@@ -25,6 +25,8 @@ struct SettingsView: View {
     @AppStorage(TogetherService.nameKey) private var togetherName = ""
     @AppStorage(TogetherService.showWeightsKey) private var togetherShowWeights = false
     @AppStorage(CrewService.liveKey) private var crewShareLive = false
+    @AppStorage(CrewProgress.shareWorkoutKey) private var crewShareWorkout = true
+    @AppStorage(CrewProgress.shareRecordKey) private var crewShareRecords = true
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -202,6 +204,29 @@ struct SettingsView: View {
 
         SectionTitle(title: L("Crew", "Crew"))
             .padding(.top, 8)
+        VStack(spacing: 0) {
+            Toggle(isOn: $crewShareWorkout) {
+                settingLabel(L("Trainingswerte teilen", "Share workout details"),
+                             value: L("Name, Dauer und Sätze deiner Trainings im Feed", "Name, duration and sets of your workouts in the feed"))
+            }
+            .tint(Theme.ember)
+            .padding(.vertical, 8)
+            Divider()
+            Toggle(isOn: $crewShareRecords) {
+                settingLabel(L("Rekorde mit Gewicht teilen", "Share records with weight"),
+                             value: L("Übung, Gewicht und Wiederholungen, sonst nur „Neuer Rekord“", "Exercise, weight and reps, otherwise just “New record”"))
+            }
+            .tint(Theme.ember)
+            .padding(.vertical, 8)
+        }
+        .glassCard(padding: 14)
+        .onChange(of: crewShareWorkout) {
+            Task { await CrewService.shared.sharingChanged() }
+        }
+        .onChange(of: crewShareRecords) {
+            Task { await CrewService.shared.sharingChanged() }
+        }
+
         Toggle(isOn: $crewShareLive) {
             settingLabel(L("Zeigen, wenn ich trainiere", "Show when I'm training"),
                          value: L("Deine Crew sieht „gerade im Training“ und kann dich einladen. Nur solange das Training läuft.",
@@ -213,8 +238,8 @@ struct SettingsView: View {
             Task { await CrewService.shared.publishLiveStatus() }
         }
 
-        Text(L("Deine Trainings bleiben auf deinem iPhone. Die Crew sieht nur Wochenziel, Serie, letztes Training und was du hier freigibst.",
-               "Your workouts stay on your iPhone. Your crew only sees weekly goal, streak, last workout and what you allow here."))
+        Text(L("Deine Trainings bleiben auf deinem iPhone. Die Crew sieht Wochenziel, Serie, deine Einträge im Feed und was du hier freigibst.",
+               "Your workouts stay on your iPhone. Your crew sees weekly goal, streak, your feed entries and what you allow here."))
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)

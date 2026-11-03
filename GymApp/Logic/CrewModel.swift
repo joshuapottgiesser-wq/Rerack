@@ -4,9 +4,12 @@
 //  Werte und Regeln der Crew (Freundesgruppe, Joshi, 02.11.2026). Hier steht, was das Lagerfeuer, der leise Feed
 //  und die Challenges rechnen. Der Transport über CloudKit liegt in `CrewService`.
 //
-//  Leitplanken aus dem Konzept: Vergleich nur relativ zum eigenen Wochenziel, Pause ist kein Versagen, keine Gewichte,
-//  keine Übungen, keine Uhrzeiten, kein Freitext außer Namen. Einträge werden aus dem Verlauf abgeleitet statt beim
-//  Training verschickt: Ein Training ohne Netz taucht so später von selbst auf, und ein gelöschtes verschwindet wieder.
+//  Leitplanken: Vergleich nur relativ zum eigenen Wochenziel, Pause ist kein Versagen, keine Uhrzeiten, keine Rangliste.
+//  Seit dem Feed (Joshi, 03.11.2026: „Alles zeigen, aber in Einstellung deaktivierbar“) gehen Trainingsname, Dauer,
+//  Sätze und Rekorde mit Übung und Gewicht mit, abschaltbar in Crew & Privatsphäre. Freitext (Beiträge, Kommentare)
+//  läuft durch `CrewNameFilter`, lässt sich melden, ausblenden und löschen (Apple-Richtlinie 1.2).
+//  Einträge werden aus dem Verlauf abgeleitet statt beim Training verschickt: Ein Training ohne Netz taucht so
+//  später von selbst auf, und ein gelöschtes verschwindet wieder.
 //
 
 import CloudKit
@@ -38,13 +41,83 @@ struct CrewMember: Identifiable, Equatable {
     }
 }
 
-/// Ein Eintrag im leisen Feed. `day` ist nur der Tag, damit niemand ablesen kann, wann jemand im Gym war.
+/// Ein automatischer Eintrag im Feed. `day` ist nur der Tag, damit niemand ablesen kann, wann jemand im Gym war.
 struct CrewEvent: Identifiable, Equatable {
     let id: String
     var memberID: String
     var kind: CrewEventKind
     var day: Date
     var count: Int
+    /// Training: Name, Minuten und Sätze des Tages. Nur mit „Trainingswerte teilen“.
+    var title: String? = nil
+    var minutes: Int? = nil
+    var sets: Int? = nil
+    /// Rekord: stärkster Rekord des Tages. Nur mit „Rekorde mit Gewicht teilen“.
+    var exercise: String? = nil
+    var weight: Double? = nil
+    var reps: Int? = nil
+    /// Wann der Eintrag zum ersten Mal in der Crew stand, für die Reihenfolge im Feed. Nie verglichen.
+    var postedAt: Date? = nil
+
+    static func == (lhs: CrewEvent, rhs: CrewEvent) -> Bool {
+        lhs.id == rhs.id && lhs.memberID == rhs.memberID && lhs.kind == rhs.kind && lhs.day == rhs.day
+            && lhs.count == rhs.count && lhs.title == rhs.title && lhs.minutes == rhs.minutes && lhs.sets == rhs.sets
+            && lhs.exercise == rhs.exercise && lhs.weight == rhs.weight && lhs.reps == rhs.reps
+    }
+}
+
+/// Eigener Beitrag (Freitext über „+“).
+struct CrewPost: Identifiable, Equatable {
+    let id: String
+    var memberID: String
+    var text: String
+    var createdAt: Date
+}
+
+/// Anfeuern eines Eintrags oder Beitrags. Pro Person höchstens eins, feste ID.
+struct CrewCheer: Identifiable, Equatable {
+    let id: String
+    var itemID: String
+    var memberID: String
+}
+
+struct CrewComment: Identifiable, Equatable {
+    let id: String
+    var itemID: String
+    var memberID: String
+    var text: String
+    var createdAt: Date
+}
+
+/// Ein Eintrag im Feed: automatisch aus dem Verlauf oder selbst geschrieben.
+struct CrewFeedItem: Identifiable {
+    enum Content {
+        case event(CrewEvent)
+        case post(CrewPost)
+    }
+
+    let content: Content
+
+    var id: String {
+        switch content {
+        case .event(let event): return event.id
+        case .post(let post): return post.id
+        }
+    }
+
+    var memberID: String {
+        switch content {
+        case .event(let event): return event.memberID
+        case .post(let post): return post.memberID
+        }
+    }
+
+    var date: Date {
+        switch content {
+        case .event(let event): return event.postedAt ?? event.day
+        case .post(let post): return post.createdAt
+        }
+    }
 }
 
 enum CrewChallengeTemplate: String, CaseIterable, Identifiable {
@@ -95,8 +168,31 @@ struct Crew: Identifiable {
     var members: [CrewMember]
     var events: [CrewEvent]
     var challenges: [CrewChallenge]
+    var posts: [CrewPost] = []
+    var cheers: [CrewCheer] = []
+    var comments: [CrewComment] = []
 
     var id: String { zoneID.ownerName + "/" + zoneID.zoneName }
+
+    static let feedDays = 30
+
+    /// Neueste zuerst, ohne Ausgeblendete und ohne Einträge von Leuten, die nicht mehr dabei sind.
+    func feed(hiding blocked: Set<String>, now: Date = .now) -> [CrewFeedItem] {
+        let present = Set(members.map(\.id))
+        let oldest = now.addingTimeInterval(-Double(Self.feedDays) * 86_400)
+        let items = events.map { CrewFeedItem(content: .event($0)) } + posts.map { CrewFeedItem(content: .post($0)) }
+        return items
+            .filter { present.contains($0.memberID) && !blocked.contains($0.memberID) && $0.date >= oldest }
+            .sorted { $0.date > $1.date }
+    }
+
+    func cheers(for itemID: String, hiding blocked: Set<String>) -> [CrewCheer] {
+        cheers.filter { $0.itemID == itemID && !blocked.contains($0.memberID) }
+    }
+
+    func comments(for itemID: String, hiding blocked: Set<String>) -> [CrewComment] {
+        comments.filter { $0.itemID == itemID && !blocked.contains($0.memberID) }.sorted { $0.createdAt < $1.createdAt }
+    }
     var shareURL: URL? { share.url }
 
     static let pauseDays = 14
@@ -175,25 +271,53 @@ struct CrewProgress {
         return Array(Set(days)).sorted()
     }
 
+    /// Was mit den Einträgen mitgeht (Crew & Privatsphäre). Standard: alles an.
+    static let shareWorkoutKey = "crewShareWorkoutDetails"
+    static let shareRecordKey = "crewShareRecordDetails"
+
+    static func isSharing(_ key: String) -> Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? true
+    }
+
     /// Alle Feed-Einträge, die es für diese Person gerade geben soll. Jeder hat eine feste ID,
-    /// damit `CrewService` nur Unterschiede schreibt.
+    /// damit `CrewService` nur Unterschiede schreibt (und Anfeuern und Kommentare am Eintrag hängen bleiben).
     func events(memberID: String, since: Date) -> [CrewEvent] {
+        let shareWorkout = Self.isSharing(Self.shareWorkoutKey)
+        let shareRecord = Self.isSharing(Self.shareRecordKey)
         let calendar = engine.calendar
         let oldest = max(calendar.startOfDay(for: since),
                          engine.now.addingTimeInterval(-Double(Self.eventRetentionDays) * 86_400))
         let days = Self.fullDays(engine)
         var result: [CrewEvent] = []
 
-        func add(_ kind: CrewEventKind, _ day: Date, count: Int = 1) {
-            guard day >= oldest else { return }
+        @discardableResult
+        func add(_ kind: CrewEventKind, _ day: Date, count: Int = 1) -> Int? {
+            guard day >= oldest else { return nil }
             let parts = calendar.dateComponents([.year, .month, .day], from: day)
             let key = "\(parts.year ?? 0)-\(parts.month ?? 0)-\(parts.day ?? 0)"
             result.append(CrewEvent(id: "ev-\(kind.rawValue)-\(key)-\(memberID)", memberID: memberID, kind: kind, day: day, count: count))
+            return result.count - 1
+        }
+
+        // Volle Trainings je Tag, für Name, Dauer und Sätze.
+        var workoutsByDay: [Date: [WorkoutSnapshot]] = [:]
+        if shareWorkout {
+            for snapshot in engine.snapshots where snapshot.doneSetCount >= XP.minSetsForWorkout && !snapshot.fromStrong {
+                workoutsByDay[calendar.startOfDay(for: snapshot.startedAt), default: []].append(snapshot)
+            }
         }
 
         var previous: Date?
         for day in days {
-            add(.trained, day)
+            if let index = add(.trained, day), let workouts = workoutsByDay[day], let main = workouts.max(by: { $0.doneSetCount < $1.doneSetCount }) {
+                let seconds = workouts.reduce(0.0) { total, workout in
+                    guard let end = workout.finishedAt else { return total }
+                    return total + min(max(end.timeIntervalSince(workout.startedAt), 0), TrainingSession.maxDuration)
+                }
+                result[index].title = String(main.title.prefix(40))
+                result[index].minutes = seconds > 0 ? Int((seconds / 60).rounded()) : nil
+                result[index].sets = workouts.reduce(0) { $0 + $1.doneSetCount }
+            }
             if let previous, day.timeIntervalSince(previous) >= Double(Crew.pauseDays) * 86_400 {
                 add(.comeback, day)
             }
@@ -209,13 +333,24 @@ struct CrewProgress {
             add(.goal, weekDays[engine.weeklyGoal - 1])
         }
 
-        // Rekorde: nur die Anzahl pro Tag, keine Übung und kein Gewicht.
-        var records: [Date: Int] = [:]
-        for record in engine.recordDates where record.date >= oldest {
-            records[calendar.startOfDay(for: record.date), default: 0] += 1
+        // Rekorde: Anzahl pro Tag, mit Freigabe auch der stärkste (höchstes e1RM) mit Übung und Gewicht.
+        var records: [Date: (count: Int, best: (name: String, side: SetSides))] = [:]
+        for record in engine.recordSets where record.date >= oldest {
+            let day = calendar.startOfDay(for: record.date)
+            if let known = records[day] {
+                let best = record.side.e1RM > known.best.side.e1RM ? (record.name, record.side) : known.best
+                records[day] = (known.count + 1, best)
+            } else {
+                records[day] = (1, (record.name, record.side))
+            }
         }
-        for (day, count) in records {
-            add(.record, day, count: count)
+        for (day, value) in records {
+            if let index = add(.record, day, count: value.count), shareRecord {
+                let standard = value.best.side.standard
+                result[index].exercise = value.best.name
+                result[index].weight = standard.weight
+                result[index].reps = standard.reps
+            }
         }
         return result
     }

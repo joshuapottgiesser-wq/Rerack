@@ -8,7 +8,8 @@
     Train Together (SharePlay) schickt Name, Übungen und Satz-Stand nur an die Leute in der Sitzung,
     der Entwickler sieht davon nichts. Deshalb hier kein Eintrag. Vor dem App-Store-Start gegen Apples Definition prüfen.
     Crews liegen im iCloud-Speicher der Gründerin oder des Gründers, der Entwickler kann das nicht lesen. Der Eintrag unten
-    gilt nur für „Melden“: Crew-Name und gemeldeter Name landen in der öffentlichen CloudKit-Datenbank (ohne Nutzer-ID).
+    gilt nur für „Melden“: Crew-Name, gemeldeter Name und bei Beiträgen/Kommentaren der gemeldete Text landen in der
+    öffentlichen CloudKit-Datenbank (ohne Nutzer-ID).
   - Required-Reason-APIs:
     UserDefaults (über @AppStorage): CA92.1 = nur die App selbst liest und schreibt diese Einstellungen.
     Datei-Zeitstempel (BuildInfo.builtAt, „Gebaut“ in den Einstellungen): DDA9.1 = Zeitstempel wird nur
