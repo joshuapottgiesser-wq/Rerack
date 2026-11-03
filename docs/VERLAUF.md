@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Build-Rückmeldung (Joshi, 03.11.2026): „läuft alles super“** mit Code-Stand 07:53 (Design „Aktuell reduziert“, Personalisierung, Vorlagen mit Wochenplan, Großansichten, Y-Achse, neues Icon). Im Detail einzeln geprüft ist damit nichts, die Prüflisten der Einträge unten gelten weiter.
+
 **Verläufe nicht mehr ab null (Joshi: Fortschritt größer sehen; ungetestet, Code-Stand 03.11.2026, 07:53):** `ChartScale` in `StatComponents.swift`: Y-Achse der Linien (Volumen und Kraftkurve im Heute-Tab, in der Statistik und in der Großansicht) reicht von knapp unter dem kleinsten bis knapp über dem größten Wert (15 % Rand). Wochen ohne Training liegen am unteren Rand statt bei null. Balken (Trainings und Sätze pro Woche) starten bewusst weiter bei null, sonst wirken kleine Unterschiede riesig.
 
 **Statistik-Kacheln ohne Vergrößern-Symbol (Joshi; ungetestet, Code-Stand 03.11.2026, 07:49):** Das Pfeil-Symbol oben rechts ist weg, Antippen der ganzen Kachel öffnet weiter die Großansicht. VoiceOver: Kachel ist ein Knopf mit Aktion „vergrößern“.
