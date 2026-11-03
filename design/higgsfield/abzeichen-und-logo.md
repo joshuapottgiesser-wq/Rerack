@@ -11,10 +11,17 @@ Claude liest sie danach über den Connector aus (`show_generations`) und baut si
 4. Hintergrund immer reines Schwarz. Die App schneidet das Abzeichen auf seine Form zu, deshalb funktioniert es auch im hellen Modus.
 5. Keine Zahlen oder Texte im Bild. Stufen-Werte („100 kg“, „25×“) setzt die App selbst darunter, sonst wären sie nicht übersetzbar.
 
+## Lehren aus dem Stil-Test (03.11.2026)
+
+- Format in Higgsfield auf **1:1** stellen, sonst kommt 3:4 (896 × 1200). Modell **Nano Banana Pro**, Nano Banana 2 hielt sich schlechter an „schwarzer Hintergrund“.
+- Zwei von fünf Bildern kamen auf Weiß, Angekommen schräg gekippt. Stil-Block deshalb verschärft (ganz schwarz, gerade von vorn).
+- Logos: keine eigene App-Kachel zeichnen lassen, iOS schneidet das Icon selbst zu.
+- Gefallen: Ewige Flamme Legendär (Holo-Glas mit Glutkern) als Maßstab für alle Abzeichen. Logo A (Glas-Scheibe mit Glutkern) und C (Flamme in der Scheibe) weiterverfolgen, B (Rack-Haken) liest sich als „-o-J“ und fällt raus.
+
 ## Stil-Block (vor jeden Abzeichen-Prompt setzen)
 
 ```
-Premium achievement badge for a dark fitness app, single centered object, front view, subtle 3D bevel and depth, soft studio rim light from top left, pure black background #000000, no text, no letters, no numbers, no extra frame, crisp clean edges, minimal and modern, color accent ember orange #FF6A2E with deep #9E330B, small highlights in teal #2FD3BF only where noted, centered with even margin, square 1:1.
+Premium achievement badge for a dark fitness app, single centered object, perfectly straight-on front view (not tilted, no perspective), the entire canvas is pure black with no white or gray anywhere in the background, subtle 3D bevel and depth, soft studio rim light from top left, pure black background #000000, no text, no letters, no numbers, no extra frame, crisp clean edges, minimal and modern, color accent ember orange #FF6A2E with deep #9E330B, small highlights in teal #2FD3BF only where noted, centered with even margin, square 1:1.
 ```
 
 ## Materialien (letzter Satz des Prompts)
