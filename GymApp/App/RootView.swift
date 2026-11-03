@@ -40,6 +40,7 @@ final class WorkoutCoordinator {
     func startDirectly(_ workout: Workout) {
         activeWorkout = workout
         TrainingSession.started(at: workout.startedAt)
+        Task { await CrewService.shared.publishLiveStatus() }
     }
 
     /// Wird aufgerufen, wenn das Start-Fenster geschlossen ist.
@@ -49,6 +50,7 @@ final class WorkoutCoordinator {
         activeWorkout = workout
         // Training läuft: für die Kurzbefehl-Aktion „Läuft ein Rerack-Training?“ (Instagram umleiten).
         TrainingSession.started(at: workout.startedAt)
+        Task { await CrewService.shared.publishLiveStatus() }
     }
 
     /// Train Together: Training von außen öffnen, wenn eine Sitzung ankommt oder aus dem Community-Tab.

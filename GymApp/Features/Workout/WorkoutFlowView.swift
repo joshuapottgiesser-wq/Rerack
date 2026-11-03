@@ -120,6 +120,7 @@ struct WorkoutFlowView: View {
         RestTimerService.stop()
         // Training vorbei: Instagram & Co. werden nicht mehr umgeleitet.
         TrainingSession.ended()
+        Task { await CrewService.shared.publishLiveStatus() }
         TogetherService.shared.workoutDidFinish()
         // Crew: Eigenen Stand schreiben. Ohne Netz holt das der nächste Abgleich nach.
         Task { await CrewService.shared.refreshIfHasCrews() }
@@ -174,6 +175,7 @@ struct WorkoutFlowView: View {
         context.delete(workout)
         try? context.save()
         TrainingSession.ended()
+        Task { await CrewService.shared.publishLiveStatus() }
         coordinator.close()
     }
 }

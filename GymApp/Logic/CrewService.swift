@@ -29,6 +29,8 @@ final class CrewService {
     private static let zonePrefix = "Crew-"
     private static let hasCrewsKey = "crewHasCrews"
     private static let blockedKey = "crewBlockedMembers"
+    /// Einstellung „Zeigen, wenn ich trainiere“ (Crew & Privatsphäre). Standard aus.
+    static let liveKey = "crewShareLive"
 
     private(set) var crews: [Crew] = []
     private(set) var isLoading = false
@@ -95,6 +97,20 @@ final class CrewService {
             lastError = L("Crews konnten gerade nicht geladen werden. Prüfe deine Verbindung.",
                           "Couldn't load crews right now. Check your connection.") + Self.detail(error)
         }
+    }
+
+    /// Training beginnt oder endet: Live-Status an die Crews schicken. Ohne Crew passiert nichts.
+    func publishLiveStatus() async {
+        guard isAvailable, !crews.isEmpty else { return }
+        await publishOwnProgress()
+    }
+
+    /// Wer aus den Crews gerade trainiert (ohne dich selbst und ohne Blockierte), jede Person einmal.
+    var liveMembers: [CrewMember] {
+        var seen = Set<String>()
+        return crews.flatMap(\.members)
+            .filter { $0.id != myID && !blocked.contains($0.id) && $0.isLive() && seen.insert($0.id).inserted }
+            .sorted { ($0.liveSince ?? .distantPast) > ($1.liveSince ?? .distantPast) }
     }
 
     /// Nach einem Training und beim Zurückkommen. Wer keine Crew hat, spricht nie mit CloudKit.
@@ -315,9 +331,10 @@ final class CrewService {
             let crew = crews[index]
             let existing = crew.members.first { $0.id == myID }
             let joinedAt = existing?.joinedAt ?? .now
+            let live = UserDefaults.standard.bool(forKey: Self.liveKey) ? TrainingSession.startedAt : nil
             let own = CrewMember(id: myID, name: myName, goal: progress.goal, done: progress.done, weekKey: progress.weekKey,
                                  streak: progress.streak, inComeback: progress.inComeback,
-                                 lastTrained: progress.lastTrained, joinedAt: joinedAt)
+                                 lastTrained: progress.lastTrained, joinedAt: joinedAt, liveSince: live)
             var saving: [CKRecord] = []
             if existing != own {
                 saving.append(Self.record(from: own, zoneID: crew.zoneID))
@@ -402,6 +419,7 @@ final class CrewService {
         record["inComeback"] = NSNumber(value: member.inComeback ? 1 : 0)
         record["lastTrained"] = member.lastTrained as NSDate?
         record["joinedAt"] = member.joinedAt as CKRecordValue
+        record["liveSince"] = member.liveSince as NSDate?
         return record
     }
 
@@ -416,7 +434,8 @@ final class CrewService {
             streak: min(max((record["streak"] as? NSNumber)?.intValue ?? 0, 0), 999),
             inComeback: (record["inComeback"] as? NSNumber)?.intValue == 1,
             lastTrained: record["lastTrained"] as? Date,
-            joinedAt: record["joinedAt"] as? Date ?? record.creationDate ?? .now
+            joinedAt: record["joinedAt"] as? Date ?? record.creationDate ?? .now,
+            liveSince: record["liveSince"] as? Date
         )
     }
 

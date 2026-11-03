@@ -31,6 +31,12 @@ enum TrainingSession {
         return Date.now.timeIntervalSince(started) < maxDuration
     }
 
+    /// Beginn des laufenden Trainings, für den Live-Status in der Crew.
+    static var startedAt: Date? {
+        guard isRunning else { return nil }
+        return UserDefaults.standard.object(forKey: startedKey) as? Date
+    }
+
     static func started(at date: Date) {
         UserDefaults.standard.set(date, forKey: startedKey)
     }

@@ -109,6 +109,17 @@ struct TogetherStatus: Codable, Equatable {
     var sentAt: Date
 }
 
+/// Chat-Nachricht während Train Together (Joshi, 03.11.2026). Läuft nur über die SharePlay-Sitzung,
+/// wird nirgends gespeichert und ist nach dem Training weg.
+struct TogetherChatMessage: Codable, Identifiable, Equatable {
+    let id: UUID
+    var name: String
+    var text: String
+    var sentAt: Date
+    /// Lokal gesetzt, nie übertragen ausgewertet: eigene Nachricht.
+    var mine: Bool = false
+}
+
 /// Eine andere Person in der Sitzung.
 struct TogetherPartner: Identifiable, Equatable {
     let id: UUID

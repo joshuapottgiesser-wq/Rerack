@@ -28,6 +28,14 @@ struct CrewMember: Identifiable, Equatable {
     var inComeback: Bool
     var lastTrained: Date?
     var joinedAt: Date
+    /// Trainiert gerade, seit wann. Nur gesetzt, wenn die Person „Zeigen, wenn ich trainiere“ eingeschaltet hat.
+    var liveSince: Date? = nil
+
+    /// Gilt höchstens 4 Stunden, damit ein vergessenes Training nicht ewig „im Gym“ anzeigt.
+    func isLive(now: Date = .now) -> Bool {
+        guard let liveSince else { return false }
+        return now.timeIntervalSince(liveSince) < TrainingSession.maxDuration
+    }
 }
 
 /// Ein Eintrag im leisen Feed. `day` ist nur der Tag, damit niemand ablesen kann, wann jemand im Gym war.
@@ -231,5 +239,17 @@ enum CrewNameFilter {
     /// Für Namen von anderen iPhones.
     static func display(_ name: String, fallback: String) -> String {
         isAllowed(name) ? clean(name) : fallback
+    }
+
+    /// Freitext (Chat, später Kommentare): höchstens `maxTextLength` Zeichen, keine Wörter aus der Liste.
+    static let maxTextLength = 200
+
+    static func cleanText(_ text: String) -> String {
+        String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxTextLength))
+    }
+
+    static func isTextAllowed(_ text: String) -> Bool {
+        let cleaned = cleanText(text).lowercased()
+        return !cleaned.isEmpty && !blocked.contains { cleaned.contains($0) }
     }
 }

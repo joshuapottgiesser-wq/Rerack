@@ -21,6 +21,7 @@ struct StartWorkoutSheet: View {
     /// Vorlage im Editor. Neue Vorlagen laufen über `showNewTemplate`.
     @State private var editing: WorkoutTemplate?
     @State private var showNewTemplate = false
+    @State private var showTogether = false
 
     /// Vorlage des Tages. Weg, sobald heute ein volles Training geschafft ist: Dann ist der Vorschlag erledigt.
     private var suggestion: WorkoutTemplate? {
@@ -38,6 +39,8 @@ struct StartWorkoutSheet: View {
                 GlowBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        CrewLiveCard()
+
                         if let suggestion {
                             TodaySuggestionCard(template: suggestion) {
                                 start(title: suggestion.name, names: suggestion.exerciseNames)
@@ -116,6 +119,25 @@ struct StartWorkoutSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Abbrechen", "Cancel")) { dismiss() }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.tap()
+                        showTogether = true
+                    } label: {
+                        Label(L("Zusammen", "Together"), systemImage: "person.2.fill")
+                            .labelStyle(.titleAndIcon)
+                            .font(.system(size: 14, weight: .heavy))
+                    }
+                    .tint(Theme.data)
+                    .accessibilityLabel(L("Zusammen trainieren", "Train together"))
+                }
+            }
+            .sheet(isPresented: $showTogether) {
+                TogetherStartSheet()
+            }
+            // Live-Status der Crew frisch holen, ohne CloudKit zu fragen, wenn es keine Crew gibt.
+            .task {
+                await CrewService.shared.refreshIfHasCrews(minimumAge: 60)
             }
             .sheet(item: $editing) { template in
                 TemplateEditorView(template: template)

@@ -395,7 +395,7 @@ struct CrewDetailView: View {
 }
 
 /// Runder Anfangsbuchstabe statt Profilbild.
-private struct CrewAvatar: View {
+struct CrewAvatar: View {
     let name: String
     let isMe: Bool
 

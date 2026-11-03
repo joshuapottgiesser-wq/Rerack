@@ -1,9 +1,8 @@
 //
 //  SettingsView.swift
 //
-//  Einstellungen: Erscheinungsbild, Sprache, Wochenziel, Pausenlänge, Gewichtsschritte,
-//  Strong-Import, CSV-Export und das Entfernen von Beispieldaten. In Debug-Builds zusätzlich die Testszenarien.
-//  Ganz unten steht der Code-Stand aus `BuildInfo`.
+//  Einstellungen als Übersicht mit Unterseiten (03.11.2026): Profil, Training, Crew & Privatsphäre,
+//  Darstellung, Daten, Hilfe & Info, in Debug-Builds Entwicklung. Ganz unten steht der Code-Stand aus `BuildInfo`.
 //
 
 import SwiftUI
@@ -23,6 +22,9 @@ struct SettingsView: View {
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
     @AppStorage(UserProfile.nameKey) private var userName = ""
+    @AppStorage(TogetherService.nameKey) private var togetherName = ""
+    @AppStorage(TogetherService.showWeightsKey) private var togetherShowWeights = false
+    @AppStorage(CrewService.liveKey) private var crewShareLive = false
 
     @Query(filter: #Predicate<Workout> { $0.isDemo }) private var demoWorkouts: [Workout]
     @State private var confirmDeleteDemo = false
@@ -47,272 +49,28 @@ struct SettingsView: View {
                 GlowBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle(title: L("Dein Name", "Your name"))
-                        TextField(L("Für die Begrüßung (freiwillig)", "For the greeting (optional)"), text: $userName)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(Theme.fg)
-                            .textContentType(.givenName)
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .submitLabel(.done)
-                            .frame(minHeight: 44)
-                            .onChange(of: userName) { _, new in
-                                let limited = UserProfile.limited(new)
-                                if limited != new { userName = limited }
-                            }
-                            .padding(.horizontal, 6)
-                            .glassCard(padding: 8)
-
-                        SectionTitle(title: L("Erscheinungsbild", "Appearance"))
-                            .padding(.top, 8)
-                        HStack(spacing: 8) {
-                            ForEach(AppAppearance.allCases) { option in
-                                appearanceTile(option)
-                            }
+                        hubRow(L("Profil", "Profile"), L("Dein Name", "Your name"), "person.crop.circle.fill") {
+                            page(L("Profil", "Profile")) { profilePage }
                         }
-
-                        SectionTitle(title: L("Farbe", "Color"))
-                            .padding(.top, 8)
-                        HStack(spacing: 8) {
-                            ForEach(AppPalette.allCases) { option in
-                                paletteTile(option)
-                            }
+                        hubRow(L("Training", "Training"), L("Wochenziel, Pause, Gewichtsschritte, Umleitung", "Weekly goal, rest, weight steps, redirect"), "dumbbell.fill") {
+                            page(L("Training", "Training")) { trainingPage }
                         }
-
-                        SectionTitle(title: L("Sprache", "Language"))
-                            .padding(.top, 8)
-                        VStack(spacing: 0) {
-                            ForEach(AppLanguage.allCases) { option in
-                                languageRow(option)
-                                if option != AppLanguage.allCases.last {
-                                    Divider()
-                                }
-                            }
+                        hubRow(L("Crew & Privatsphäre", "Crew & privacy"), L("Was andere von dir sehen", "What others see of you"), "person.2.fill") {
+                            page(L("Crew & Privatsphäre", "Crew & privacy")) { crewPage }
                         }
-                        .glassCard(padding: 6)
-
-                        SectionTitle(title: L("Training", "Training"))
-                            .padding(.top, 8)
-                        VStack(spacing: 0) {
-                            Stepper(value: $weeklyGoal, in: 1...7) {
-                                settingLabel(
-                                    L("Wochenziel", "Weekly goal"),
-                                    value: weeklyGoal == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(weeklyGoal) Trainings pro Woche", "\(weeklyGoal) workouts per week")
-                                )
-                            }
-                            .padding(.vertical, 8)
-                            Divider()
-                            Stepper(value: $restSeconds, in: 30...300, step: 15) {
-                                settingLabel(L("Standard-Pause", "Default rest"), value: Fmt.duration(Double(restSeconds)) + " min")
-                            }
-                            .padding(.vertical, 8)
-                            Divider()
-                            Toggle(isOn: $fineSteps) {
-                                settingLabel(
-                                    L("Feine Gewichtsschritte", "Fine weight steps"),
-                                    value: fineSteps
-                                        ? L("Immer 1,25 kg pro Tipp", "Always 1.25 kg per tap")
-                                        : L("Je nach Gerät: Langhantel 2,5 · Kurzhantel 2 · Maschine 5 kg", "By equipment: barbell 2.5 · dumbbell 2 · machine 5 kg")
-                                )
-                            }
-                            .tint(Theme.ember)
-                            .padding(.vertical, 8)
+                        hubRow(L("Darstellung", "Appearance"), L("Hell/Dunkel, Farbe, Sprache", "Light/dark, color, language"), "paintbrush.fill") {
+                            page(L("Darstellung", "Appearance")) { appearancePage }
                         }
-                        .glassCard(padding: 14)
-
-                        Button {
-                            showIntro = true
-                        } label: {
-                            HStack {
-                                Label(L("Einführung ansehen", "View introduction"), systemImage: "sparkles")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        hubRow(L("Daten", "Data"), L("Strong-Import, CSV-Export, Beispieldaten", "Strong import, CSV export, sample data"), "externaldrive.fill") {
+                            page(L("Daten", "Data")) { dataPage }
                         }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-                        .fullScreenCover(isPresented: $showIntro) {
-                            OnboardingView {
-                                showIntro = false
-                            }
+                        hubRow(L("Hilfe & Info", "Help & info"), L("Einführung, Version", "Introduction, version"), "questionmark.circle.fill") {
+                            page(L("Hilfe & Info", "Help & info")) { helpPage }
                         }
-
-                        // Ablenkende Apps im Training umleiten (Joshi, 29.10.2026). Den Fokus per Kurzbefehl
-                        // gab es hier kurz, er ist wieder raus: Einen Fokus kann jeder selbst einschalten.
-                        NavigationLink {
-                            RedirectSetupView()
-                        } label: {
-                            HStack {
-                                Label(L("Instagram & Co. umleiten", "Redirect Instagram & co."), systemImage: "arrow.uturn.backward")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-
-                        SectionTitle(title: L("Daten", "Data"))
-                            .padding(.top, 8)
-                        NavigationLink {
-                            StrongImportView()
-                        } label: {
-                            HStack {
-                                Label(L("Aus Strong importieren", "Import from Strong"), systemImage: "square.and.arrow.down")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-
-                        // CSV-Export (S6): Sicherung oder Wechsel. Die Datei lässt sich über
-                        // „Aus Strong importieren“ wieder einlesen.
-                        Button {
-                            exportCSV()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Label(L("Trainings exportieren (CSV)", "Export workouts (CSV)"), systemImage: "square.and.arrow.up")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Text(L("Als Sicherung in „Dateien“ speichern. Lässt sich über „Aus Strong importieren“ wieder einlesen.",
-                                       "Save a backup to Files. You can read it back in with “Import from Strong”."))
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(Theme.muted)
-                                    .padding(.leading, 30)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-                        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .commaSeparatedText,
-                                      defaultFilename: CSVExport.fileName()) { result in
-                            switch result {
-                            case .success:
-                                exportMessage = L("Export gespeichert.", "Export saved.")
-                                Haptics.success()
-                            case .failure:
-                                exportMessage = L("Export konnte nicht gespeichert werden.", "Export couldn't be saved.")
-                            }
-                        }
-
-                        if let exportMessage {
-                            Label(exportMessage, systemImage: "info.circle.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                        }
-
-                        if !strongWorkouts.isEmpty {
-                            Button(role: .destructive) {
-                                confirmRemoveImport = true
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Label(L("Strong-Import entfernen", "Remove Strong import"), systemImage: "arrow.uturn.backward")
-                                        .font(.system(size: 15, weight: .bold))
-                                    Text(strongWorkouts.count == 1
-                                         ? L("1 Training aus Strong", "1 workout from Strong")
-                                         : L("\(Fmt.int(strongWorkouts.count)) Trainings aus Strong", "\(Fmt.int(strongWorkouts.count)) workouts from Strong"))
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Theme.muted)
-                                        .padding(.leading, 30)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .glassCard(padding: 16)
-                            .confirmationDialog(L("Strong-Import entfernen?", "Remove Strong import?"), isPresented: $confirmRemoveImport, titleVisibility: .visible) {
-                                Button(L("\(strongWorkouts.count) Trainings löschen", "Delete \(strongWorkouts.count) workouts"), role: .destructive) {
-                                    removedImportCount = StrongImport.removeImported(context: context)
-                                    Haptics.success()
-                                }
-                                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-                            } message: {
-                                Text(L("Alle Trainings aus Strong werden gelöscht. Trainings, die du in der App erfasst hast, bleiben. Du kannst die Datei danach jederzeit neu importieren.",
-                                       "All workouts from Strong will be deleted. Workouts you logged in the app stay. You can import the file again any time."))
-                            }
-                        }
-
-                        if let removedImportCount {
-                            Label(removedImportCount == 1
-                                  ? L("1 Training aus Strong entfernt.", "1 workout from Strong removed.")
-                                  : L("\(Fmt.int(removedImportCount)) Trainings aus Strong entfernt.", "\(Fmt.int(removedImportCount)) workouts from Strong removed."),
-                                  systemImage: "checkmark.circle.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                        }
-
-                        if !demoWorkouts.isEmpty {
-                            Button(role: .destructive) {
-                                confirmDeleteDemo = true
-                            } label: {
-                                Label(L("Beispieldaten löschen", "Delete sample data"), systemImage: "trash")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .glassCard(padding: 16)
-                            .confirmationDialog(L("Beispieldaten löschen?", "Delete sample data?"), isPresented: $confirmDeleteDemo, titleVisibility: .visible) {
-                                Button(L("Löschen", "Delete"), role: .destructive) { deleteDemo() }
-                                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-                            } message: {
-                                Text(L("Die mitgelieferten Beispiel-Trainings werden entfernt. Deine eigenen Trainings bleiben erhalten.",
-                                       "The included sample workouts will be removed. Your own workouts stay."))
-                            }
-                        }
-
                         #if DEBUG
-                        SectionTitle(title: L("Entwicklung", "Development"))
-                            .padding(.top, 8)
-                        NavigationLink {
-                            TestScenariosView()
-                        } label: {
-                            HStack {
-                                Label(L("Testszenarien", "Test scenarios"), systemImage: "flask.fill")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 13, weight: .bold))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        hubRow(L("Entwicklung", "Development"), L("Testszenarien, Paywall", "Test scenarios, paywall"), "flask.fill") {
+                            page(L("Entwicklung", "Development")) { developmentPage }
                         }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-                        Button {
-                            showPaywallPreview = true
-                        } label: {
-                            HStack {
-                                Label(L("Pro-Paywall ansehen", "Preview Pro paywall"), systemImage: "star.circle.fill")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(Theme.fg)
-                                Spacer()
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                        .glassCard(padding: 16)
-                        .sheet(isPresented: $showPaywallPreview) {
-                            ProPaywallView(feature: .splitSides)
-                        }
-                        Text(L("Nur in Builds aus Xcode sichtbar.", "Only visible in builds from Xcode."))
-                            .font(AppFont.label)
-                            .foregroundStyle(Theme.muted)
                         #endif
 
                         // Code-Stand: zeigt nach dem Neustart, ob das Update wirklich angekommen ist.
@@ -344,6 +102,379 @@ struct SettingsView: View {
             }
         }
         .proPaywall($paywallFeature)
+    }
+
+    // MARK: Unterseiten (Joshi, 03.11.2026: Einstellungen ordentlich strukturieren)
+
+    @ViewBuilder private var profilePage: some View {
+        SectionTitle(title: L("Dein Name", "Your name"))
+        TextField(L("Für die Begrüßung (freiwillig)", "For the greeting (optional)"), text: $userName)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Theme.fg)
+            .textContentType(.givenName)
+            .textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .frame(minHeight: 44)
+            .onChange(of: userName) { _, new in
+                let limited = UserProfile.limited(new)
+                if limited != new { userName = limited }
+            }
+            .padding(.horizontal, 6)
+            .glassCard(padding: 8)
+    }
+
+    @ViewBuilder private var trainingPage: some View {
+        VStack(spacing: 0) {
+            Stepper(value: $weeklyGoal, in: 1...7) {
+                settingLabel(
+                    L("Wochenziel", "Weekly goal"),
+                    value: weeklyGoal == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(weeklyGoal) Trainings pro Woche", "\(weeklyGoal) workouts per week")
+                )
+            }
+            .padding(.vertical, 8)
+            Divider()
+            Stepper(value: $restSeconds, in: 30...300, step: 15) {
+                settingLabel(L("Standard-Pause", "Default rest"), value: Fmt.duration(Double(restSeconds)) + " min")
+            }
+            .padding(.vertical, 8)
+            Divider()
+            Toggle(isOn: $fineSteps) {
+                settingLabel(
+                    L("Feine Gewichtsschritte", "Fine weight steps"),
+                    value: fineSteps
+                        ? L("Immer 1,25 kg pro Tipp", "Always 1.25 kg per tap")
+                        : L("Je nach Gerät: Langhantel 2,5 · Kurzhantel 2 · Maschine 5 kg", "By equipment: barbell 2.5 · dumbbell 2 · machine 5 kg")
+                )
+            }
+            .tint(Theme.ember)
+            .padding(.vertical, 8)
+        }
+        .glassCard(padding: 14)
+        // Ablenkende Apps im Training umleiten (Joshi, 29.10.2026). Den Fokus per Kurzbefehl
+        // gab es hier kurz, er ist wieder raus: Einen Fokus kann jeder selbst einschalten.
+        NavigationLink {
+            RedirectSetupView()
+        } label: {
+            HStack {
+                Label(L("Instagram & Co. umleiten", "Redirect Instagram & co."), systemImage: "arrow.uturn.backward")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+    }
+
+    @ViewBuilder private var crewPage: some View {
+        SectionTitle(title: L("Zusammen trainieren", "Train together"))
+        VStack(spacing: 0) {
+            TextField(L("Name für Train Together", "Name for Train Together"), text: $togetherName)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.fg)
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .frame(minHeight: 44)
+                .onChange(of: togetherName) { _, new in
+                    if new.count > TogetherService.maxNameLength {
+                        togetherName = String(new.prefix(TogetherService.maxNameLength))
+                    }
+                    TogetherService.shared.settingsChanged()
+                }
+            Divider()
+            Toggle(isOn: $togetherShowWeights) {
+                settingLabel(L("Gewichte zeigen", "Show weights"),
+                             value: L("Dein letzter Satz, z. B. 80 kg × 8", "Your last set, e.g. 80 kg × 8"))
+            }
+            .tint(Theme.ember)
+            .padding(.vertical, 8)
+            .onChange(of: togetherShowWeights) {
+                TogetherService.shared.settingsChanged()
+            }
+        }
+        .glassCard(padding: 14)
+
+        SectionTitle(title: L("Crew", "Crew"))
+            .padding(.top, 8)
+        Toggle(isOn: $crewShareLive) {
+            settingLabel(L("Zeigen, wenn ich trainiere", "Show when I'm training"),
+                         value: L("Deine Crew sieht „gerade im Training“ und kann dich einladen. Nur solange das Training läuft.",
+                                  "Your crew sees “training now” and can invite you. Only while the workout runs."))
+        }
+        .tint(Theme.ember)
+        .glassCard(padding: 14)
+        .onChange(of: crewShareLive) {
+            Task { await CrewService.shared.publishLiveStatus() }
+        }
+
+        Text(L("Deine Trainings bleiben auf deinem iPhone. Die Crew sieht nur Wochenziel, Serie, letztes Training und was du hier freigibst.",
+               "Your workouts stay on your iPhone. Your crew only sees weekly goal, streak, last workout and what you allow here."))
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 4)
+    }
+
+    @ViewBuilder private var appearancePage: some View {
+        SectionTitle(title: L("Erscheinungsbild", "Appearance"))
+            .padding(.top, 8)
+        HStack(spacing: 8) {
+            ForEach(AppAppearance.allCases) { option in
+                appearanceTile(option)
+            }
+        }
+
+        SectionTitle(title: L("Farbe", "Color"))
+            .padding(.top, 8)
+        HStack(spacing: 8) {
+            ForEach(AppPalette.allCases) { option in
+                paletteTile(option)
+            }
+        }
+
+        SectionTitle(title: L("Sprache", "Language"))
+            .padding(.top, 8)
+        VStack(spacing: 0) {
+            ForEach(AppLanguage.allCases) { option in
+                languageRow(option)
+                if option != AppLanguage.allCases.last {
+                    Divider()
+                }
+            }
+        }
+        .glassCard(padding: 6)
+    }
+
+    @ViewBuilder private var dataPage: some View {
+        NavigationLink {
+            StrongImportView()
+        } label: {
+            HStack {
+                Label(L("Aus Strong importieren", "Import from Strong"), systemImage: "square.and.arrow.down")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+
+        // CSV-Export (S6): Sicherung oder Wechsel. Die Datei lässt sich über
+        // „Aus Strong importieren“ wieder einlesen.
+        Button {
+            exportCSV()
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(L("Trainings exportieren (CSV)", "Export workouts (CSV)"), systemImage: "square.and.arrow.up")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Text(L("Als Sicherung in „Dateien“ speichern. Lässt sich über „Aus Strong importieren“ wieder einlesen.",
+                       "Save a backup to Files. You can read it back in with “Import from Strong”."))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.leading, 30)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: .commaSeparatedText,
+                      defaultFilename: CSVExport.fileName()) { result in
+            switch result {
+            case .success:
+                exportMessage = L("Export gespeichert.", "Export saved.")
+                Haptics.success()
+            case .failure:
+                exportMessage = L("Export konnte nicht gespeichert werden.", "Export couldn't be saved.")
+            }
+        }
+
+        if let exportMessage {
+            Label(exportMessage, systemImage: "info.circle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+        }
+
+        if !strongWorkouts.isEmpty {
+            Button(role: .destructive) {
+                confirmRemoveImport = true
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(L("Strong-Import entfernen", "Remove Strong import"), systemImage: "arrow.uturn.backward")
+                        .font(.system(size: 15, weight: .bold))
+                    Text(strongWorkouts.count == 1
+                         ? L("1 Training aus Strong", "1 workout from Strong")
+                         : L("\(Fmt.int(strongWorkouts.count)) Trainings aus Strong", "\(Fmt.int(strongWorkouts.count)) workouts from Strong"))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .padding(.leading, 30)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .glassCard(padding: 16)
+            .confirmationDialog(L("Strong-Import entfernen?", "Remove Strong import?"), isPresented: $confirmRemoveImport, titleVisibility: .visible) {
+                Button(L("\(strongWorkouts.count) Trainings löschen", "Delete \(strongWorkouts.count) workouts"), role: .destructive) {
+                    removedImportCount = StrongImport.removeImported(context: context)
+                    Haptics.success()
+                }
+                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(L("Alle Trainings aus Strong werden gelöscht. Trainings, die du in der App erfasst hast, bleiben. Du kannst die Datei danach jederzeit neu importieren.",
+                       "All workouts from Strong will be deleted. Workouts you logged in the app stay. You can import the file again any time."))
+            }
+        }
+
+        if let removedImportCount {
+            Label(removedImportCount == 1
+                  ? L("1 Training aus Strong entfernt.", "1 workout from Strong removed.")
+                  : L("\(Fmt.int(removedImportCount)) Trainings aus Strong entfernt.", "\(Fmt.int(removedImportCount)) workouts from Strong removed."),
+                  systemImage: "checkmark.circle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+        }
+
+        if !demoWorkouts.isEmpty {
+            Button(role: .destructive) {
+                confirmDeleteDemo = true
+            } label: {
+                Label(L("Beispieldaten löschen", "Delete sample data"), systemImage: "trash")
+                    .font(.system(size: 15, weight: .bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .glassCard(padding: 16)
+            .confirmationDialog(L("Beispieldaten löschen?", "Delete sample data?"), isPresented: $confirmDeleteDemo, titleVisibility: .visible) {
+                Button(L("Löschen", "Delete"), role: .destructive) { deleteDemo() }
+                Button(L("Abbrechen", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(L("Die mitgelieferten Beispiel-Trainings werden entfernt. Deine eigenen Trainings bleiben erhalten.",
+                       "The included sample workouts will be removed. Your own workouts stay."))
+            }
+        }
+    }
+
+    @ViewBuilder private var helpPage: some View {
+        Button {
+            showIntro = true
+        } label: {
+            HStack {
+                Label(L("Einführung ansehen", "View introduction"), systemImage: "sparkles")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+        .fullScreenCover(isPresented: $showIntro) {
+            OnboardingView {
+                showIntro = false
+            }
+        }
+    }
+
+    #if DEBUG
+    @ViewBuilder private var developmentPage: some View {
+        NavigationLink {
+            TestScenariosView()
+        } label: {
+            HStack {
+                Label(L("Testszenarien", "Test scenarios"), systemImage: "flask.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+        Button {
+            showPaywallPreview = true
+        } label: {
+            HStack {
+                Label(L("Pro-Paywall ansehen", "Preview Pro paywall"), systemImage: "star.circle.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+                Spacer()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 16)
+        .sheet(isPresented: $showPaywallPreview) {
+            ProPaywallView(feature: .splitSides)
+        }
+        Text(L("Nur in Builds aus Xcode sichtbar.", "Only visible in builds from Xcode."))
+            .font(AppFont.label)
+            .foregroundStyle(Theme.muted)
+    }
+    #endif
+
+    /// Eine Unterseite im Stil der Einstellungen.
+    private func page<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        ZStack {
+            GlowBackground()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    content()
+                }
+                .padding(16)
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func hubRow<Destination: View>(_ title: String, _ detail: String, _ symbol: String,
+                                           @ViewBuilder destination: @escaping () -> Destination) -> some View {
+        NavigationLink {
+            destination()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.ember)
+                    .frame(width: 40, height: 40)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.emberSoft))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Theme.fg)
+                    Text(detail)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .glassCard(padding: 14)
     }
 
     // MARK: Bausteine

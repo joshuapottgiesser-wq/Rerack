@@ -1,7 +1,7 @@
 //
 //  CommunityView.swift
 //
-//  Tab „Community“. Train Together und Crews sind echt (Joshi, 02.11.2026) und lösen die reine Vorschau ab.
+//  Tab „Community“. Crews sind echt (Joshi, 02.11.2026). Train Together startet seit 03.11.2026 in „Training starten“.
 //  Challenges für alle bleiben als „Bald“-Karte, solange `FeatureFlags.communityTeaser` an ist.
 //  Vor dem App-Store-Start ausschalten oder durch die echte Funktion ersetzen: Apple lehnt
 //  Platzhalter-Funktionen im App Store gern ab.
@@ -12,10 +12,9 @@ import SwiftUI
 
 struct CommunityView: View {
     @Environment(WorkoutCoordinator.self) private var coordinator
-    /// Laufendes Training (höchstens eines, deshalb billig): Die Einladung trägt seinen Namen.
+    /// Laufendes Training (höchstens eines, deshalb billig), für „Zum Training“.
     @Query(filter: #Predicate<Workout> { $0.finishedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var running: [Workout]
-    @State private var showOptions = false
 
     var body: some View {
         NavigationStack {
@@ -59,57 +58,16 @@ struct CommunityView: View {
 
     // MARK: Train Together
 
+    /// Train Together startet jetzt in „Training starten“ (Design E). Hier nur der Weg zurück in eine laufende Sitzung.
     @ViewBuilder
     private var trainTogether: some View {
-        TogetherPartnerBar()
-        if TogetherService.shared.connection != .off, let workout = running.first {
-            Button(L("Zum Training", "Go to workout")) {
-                coordinator.present(workout)
-            }
-            .buttonStyle(ChunkyButtonStyle())
-        }
-        if !TogetherService.shared.isInSession {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Image(systemName: "shareplay")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(Theme.data)
-                        .accessibilityHidden(true)
-                    Text(L("Zusammen trainieren", "Train together"))
-                        .font(.system(size: 18, weight: .heavy))
-                        .foregroundStyle(Theme.fg)
-                }
-                Text(L("Ein Plan für euch alle, und jeder trackt seine eigenen Sätze. Du siehst, wo die anderen gerade sind, und spürst, wenn du dran bist. Übungen nur für dich gehen auch.",
-                       "One plan for all of you, everyone tracks their own sets. See where the others are and feel when it's your turn. Exercises just for you work too."))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(L("Lad über Nachrichten oder FaceTime ein oder halte die iPhones aneinander. Alle brauchen Rerack und Internet.",
-                       "Invite via Messages or FaceTime, or hold your iPhones together. Everyone needs Rerack and internet."))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                ShareLink(item: TrainTogetherActivity(title: running.first?.title ?? "Freies Training"),
-                          preview: SharePreview(L("Zusammen trainieren", "Train together"))) {
-                    Label(running.isEmpty ? L("Zusammen starten", "Start together") : L("Zum Training einladen", "Invite to workout"),
-                          systemImage: "shareplay")
+        if TogetherService.shared.connection != .off {
+            TogetherPartnerBar()
+            if let workout = running.first {
+                Button(L("Zum Training", "Go to workout")) {
+                    coordinator.present(workout)
                 }
                 .buttonStyle(ChunkyButtonStyle())
-
-                Button {
-                    showOptions = true
-                } label: {
-                    Text(L("Name und Gewichte einstellen", "Set name and weights"))
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Theme.fg)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.plain)
-            }
-            .glassCard(padding: 16)
-            .sheet(isPresented: $showOptions) {
-                TogetherOptionsSheet()
             }
         }
     }

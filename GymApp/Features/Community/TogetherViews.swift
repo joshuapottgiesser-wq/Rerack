@@ -159,6 +159,7 @@ struct TogetherOptionsSheet: View {
 /// Wo die anderen gerade sind. Ohne Sitzung und ohne Partner bleibt die Leiste leer.
 struct TogetherPartnerBar: View {
     @State private var showOptions = false
+    @State private var showChat = false
 
     var body: some View {
         let service = TogetherService.shared
@@ -174,7 +175,33 @@ struct TogetherPartnerBar: View {
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
+                    if service.isInSession || !service.chat.isEmpty {
+                        TogetherChatButton(unread: service.unreadChat, showChat: $showChat)
+                    }
                     TogetherOptionsButton(showOptions: $showOptions)
+                }
+                if let last = service.chat.last, !last.mine, service.unreadChat > 0 {
+                    // Letzte Nachricht kurz zeigen, damit man nicht für jede den Chat öffnen muss.
+                    Button {
+                        showChat = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(last.name)
+                                .font(.system(size: 13, weight: .heavy))
+                                .foregroundStyle(Theme.fg)
+                            Text(last.text)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 36)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.dataSoft))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Neue Nachricht von \(last.name): \(last.text)", "New message from \(last.name): \(last.text)"))
+                    .accessibilityHint(L("Öffnet den Chat", "Opens the chat"))
                 }
                 ForEach(service.partners) { partner in
                     TogetherPartnerRow(partner: partner)
@@ -193,6 +220,9 @@ struct TogetherPartnerBar: View {
             .animation(.snappy, value: service.turnFrom)
             .sheet(isPresented: $showOptions) {
                 TogetherOptionsSheet()
+            }
+            .sheet(isPresented: $showChat) {
+                TogetherChatSheet()
             }
         }
     }
@@ -310,5 +340,347 @@ private struct TogetherRecordCard: View {
         guard partner.records > 0 else { return sets }
         let records = partner.records == 1 ? L("1 Rekord", "1 record") : L("\(partner.records) Rekorde", "\(partner.records) records")
         return sets + " · " + records
+    }
+}
+
+// MARK: Chat
+
+private struct TogetherChatButton: View {
+    let unread: Int
+    @Binding var showChat: Bool
+
+    var body: some View {
+        Button {
+            Haptics.tap()
+            showChat = true
+        } label: {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(Theme.fg)
+                .frame(width: 44, height: 44)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.track))
+                .overlay(alignment: .topTrailing) {
+                    if unread > 0 {
+                        Text(unread > 9 ? "9+" : "\(unread)")
+                            .font(.system(size: 11, weight: .heavy))
+                            .foregroundStyle(Theme.onAccent)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(Capsule().fill(Theme.ember))
+                            .offset(x: 5, y: -5)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(unread > 0 ? L("Chat, \(unread) neu", "Chat, \(unread) new") : L("Chat", "Chat"))
+    }
+}
+
+/// Chat während Train Together (Joshi, 03.11.2026). Nur für die laufende Sitzung, nichts wird gespeichert.
+struct TogetherChatSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = ""
+    @State private var rejected = false
+    @FocusState private var focused: Bool
+
+    /// Kurze Antworten für zwischen zwei Sätzen, ohne tippen.
+    private let quick = [
+        L("Bin dran", "My turn"),
+        L("Noch ein Satz", "One more set"),
+        L("Gerät ist besetzt", "Machine is taken"),
+        L("Stark! 💪", "Strong! 💪"),
+        L("Fertig für heute", "Done for today"),
+    ]
+
+    var body: some View {
+        let service = TogetherService.shared
+        NavigationStack {
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 8) {
+                            Text(L("Nur für diese Sitzung. Nach dem Training ist der Chat weg.",
+                                   "Only for this session. The chat is gone after the workout."))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                            ForEach(service.chat) { message in
+                                TogetherChatBubble(message: message)
+                                    .id(message.id)
+                            }
+                        }
+                        .padding(16)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .onAppear {
+                        proxy.scrollTo(service.chat.last?.id, anchor: .bottom)
+                    }
+                    .onChange(of: service.chat.count) {
+                        service.markChatRead()
+                        withAnimation(.snappy) {
+                            proxy.scrollTo(service.chat.last?.id, anchor: .bottom)
+                        }
+                    }
+                }
+
+                if service.isInSession {
+                    composer(service)
+                } else {
+                    Text(L("Die Sitzung ist beendet.", "The session has ended."))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                }
+            }
+            .background(Theme.bg)
+            .navigationTitle(L("Chat", "Chat"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "checkmark")
+                            .fontWeight(.heavy)
+                    }
+                    .tint(Theme.ember)
+                    .accessibilityLabel(L("Fertig", "Done"))
+                }
+            }
+            .onAppear {
+                service.markChatRead()
+            }
+            .onDisappear {
+                service.markChatRead()
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func composer(_ service: TogetherService) -> some View {
+        VStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(quick, id: \.self) { text in
+                        Button {
+                            send(text, service)
+                        } label: {
+                            Text(text)
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Theme.fg)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 36)
+                                .background(Capsule().fill(Theme.track))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+
+            if rejected {
+                Text(L("Diese Nachricht geht so nicht raus.", "This message can't be sent like that."))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.ember)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack(spacing: 8) {
+                TextField(L("Nachricht", "Message"), text: $draft, axis: .vertical)
+                    .lineLimit(1...4)
+                    .focused($focused)
+                    .submitLabel(.send)
+                    .onSubmit { send(draft, service) }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.track))
+                    .onChange(of: draft) { _, new in
+                        rejected = false
+                        if new.count > CrewNameFilter.maxTextLength {
+                            draft = String(new.prefix(CrewNameFilter.maxTextLength))
+                        }
+                    }
+                Button {
+                    send(draft, service)
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Theme.ember))
+                }
+                .buttonStyle(.plain)
+                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
+                .accessibilityLabel(L("Senden", "Send"))
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
+        }
+        .padding(.top, 8)
+        .background(Theme.bg)
+    }
+
+    private func send(_ text: String, _ service: TogetherService) {
+        if service.sendChat(text) {
+            Haptics.tap()
+            if text == draft { draft = "" }
+        } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            rejected = true
+        }
+    }
+}
+
+private struct TogetherChatBubble: View {
+    let message: TogetherChatMessage
+
+    var body: some View {
+        HStack {
+            if message.mine { Spacer(minLength: 48) }
+            VStack(alignment: message.mine ? .trailing : .leading, spacing: 2) {
+                if !message.mine {
+                    Text(message.name)
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(Theme.data)
+                }
+                Text(message.text)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(message.mine ? Theme.onAccent : Theme.fg)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(message.mine ? Theme.ember : Theme.track))
+                Text(message.sentAt, format: .dateTime.hour().minute())
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+            }
+            if !message.mine { Spacer(minLength: 48) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Im Trainingsstart
+
+/// Wer aus deinen Crews gerade trainiert. Einladen geht über Nachrichten, auch wenn ihr nicht im selben Gym seid.
+struct CrewLiveCard: View {
+    var body: some View {
+        let live = CrewService.shared.liveMembers
+        if !live.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("AUS DEINER CREW GERADE IM TRAINING", "FROM YOUR CREW, TRAINING NOW"))
+                    .font(.system(size: 11, weight: .heavy))
+                    .tracking(0.8)
+                    .foregroundStyle(Theme.data)
+                ForEach(live) { member in
+                    HStack(spacing: 10) {
+                        CrewAvatar(name: member.name, isMe: false)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(member.name)
+                                .font(.system(size: 15, weight: .heavy))
+                                .foregroundStyle(Theme.fg)
+                                .lineLimit(1)
+                            if let since = member.liveSince {
+                                Text(L("seit \(minutes(since)) Min.", "for \(minutes(since)) min"))
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(Theme.muted)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        ShareLink(item: TrainTogetherActivity(title: "Freies Training"),
+                                  preview: SharePreview(L("Zusammen trainieren", "Train together"))) {
+                            Text(L("Einladen", "Invite"))
+                                .font(.system(size: 13, weight: .heavy))
+                                .foregroundStyle(Theme.onAccent)
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 40)
+                                .background(Capsule().fill(Theme.data))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("\(member.name) zum gemeinsamen Training einladen", "Invite \(member.name) to train together"))
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(radius: 20, padding: 14)
+        }
+    }
+
+    private func minutes(_ since: Date) -> Int {
+        max(1, Int(Date.now.timeIntervalSince(since) / 60))
+    }
+}
+
+/// „Zusammen“ oben rechts in „Training starten“ (Design E, 02.11.2026).
+struct TogetherStartSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var showOptions = false
+
+    var body: some View {
+        let service = TogetherService.shared
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if service.connection != .off {
+                        TogetherPartnerBar()
+                    }
+                    CrewLiveCard()
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L("Ein Plan für euch alle, und jeder trackt seine eigenen Sätze. Du siehst, wo die anderen gerade sind, spürst, wenn du dran bist, und könnt euch schreiben.",
+                               "One plan for all of you, everyone tracks their own sets. See where the others are, feel when it's your turn and message each other."))
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text(L("Geht auch, wenn ihr in verschiedenen Gyms seid: Lad über Nachrichten oder FaceTime ein. Im selben Raum reicht es, die iPhones aneinanderzuhalten. Alle brauchen Rerack und Internet.",
+                                   "Works even if you're in different gyms: invite via Messages or FaceTime. In the same room, just hold your iPhones together. Everyone needs Rerack and internet."))
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "location.slash")
+                                .foregroundStyle(Theme.data)
+                        }
+                    }
+                    .glassCard(padding: 16)
+
+                    ShareLink(item: TrainTogetherActivity(title: "Freies Training"),
+                              preview: SharePreview(L("Zusammen trainieren", "Train together"))) {
+                        Label(service.isInSession ? L("Weitere einladen", "Invite more") : L("Einladen und starten", "Invite and start"),
+                              systemImage: "shareplay")
+                    }
+                    .buttonStyle(ChunkyButtonStyle())
+
+                    Button {
+                        showOptions = true
+                    } label: {
+                        Text(L("Name und Gewichte einstellen", "Set name and weights"))
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(Theme.fg)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(16)
+            }
+            .background(Theme.bg)
+            .navigationTitle(L("Zusammen trainieren", "Train together"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Schließen", "Close")) { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showOptions) {
+                TogetherOptionsSheet()
+            }
+        }
+        .presentationDetents([.large])
     }
 }

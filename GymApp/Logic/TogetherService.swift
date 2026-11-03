@@ -63,6 +63,10 @@ final class TogetherService {
     private(set) var localOnly: Set<String> = []
     /// Name der Person, die gerade ihren Satz beendet hat. Kurz gesetzt für „Du bist dran“.
     private(set) var turnFrom: String?
+    /// Chat dieser Sitzung, älteste zuerst. Nur im Speicher.
+    private(set) var chat: [TogetherChatMessage] = []
+    /// Neue Nachrichten, seit der Chat zuletzt offen war.
+    private(set) var unreadChat = 0
 
     var isInSession: Bool {
         connection == .waiting || connection == .connected
@@ -110,6 +114,8 @@ final class TogetherService {
             plan = TogetherPlan()
             localOnly = []
             partners = []
+            chat = []
+            unreadChat = 0
         }
         for index in partners.indices {
             partners[index].connected = false
@@ -157,6 +163,11 @@ final class TogetherService {
                 for await (status, context) in messenger.messages(of: TogetherStatus.self) {
                     self?.receive(status: status, from: context.source.id)
                 }
+            },
+            Task { [weak self] in
+                for await (message, _) in messenger.messages(of: TogetherChatMessage.self) {
+                    self?.receive(chat: message)
+                }
             }
         ]
     }
@@ -203,6 +214,8 @@ final class TogetherService {
         plan = TogetherPlan()
         partners = []
         localOnly = []
+        chat = []
+        unreadChat = 0
         workout = nil
         currentExercise = nil
         restEnd = nil
@@ -223,6 +236,36 @@ final class TogetherService {
     func sceneBecameActive() {
         guard isInSession else { return }
         sendAll()
+    }
+
+    // MARK: Chat
+
+    /// Schickt eine Nachricht an alle in der Sitzung. `false`, wenn sie leer ist oder gefiltert wurde.
+    @discardableResult
+    func sendChat(_ text: String) -> Bool {
+        guard isInSession, CrewNameFilter.isTextAllowed(text) else { return false }
+        let name = Self.cleanName(UserDefaults.standard.string(forKey: Self.nameKey) ?? "")
+        var message = TogetherChatMessage(id: UUID(), name: name, text: CrewNameFilter.cleanText(text), sentAt: .now)
+        send(message)
+        message.mine = true
+        chat.append(message)
+        return true
+    }
+
+    func markChatRead() {
+        unreadChat = 0
+    }
+
+    private func receive(chat message: TogetherChatMessage) {
+        // Fremde Texte genauso filtern wie eigene, doppelte (Wiederholung nach Abbruch) ignorieren.
+        guard CrewNameFilter.isTextAllowed(message.text), !chat.contains(where: { $0.id == message.id }) else { return }
+        var incoming = message
+        incoming.mine = false
+        incoming.name = CrewNameFilter.display(message.name, fallback: L("Partner", "Partner"))
+        incoming.text = CrewNameFilter.cleanText(message.text)
+        chat.append(incoming)
+        unreadChat += 1
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     // MARK: Eigenes Training
