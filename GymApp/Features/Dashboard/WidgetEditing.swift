@@ -88,6 +88,7 @@ struct WidgetGalleryView: View {
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
+    @AppStorage(DashboardLayout.widgetsKey) private var widgetsRaw = DashboardLayout.defaultWidgets
 
     var body: some View {
         NavigationStack {
@@ -109,6 +110,20 @@ struct WidgetGalleryView: View {
                             exerciseSection
                                 .padding(.top, 10)
                         }
+
+                        Button {
+                            Haptics.tap()
+                            withAnimation(.snappy) { widgetsRaw = DashboardLayout.defaultWidgets }
+                            dismiss()
+                        } label: {
+                            Text(L("Standard wiederherstellen", "Restore default"))
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.muted)
+                        .padding(.top, 10)
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)

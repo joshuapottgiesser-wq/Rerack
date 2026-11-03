@@ -134,8 +134,9 @@ enum WidgetRow: Identifiable {
 
 enum DashboardLayout {
     static let widgetsKey = "dashboardWidgets"
-    /// „Nur das Nötigste“ (Joshi, 03.11.2026). Alles andere fügt man selbst hinzu.
-    static let defaultWidgets = "week,streak"
+    /// Startaufbau (Joshi, 03.11.2026): Wochen-Quadrat mit Streak und Rekorden, darunter Kraftkurve und Quests.
+    /// Alles andere fügt man selbst hinzu.
+    static let defaultWidgets = "week,streak,records,strength,quests"
     /// Gespeicherter deutscher Übungsname für die Kraftkurve. Leer = häufigste Übung.
     static let strengthExerciseKey = "dashboardStrengthExercise"
 
