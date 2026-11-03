@@ -52,8 +52,8 @@ struct StatPresentation: Identifiable {
 }
 
 extension View {
-    /// Macht eine Kachel antippbar. Das kleine Symbol oben rechts liegt im Innenabstand der Karte, zeigt, dass
-    /// sie sich öffnen lässt, und ist der Knopf für VoiceOver. Knöpfe in der Kachel behalten ihren Vorrang.
+    /// Macht eine Kachel antippbar, ohne eigenes Symbol (Joshi, 03.11.2026: einfach draufklicken).
+    /// VoiceOver bekommt die Aktion „vergrößern“. Knöpfe in der Kachel behalten ihren Vorrang.
     func statExpandable(_ stat: StatDetail, source: String? = nil, in namespace: Namespace.ID, selection: Binding<StatPresentation?>) -> some View {
         modifier(StatExpandable(stat: stat, sourceID: source ?? stat.id, namespace: namespace, selection: selection))
     }
@@ -74,19 +74,8 @@ private struct StatExpandable: ViewModifier {
         let tappable = content
             .contentShape(Rectangle())
             .onTapGesture { open() }
-            .overlay(alignment: .topTrailing) {
-                Button(action: open) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(Theme.muted)
-                        .padding(.top, 5)
-                        .padding(.trailing, 5)
-                        .frame(width: 44, height: 44, alignment: .topTrailing)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("\(stat.title) vergrößern", "Enlarge \(stat.title)"))
-            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: L("\(stat.title) vergrößern", "Enlarge \(stat.title)")) { open() }
 
         if #available(iOS 18.0, *) {
             tappable.matchedTransitionSource(id: sourceID, in: namespace)
@@ -145,8 +134,6 @@ struct HeatmapLegend: View {
 /// Kalender der letzten 12 Wochen, ohne Karte. Im Statistik-Tab steht er direkt auf dem Hintergrund.
 struct TrainingHeatmap: View {
     let engine: ProgressEngine
-    /// Platz neben der Zeilenangabe, wenn das Symbol von `statExpandable` nicht im Innenabstand einer Karte liegt.
-    var titleTrailing: CGFloat = 0
 
     var body: some View {
         let levels = engine.dayLevels(weeks: 12)
@@ -154,7 +141,6 @@ struct TrainingHeatmap: View {
 
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: L("Trainingstage · 12 Wochen", "Training days · 12 weeks"), detail: L("\(trainedDays) Tage", "\(trainedDays) days"))
-                .padding(.trailing, titleTrailing)
             HStack(spacing: 4) {
                 ForEach(0..<levels.count, id: \.self) { week in
                     VStack(spacing: 4) {

@@ -4,6 +4,8 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Statistik-Kacheln ohne Vergrößern-Symbol (Joshi; ungetestet, Code-Stand 03.11.2026, 07:49):** Das Pfeil-Symbol oben rechts ist weg, Antippen der ganzen Kachel öffnet weiter die Großansicht. VoiceOver: Kachel ist ein Knopf mit Aktion „vergrößern“.
+
 **Neues App-Icon „R-Glas-Scheibe“ (Joshi, ungetestet in Xcode):** Glas-Hantelscheibe mit zwei Griffmulden und glühendem R, aus Higgsfield (Variante 2c). Ersetzt K2 in `AppIcon.appiconset` (Standard, Dunkel, Getönt, je 1024 × 1024 RGB). Quelle und Erzeugung in `design/icon/`. Higgsfield-Stil-Test für Abzeichen läuft: Flamme Legendär und Kilo-Club Gold passen (Kilo mit Knick in der Stange, neu würfeln), Angekommen fehlt noch. Prüfen: Icon auf dem Homescreen hell, dunkel, getönt; kleine Größen in Einstellungen und Spotlight.
 
 ## 02.11.2026

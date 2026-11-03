@@ -62,7 +62,7 @@ struct StatsView: View {
                             }
                             bentoRow(engine: engine)
                             // Ohne Karte, direkt auf dem Hintergrund: bricht die Reihe der Kacheln auf.
-                            TrainingHeatmap(engine: engine, titleTrailing: 16)
+                            TrainingHeatmap(engine: engine)
                                 .padding(.horizontal, 4)
                                 .statExpandable(.calendar, in: statZoom, selection: $detail)
                                 .padding(.vertical, 6)
