@@ -239,7 +239,6 @@ struct StatDetailView: View {
         let change = diff >= 0.5 ? "+" + Fmt.kg(diff) + " kg" : (diff <= -0.5 ? "−" + Fmt.kg(abs(diff)) + " kg" : L("stabil", "steady"))
         return SeriesMetric(
             points: points,
-            includesZero: false,
             currentLabel: L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"),
             format: { Fmt.kg($0) + " kg" },
             tiles: [
@@ -491,7 +490,6 @@ private struct SeriesMetric {
     var displayScale: Double = 1
     var bars = false
     var color: Color = Theme.data
-    var includesZero = true
     var goal: Double? = nil
     let currentLabel: String
     let format: (Double) -> String
@@ -505,6 +503,16 @@ private struct SeriesChart: View {
     let axisFormat: Date.FormatStyle
     let selected: WeekValue?
     @Binding var selectedDate: Date?
+
+    /// Balken ab null (ehrlicher Vergleich der Höhen), Linien eng um die Werte (`ChartScale`).
+    private var yRange: ClosedRange<Double> {
+        let values = metric.points.map { $0.value / metric.displayScale }
+        if metric.bars {
+            let top = max(values.max() ?? 0, metric.goal ?? 0)
+            return 0...max(top * 1.1, 1)
+        }
+        return ChartScale.range(values)
+    }
 
     var body: some View {
         Chart {
@@ -522,7 +530,7 @@ private struct SeriesChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 1))
             }
         }
-        .chartYScale(domain: .automatic(includesZero: metric.includesZero))
+        .chartYScale(domain: yRange)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
                 AxisGridLine().foregroundStyle(Theme.track)
@@ -545,14 +553,16 @@ private struct SeriesChart: View {
                 .foregroundStyle(metric.color)
                 .cornerRadius(3)
         } else {
-            AreaMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+            AreaMark(x: .value("Woche", point.weekStart),
+                     yStart: .value("Wert", yRange.lowerBound),
+                     yEnd: .value("Wert", ChartScale.lift(point.value / metric.displayScale, in: yRange)))
                 .foregroundStyle(LinearGradient(colors: [metric.color.opacity(0.25), metric.color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.monotone)
-            LineMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+            LineMark(x: .value("Woche", point.weekStart), y: .value("Wert", ChartScale.lift(point.value / metric.displayScale, in: yRange)))
                 .foregroundStyle(metric.color)
                 .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.monotone)
-            PointMark(x: .value("Woche", point.weekStart), y: .value("Wert", point.value / metric.displayScale))
+            PointMark(x: .value("Woche", point.weekStart), y: .value("Wert", ChartScale.lift(point.value / metric.displayScale, in: yRange)))
                 .foregroundStyle(metric.color)
                 .symbolSize(point.id == selected?.id ? 90 : (metric.points.count > 30 ? 0 : 18))
         }

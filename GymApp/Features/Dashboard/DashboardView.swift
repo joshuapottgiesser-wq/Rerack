@@ -283,15 +283,19 @@ struct DashboardView: View {
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
+            let yRange = ChartScale.range(weeks.map { $0.value / 1000 })
             Chart(weeks) { week in
-                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                AreaMark(x: .value("Woche", week.weekStart),
+                         yStart: .value("Volumen", yRange.lowerBound),
+                         yEnd: .value("Volumen", ChartScale.lift(week.value / 1000, in: yRange)))
                     .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", ChartScale.lift(week.value / 1000, in: yRange)))
                     .foregroundStyle(Theme.data)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
+            .chartYScale(domain: yRange)
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
             .frame(height: 48)
@@ -625,8 +629,9 @@ struct DashboardView: View {
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                 }
+                let yRange = ChartScale.range(series.map { $0.value })
                 Chart(series) { week in
-                    AreaMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
+                    AreaMark(x: .value("Woche", week.weekStart), yStart: .value("kg", yRange.lowerBound), yEnd: .value("kg", week.value))
                         .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
@@ -636,7 +641,7 @@ struct DashboardView: View {
                 }
                 .chartXAxis(.hidden)
                 .chartYAxis(.hidden)
-                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYScale(domain: yRange)
                 .frame(height: 48)
                 .accessibilityLabel(L("Geschätztes Maximum \(Names.show(exercise)), letzte 8 Wochen", "Estimated max \(Names.show(exercise)), last 8 weeks"))
                 Text(strengthCaption(diff: diff, isChosen: isChosen))

@@ -192,15 +192,19 @@ struct StatsView: View {
                 }
             }
             Spacer(minLength: 6)
+            let yRange = ChartScale.range(weeks.map { $0.value / 1000 })
             Chart(weeks) { week in
-                AreaMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                AreaMark(x: .value("Woche", week.weekStart),
+                         yStart: .value("Volumen", yRange.lowerBound),
+                         yEnd: .value("Volumen", ChartScale.lift(week.value / 1000, in: yRange)))
                     .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.28), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                     .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", week.value / 1000))
+                LineMark(x: .value("Woche", week.weekStart), y: .value("Volumen", ChartScale.lift(week.value / 1000, in: yRange)))
                     .foregroundStyle(Theme.data)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                     .interpolationMethod(.catmullRom)
             }
+            .chartYScale(domain: yRange)
             .chartYAxis(.hidden)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 2)) { _ in
@@ -272,8 +276,9 @@ struct StatsView: View {
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 120)
                 } else {
+                    let yRange = ChartScale.range(series.map { $0.value })
                     Chart(series) { point in
-                        AreaMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                        AreaMark(x: .value("Woche", point.weekStart), yStart: .value("e1RM", yRange.lowerBound), yEnd: .value("e1RM", point.value))
                             .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.25), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                             .interpolationMethod(.monotone)
                         LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
@@ -284,7 +289,7 @@ struct StatsView: View {
                             .foregroundStyle(Theme.data)
                             .symbolSize(point.id == series.last?.id ? 70 : 18)
                     }
-                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYScale(domain: yRange)
                     .chartYAxis {
                         AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                             AxisGridLine().foregroundStyle(Theme.track)

@@ -106,6 +106,25 @@ private struct StatZoomDestination: ViewModifier {
     }
 }
 
+// MARK: - Y-Achse
+
+/// Y-Achse für Verläufe (Joshi, 03.11.2026): nicht ab null, sondern eng um die eigenen Werte, damit Fortschritt
+/// sichtbar wird. Nur für Linien. Balken starten weiter bei null, sonst wirken kleine Unterschiede riesig.
+/// Wochen ohne Training (0) zählen nicht für den Bereich und liegen am unteren Rand.
+enum ChartScale {
+    static func range(_ values: [Double]) -> ClosedRange<Double> {
+        let data = values.filter { $0 > 0 }
+        guard let low = data.min(), let high = data.max() else { return 0...1 }
+        let pad = high > low ? (high - low) * 0.15 : max(high * 0.05, 0.5)
+        return max(0, low - pad)...(high + pad)
+    }
+
+    /// Wert, der unter dem Bereich liegt (Woche ohne Training), auf den unteren Rand setzen.
+    static func lift(_ value: Double, in range: ClosedRange<Double>) -> Double {
+        max(value, range.lowerBound)
+    }
+}
+
 // MARK: - Trainingskalender
 
 /// Farben des Trainingskalenders: kein Training, dann drei Volumen-Stufen.
