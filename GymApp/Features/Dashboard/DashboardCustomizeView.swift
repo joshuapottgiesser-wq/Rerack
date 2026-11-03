@@ -16,6 +16,7 @@ struct DashboardCustomizeView: View {
     @AppStorage(DashboardLayout.smallTilesKey) private var smallTilesRaw = DashboardLayout.defaultSmallTiles
     @AppStorage(DashboardLayout.cardsKey) private var cardsRaw = DashboardLayout.defaultCards
     @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
+    @AppStorage(TileRelevance.autoKey) private var autoTiles = true
 
     private var smallTiles: [DashboardSmallTile] { DashboardLayout.smallTiles(from: smallTilesRaw) }
     private var visibleCards: [DashboardCard] { DashboardLayout.cards(from: cardsRaw) }
@@ -32,6 +33,21 @@ struct DashboardCustomizeView: View {
                             smallTileRow(L("Oben", "Top"), slot: 0)
                             Divider()
                             smallTileRow(L("Unten", "Bottom"), slot: 1)
+                            Divider()
+                            Toggle(isOn: $autoTiles) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(L("Passend zur Lage wechseln", "Switch to what matters now"))
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(Theme.fg)
+                                    Text(L("Nach einem Rekord, kurz vor dem Wochenziel oder am Monatsende kommt die passende Kachel nach vorn. Sonst stehen deine beiden vorn. Seitlich wischen zeigt die anderen.",
+                                           "After a record, close to your weekly goal or at month end the fitting tile moves to the front. Otherwise yours stay in front. Swipe sideways for the others."))
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundStyle(Theme.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            .tint(Theme.ember)
+                            .padding(.vertical, 8)
                         }
                         .glassCard(padding: 14)
 

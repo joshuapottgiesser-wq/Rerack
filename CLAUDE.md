@@ -36,7 +36,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Texte immer zweisprachig: `L("Deutsch", "English")`. Gespeicherte Übungs- und Muskelnamen sind deutsch und werden mit `Names.show(...)` angezeigt.
 - Farben, Schrift und Haptik über `Theme`, `AppFont`, `Haptics` (`GymApp/Design`). Farben kommen aus der aktuellen `AppPalette`: Akzent `Theme.ember`, Schrift darauf `Theme.onAccent`, Daten `Theme.data`, XP `Theme.xp`. Karten mit `.glassCard(...)` (feste Fläche), Glas mit `.liquidGlass(in:)` nur für Knöpfe und Leisten, Hauptbuttons mit `ChunkyButtonStyle`.
 - Eingaben begrenzen mit `InputLimits` (0–1000 kg, 1–200 Wdh.).
-- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `appPalette`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `weeklyPlan`.
+- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `appPalette`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `dashboardAutoTiles`, `weeklyPlan`.
 - Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“).
 - SwiftData immer mit `cloudKitDatabase: .none`. Sonst synchronisiert es automatisch, sobald die App CloudKit nutzt, und die Datenbank öffnet nicht mehr.
 - **Datenmodell ändern nur mit neuer Schema-Version** (`GymApp/App/AppDatabase.swift`, Anleitung oben in der Datei): alte Modelle im neuesten Schema einfrieren (wie `SchemaV1`), neues Schema + Migrationsschritt anlegen. Aktuell: `SchemaV2` (seit 28.10.2026). Sonst kann ein Update die Datenbank nicht mehr öffnen.

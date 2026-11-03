@@ -27,6 +27,9 @@ struct DashboardView: View {
     @AppStorage(DashboardLayout.smallTilesKey) private var smallTilesRaw = DashboardLayout.defaultSmallTiles
     @AppStorage(DashboardLayout.cardsKey) private var cardsRaw = DashboardLayout.defaultCards
     @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
+    @AppStorage(TileRelevance.autoKey) private var autoTiles = true
+    /// Gerade angezeigte Kachel je Stapel. `nil` = die vordere, also die wichtigste.
+    @State private var pageSelection: [DashboardSmallTile?] = [nil, nil]
     @State private var showCustomize = false
     /// Geöffnete Großansicht. Jede Kachel lässt sich antippen (Joshi, 02.11.2026).
     @State private var detail: StatPresentation?
@@ -39,6 +42,8 @@ struct DashboardView: View {
         let remaining = max(0, weeklyGoal - doneThisWeek)
         let comeback = engine.comeback
         let smallTiles = DashboardLayout.smallTiles(from: smallTilesRaw)
+        let highlights = TileRelevance.highlights(engine: engine)
+        let stacks = TileRelevance.stacks(preferred: smallTiles, highlights: highlights, auto: autoTiles)
 
         NavigationStack {
             ZStack {
@@ -67,8 +72,8 @@ struct DashboardView: View {
                             BentoLayout(spacing: 10) {
                                 weekTile(engine: engine, done: doneThisWeek)
                                     .statExpandable(.week, in: statZoom, selection: $detail)
-                                smallTile(smallTiles[0], engine: engine)
-                                smallTile(smallTiles[1], engine: engine)
+                                tileStack(stacks[0], slot: 0, engine: engine, highlights: highlights)
+                                tileStack(stacks[1], slot: 1, engine: engine, highlights: highlights)
                             }
                         }
 
@@ -443,7 +448,7 @@ struct DashboardView: View {
         return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(done)")
+                    CountUpNumber(value: Double(done), key: weekKey("done", engine), format: { Fmt.int(Int($0.rounded())) })
                         .font(AppFont.number(76))
                         .foregroundStyle(Theme.fg)
                     Text("/ \(weeklyGoal)")
@@ -495,12 +500,23 @@ struct DashboardView: View {
         }
     }
 
-    /// Kleines Quadrat: Symbol oben, Zahl und Beschriftung unten.
-    private func smallTile<Icon: View>(value: String, label: String, accessibility: String, @ViewBuilder icon: () -> Icon) -> some View {
+    /// Kleines Quadrat: Symbol und Grund oben, Zahl und Beschriftung unten.
+    private func smallTile<Icon: View>(number: Double, key: String, format: @escaping (Double) -> String, label: String,
+                                       accessibility: String, reason: String?, @ViewBuilder icon: () -> Icon) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            icon()
+            HStack(spacing: 4) {
+                icon()
+                Spacer(minLength: 2)
+                if let reason {
+                    Text(reason)
+                        .font(.system(size: 10, weight: .heavy))
+                        .foregroundStyle(Theme.ember)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
             Spacer(minLength: 4)
-            Text(value)
+            CountUpNumber(value: number, key: key, format: format)
                 .font(AppFont.number(36))
                 .foregroundStyle(Theme.fg)
                 .monospacedDigit()
@@ -516,12 +532,45 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .glassCard(radius: 22, padding: 12)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibility)
+        .accessibilityLabel(reason.map { accessibility + ", " + $0 } ?? accessibility)
+    }
+
+    /// Stapel aus drei kleinen Kacheln zum Durchwischen (Joshi, 03.11.2026). Vorn steht, was gerade wichtig ist
+    /// (`TileRelevance`); ändert sich das, springt der Stapel wieder nach vorn.
+    private func tileStack(_ stack: [DashboardSmallTile], slot: Int, engine: ProgressEngine,
+                           highlights: [DashboardSmallTile: TileHighlight]) -> some View {
+        let current = pageSelection[slot].flatMap { stack.contains($0) ? $0 : nil } ?? stack[0]
+        return TabView(selection: Binding(get: { current }, set: { pageSelection[slot] = $0 })) {
+            ForEach(stack) { tile in
+                smallTile(tile, engine: engine, reason: highlights[tile]?.reason)
+                    .tag(tile)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(alignment: .bottom) {
+            HStack(spacing: 4) {
+                ForEach(stack) { tile in
+                    Circle()
+                        .fill(tile == current ? Theme.fg : Theme.trackStrong)
+                        .frame(width: 5, height: 5)
+                }
+            }
+            .padding(.bottom, 4)
+            .accessibilityHidden(true)
+        }
+        .sensoryFeedback(.selection, trigger: current)
+        .onChange(of: stack.first) { _, _ in pageSelection[slot] = nil }
+    }
+
+    /// Schlüssel für `CountUpNumber`, je Woche eigener Wert, damit eine neue Woche nicht herunterzählt.
+    private func weekKey(_ name: String, _ engine: ProgressEngine) -> String {
+        "\(name)-\(Int(engine.currentWeekStart.timeIntervalSince1970))"
     }
 
     /// Eine der zwei wählbaren Kacheln. `source` trennt sie vom gleichen Inhalt als breite Karte (Zoom).
-    private func smallTile(_ tile: DashboardSmallTile, engine: ProgressEngine) -> some View {
-        smallTileContent(tile, engine: engine)
+    private func smallTile(_ tile: DashboardSmallTile, engine: ProgressEngine, reason: String?) -> some View {
+        smallTileContent(tile, engine: engine, reason: reason)
             .statExpandable(smallTileDetail(tile), source: "tile-\(tile.rawValue)", in: statZoom, selection: $detail)
     }
 
@@ -537,14 +586,15 @@ struct DashboardView: View {
     }
 
     @ViewBuilder
-    private func smallTileContent(_ tile: DashboardSmallTile, engine: ProgressEngine) -> some View {
+    private func smallTileContent(_ tile: DashboardSmallTile, engine: ProgressEngine, reason: String?) -> some View {
         switch tile {
         case .streak:
             let streak = engine.streakWeeks
             smallTile(
-                value: "\(streak)",
+                number: Double(streak), key: "streak", format: { Fmt.int(Int($0.rounded())) },
                 label: streak == 1 ? L("Woche Streak", "week streak") : L("Wochen Streak", "weeks streak"),
-                accessibility: L("Streak: \(streak) Wochen in Folge", "Streak: \(streak) weeks in a row")
+                accessibility: L("Streak: \(streak) Wochen in Folge", "Streak: \(streak) weeks in a row"),
+                reason: reason
             ) {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 22, weight: .bold))
@@ -553,45 +603,50 @@ struct DashboardView: View {
         case .records:
             let records = engine.recordsThisWeek
             smallTile(
-                value: "\(records)",
+                number: Double(records), key: weekKey("records", engine), format: { Fmt.int(Int($0.rounded())) },
                 label: records == 1 ? L("Rekord diese Woche", "record this week") : L("Rekorde diese Woche", "records this week"),
-                accessibility: L("\(records) Rekorde diese Woche", "\(records) records this week")
+                accessibility: L("\(records) Rekorde diese Woche", "\(records) records this week"),
+                reason: reason
             ) {
                 tileSymbol("trophy.fill", color: Theme.gold)
             }
         case .averageWorkouts:
             let average = Fmt.decimal(engine.averageWorkoutsPerWeek)
             smallTile(
-                value: average,
+                number: engine.averageWorkoutsPerWeek, key: "average", format: { Fmt.decimal($0) },
                 label: L("Ø Trainings pro Woche", "avg. workouts a week"),
-                accessibility: L("Im Schnitt \(average) Trainings pro Woche", "\(average) workouts a week on average")
+                accessibility: L("Im Schnitt \(average) Trainings pro Woche", "\(average) workouts a week on average"),
+                reason: reason
             ) {
                 tileSymbol("chart.bar.fill", color: Theme.data)
             }
         case .volume:
             let volume = Fmt.tons(engine.volumeThisWeek)
             smallTile(
-                value: volume,
+                number: engine.volumeThisWeek, key: weekKey("volume", engine), format: { Fmt.tons($0) },
                 label: L("Volumen diese Woche", "volume this week"),
-                accessibility: L("\(volume) Volumen diese Woche", "\(volume) volume this week")
+                accessibility: L("\(volume) Volumen diese Woche", "\(volume) volume this week"),
+                reason: reason
             ) {
                 tileSymbol("scalemass.fill", color: Theme.data)
             }
         case .sets:
             let sets = engine.doneSetsThisWeek
             smallTile(
-                value: "\(sets)",
+                number: Double(sets), key: weekKey("sets", engine), format: { Fmt.int(Int($0.rounded())) },
                 label: sets == 1 ? L("Satz diese Woche", "set this week") : L("Sätze diese Woche", "sets this week"),
-                accessibility: L("\(sets) Sätze diese Woche", "\(sets) sets this week")
+                accessibility: L("\(sets) Sätze diese Woche", "\(sets) sets this week"),
+                reason: reason
             ) {
                 tileSymbol("checklist", color: Theme.data)
             }
         case .trainingDays:
             let days = engine.trainingDaysThisMonth
             smallTile(
-                value: "\(days)",
+                number: Double(days), key: "days-" + engine.now.formatted(.dateTime.year().month(.twoDigits)), format: { Fmt.int(Int($0.rounded())) },
                 label: days == 1 ? L("Trainingstag im Monat", "training day this month") : L("Trainingstage im Monat", "training days this month"),
-                accessibility: L("\(days) Trainingstage in diesem Monat", "\(days) training days this month")
+                accessibility: L("\(days) Trainingstage in diesem Monat", "\(days) training days this month"),
+                reason: reason
             ) {
                 tileSymbol("calendar", color: Theme.ember)
             }
