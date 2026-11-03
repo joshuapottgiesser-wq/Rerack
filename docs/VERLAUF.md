@@ -4,6 +4,13 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 03.11.2026
 
+**Eigene Crew-Challenges (Design D, Joshi: „Ja, Challenges“; ungetestet, Code-Stand 03.11.2026, 16:01):**
+- **Editor „Neue Challenge“** (`Features/Community/CrewChallengeViews.swift`) über „Challenge erstellen“ im Crew-Fenster: Was zählt (Trainings, Sätze, Cardio-Minuten, Früh dran vor 8 Uhr, Rekorde, Volumen in Tonnen), Ziel mit −/+ (gedrückt halten wiederholt), für wen (Nur ich, Ganze Crew, Duell gegen eine Person), Zeitraum (1 Woche, 2 Wochen, bis Monatsende, eigenes Datum bis 90 Tage), Name freiwillig (Wortfilter, 40 Zeichen).
+- **Fortschritt:** Jeder rechnet seinen Stand auf dem eigenen iPhone (`CrewProgress.value`, Cardio aus eigenen Einträgen plus Health) und schreibt nur die Zahl (`CrewChallengeProgress`, neuer Record-Typ), beim Laden, nach jedem Training und gleich nach dem Anlegen, bis einen Tag nach Ende. Trainings und Früh dran höchstens eins pro Tag, keine Strong-Importe.
+- **Karten:** mehrere Challenges gleichzeitig (Crew zuerst, dann Duelle, dann Nur ich, höchstens 4, beendete noch 7 Tage). Crew: Summe gegen Ziel, „Du: X · N dabei“; Nur ich: nur für dich sichtbar; Duell: zwei Balken, nach Ende „X hat gewonnen“. Wer angelegt hat (oder die Crew gegründet hat), kann beenden. Die alten zwei Vorlagen kann man nicht mehr neu starten, laufende werden weiter angezeigt.
+- **CloudKit:** neue Felder an `CrewChallenge` (`metric`, `target`, `audience`, `opponentID`, `title`, `startedByID`), neuer Typ `CrewChallengeProgress`. Vor dem Production-Deploy einmal jede Art im Debug-Build anlegen.
+- **Prüfen:** Duell mit zwei iPhones, Zahl nach einem Training beim anderen (nach dem Aktualisieren), Nur ich beim anderen unsichtbar, Volumen in Tonnen, Cardio mit und ohne Health.
+
 **Crew-Fenster als Feed (Design A, Joshi: „ändere erst den Feed“; ungetestet, Code-Stand 03.11.2026, 15:56):**
 - **Aufbau:** oben Ringe der Mitglieder (Fortschritt zum eigenen Wochenziel, „Ziel“, „im Gym“, „Pause“, „Comeback“; Antippen öffnet Melden/Ausblenden/Entfernen), eine Zeile zum Lagerfeuer, die angeheftete Challenge, dann der Feed (neueste zuerst, 30 Tage). Lagerfeuer-Karte, Mitgliederliste, leiser Feed und die Train-Together-Zeile sind aus dem Crew-Fenster raus.
 - **Einträge:** Training mit Name, Dauer und Sätzen; Wochenziel mit Serie; Rekord mit Übung, Gewicht × Wdh. (stärkster des Tages); Comeback. Neue Felder an `CrewEvent` (`title`, `minutes`, `sets`, `exercise`, `weight`, `reps`), `WorkoutSnapshot` kennt dafür Titel und Ende, `ProgressEngine.recordSets` liefert die Rekord-Sätze.

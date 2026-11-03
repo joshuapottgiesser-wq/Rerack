@@ -107,6 +107,20 @@ final class HealthService {
         }
     }
 
+    /// Minuten aller Cardio-Einheiten aus Health im Zeitraum (für Crew-Challenges).
+    func cardioMinutes(in interval: DateInterval) async -> Int {
+        guard isAvailable else { return 0 }
+        let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
+        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [])
+        do {
+            let workouts = try await descriptor.result(for: store)
+            let seconds = workouts.filter { cardioTypes.contains($0.workoutActivityType) }.reduce(0) { $0 + $1.duration }
+            return Int(seconds / 60)
+        } catch {
+            return 0
+        }
+    }
+
     /// Anzahl Tage im Zeitraum mit mindestens `minSteps` Schritten.
     func daysWithSteps(in interval: DateInterval, minSteps: Int) async -> Int {
         guard isAvailable else { return 0 }

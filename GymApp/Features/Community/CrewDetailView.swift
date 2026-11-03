@@ -2,7 +2,7 @@
 //  CrewDetailView.swift
 //
 //  Eine Crew als Feed (Design A, Joshi, 03.11.2026): oben die Mitglieder mit Wochen-Ring, darunter die
-//  angeheftete Challenge, dann der Feed aus automatischen Einträgen und eigenen Beiträgen mit Anfeuern und
+//  Challenges (eigene seit 03.11.2026, `CrewChallengeViews.swift`), dann der Feed aus automatischen Einträgen und eigenen Beiträgen mit Anfeuern und
 //  Kommentaren. Verwaltung (einladen, melden, ausblenden, entfernen, verlassen) im Menü oben und an den Ringen.
 //  Bausteine des Feeds in `CrewFeedViews.swift`.
 //
@@ -17,6 +17,7 @@ struct CrewDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showInvite = false
     @State private var showComposer = false
+    @State private var showChallengeEditor = false
     @State private var confirmLeave = false
     @State private var memberAction: CrewMember?
     @State private var commentsFor: CrewFeedTarget?
@@ -59,7 +60,7 @@ struct CrewDetailView: View {
                     }
                     .buttonStyle(ChunkyButtonStyle())
                 }
-                challengeCard(crew, service: service)
+                challenges(crew, service: service)
 
                 if feed.isEmpty {
                     Text(L("Noch nichts los. Nach dem nächsten Training steht es hier, oder schreib über + etwas an deine Crew.",
@@ -132,6 +133,9 @@ struct CrewDetailView: View {
         }
         .sheet(isPresented: $showComposer) {
             CrewComposerSheet(crewID: crew.id)
+        }
+        .sheet(isPresented: $showChallengeEditor) {
+            CrewChallengeEditor(crewID: crew.id)
         }
         .sheet(item: $commentsFor) { target in
             CrewCommentsSheet(crewID: crew.id, itemID: target.id)
@@ -215,76 +219,26 @@ struct CrewDetailView: View {
         }
     }
 
-    // MARK: Challenge
+    // MARK: Challenges
 
+    /// Laufende und gerade beendete Challenges, darunter „Challenge erstellen“.
     @ViewBuilder
-    private func challengeCard(_ crew: Crew, service: CrewService) -> some View {
-        let current = crew.currentChallenge()
-        VStack(alignment: .leading, spacing: 10) {
-            if let current {
-                let progress = crew.progress(of: current)
-                let reached = progress.done >= progress.target
-                let running = current.end > .now
-                HStack {
-                    Text(running ? L("CHALLENGE · BIS \(Fmt.weekday(current.end).uppercased())", "CHALLENGE · UNTIL \(Fmt.weekday(current.end).uppercased())")
-                                 : L("CHALLENGE · VORBEI", "CHALLENGE · OVER"))
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(Theme.ember)
-                    Spacer()
-                    Text(L("von \(current.startedBy)", "by \(current.startedBy)"))
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Theme.muted)
-                        .lineLimit(1)
-                }
-                Text(current.template.title)
-                    .font(.system(size: 17, weight: .heavy))
-                    .foregroundStyle(Theme.fg)
-                    .fixedSize(horizontal: false, vertical: true)
-                ProgressBar(value: Double(progress.done) / Double(max(progress.target, 1)), color: Theme.ember, height: 8)
-                Text(challengeText(progress: progress, reached: reached, running: running))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(reached ? Theme.data : Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !running {
-                    templateMenu(crew, service: service)
-                }
-            } else {
-                Text("Challenge")
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Theme.fg)
-                Text(L("Eine Vorlage wählen, und alle ziehen mit.", "Pick a template and everyone joins in."))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                templateMenu(crew, service: service)
-            }
+    private func challenges(_ crew: Crew, service: CrewService) -> some View {
+        let visible = crew.visibleChallenges(for: service.myID)
+        ForEach(visible.prefix(4)) { challenge in
+            CrewChallengeCard(challenge: challenge, crew: crew, service: service)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(padding: 14)
-    }
-
-    private func challengeText(progress: (done: Int, target: Int), reached: Bool, running: Bool) -> String {
-        let count = "\(min(progress.done, progress.target)) / \(progress.target)"
-        if reached { return L("Geschafft · \(count)", "Done · \(count)") }
-        if running { return count }
-        return count + " · " + L("Nächstes Mal wieder.", "Next time.")
-    }
-
-    private func templateMenu(_ crew: Crew, service: CrewService) -> some View {
-        Menu {
-            ForEach(CrewChallengeTemplate.allCases) { template in
-                Button(template.title) {
-                    Task { await service.start(template, in: crew) }
-                }
-            }
+        Button {
+            Haptics.tap()
+            showChallengeEditor = true
         } label: {
-            Label(L("Challenge starten", "Start challenge"), systemImage: "flag.checkered")
+            Label(L("Challenge erstellen", "Create challenge"), systemImage: "flag.checkered")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(Theme.fg)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.track))
         }
+        .buttonStyle(.plain)
     }
 }
 

@@ -234,6 +234,9 @@ Design A aus dem Crew-Canvas (https://claude.ai/artifact/UnEDjSSFYidBqHm8MDfP8N)
 - **Anfeuern:** ein Flammen-Knopf pro Eintrag, pro Person einmal. Keine Emojis, keine Schnellantworten (Joshi zum Chat: „ai slop“).
 - **Kopf:** Ringe der Mitglieder (Fortschritt zum eigenen Wochenziel, „im Gym“, „Pause“), darunter eine Zeile zum Lagerfeuer, dann die angeheftete Challenge.
 
+### Eigene Crew-Challenges (Joshi, 02./03.11.2026, gebaut, ungetestet)
+Design D ersetzt die zwei festen Vorlagen (überholt „Zwei feste Vorlagen … eine zur Zeit“ bei den Crews). Messgrößen Trainings, Sätze, Cardio, Früh dran, Rekorde, Volumen; für Nur ich, Ganze Crew oder Duell; Zeitraum 1 Woche, 2 Wochen, Monat oder eigenes Datum. Jeder schreibt nur seine eigene Zahl, keine einzelnen Trainings. Keine XP und keine Abzeichen dafür (XP bleiben lokal, Crew-Abzeichen erst mit `SchemaV3`). Keine Rangliste in Crew-Challenges, nur Summe und eigener Beitrag; das Duell zeigt bewusst zwei Balken.
+
 ### Design-Richtung „Aktuell reduziert“ (Joshi, 02.11.2026)
 Nach den Nachtschicht-Entwürfen (Canvas https://claude.ai/artifact/FxFtoNseCvMB9ao7D4GwL7, Vergleich https://claude.ai/artifact/C6UvsAshjSvrnn42g1x7E7): heutiges Ember × Pulse × Glas × Lab bleibt, aber reduziert: ein Akzent plus eine Datenfarbe, ruhigeres Glas, 3D-Knöpfe bleiben. **Hintergrund im Dunkelmodus: OLED-Schwarz** (#000, Karten mit 6 % Weiß), keine Farblichter mehr; hell bleibt das Farblicht. Paletten (Ember, Nur Ember, Eis, Salbei, Rosé) als wählbare Themes, D „Werkbank“ und E „Anzeigetafel“ als mögliche Charakter-Themes (Pro). Heute-Screen ohne Level, mit Kilo-Club-Karte (1RM-Summe SBD). Lift-Fenster mit e1RM des Satzes, „Rekord ab X Wdh.“ und Scheiben-Rechner. Stand 02.11.2026: im Code auf Branch `design/aktuell-reduziert`, ungetestet (Details in `docs/VERLAUF.md`), D und E noch nicht. Claudes Auslegung von „ein Akzent plus eine Datenfarbe“: XP nutzen die Datenfarbe, Violett ist weg; Gold bleibt nur für Rekorde.
 

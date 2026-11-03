@@ -150,12 +150,143 @@ enum CrewChallengeTemplate: String, CaseIterable, Identifiable {
     }
 }
 
+/// Was bei einer eigenen Challenge zählt (Design D, Joshi, 02.11.2026).
+enum CrewChallengeMetric: String, CaseIterable, Identifiable {
+    case trainings, sets, cardio, early, records, volume
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .trainings: return L("Trainings", "Workouts")
+        case .sets: return L("Sätze", "Sets")
+        case .cardio: return L("Cardio", "Cardio")
+        case .early: return L("Früh dran", "Early")
+        case .records: return L("Rekorde", "Records")
+        case .volume: return L("Volumen", "Volume")
+        }
+    }
+
+    /// Kleine Zeile unter dem Namen im Editor.
+    var detail: String {
+        switch self {
+        case .trainings: return L("volle", "full")
+        case .sets: return L("Arbeitssätze", "working sets")
+        case .cardio: return L("Minuten", "minutes")
+        case .early: return L("vor 8 Uhr", "before 8 am")
+        case .records: return L("Anzahl", "count")
+        case .volume: return L("Tonnen", "tonnes")
+        }
+    }
+
+    /// Ziel in der Einheit, die man im Editor sieht (Volumen in Tonnen, sonst wie gezählt).
+    var step: Int {
+        switch self {
+        case .trainings, .early, .records: return 1
+        case .sets: return 10
+        case .cardio: return 30
+        case .volume: return 5
+        }
+    }
+
+    var defaultTarget: Int {
+        switch self {
+        case .trainings: return 12
+        case .sets: return 300
+        case .cardio: return 240
+        case .early: return 4
+        case .records: return 5
+        case .volume: return 50
+        }
+    }
+
+    /// Gespeicherter Wert (kg beim Volumen) in der angezeigten Einheit.
+    func display(_ value: Double) -> String {
+        switch self {
+        case .volume: return Fmt.decimal(value / 1000) + " t"
+        case .cardio: return Fmt.int(Int(value)) + " min"
+        default: return Fmt.int(Int(value))
+        }
+    }
+
+    /// Ziel aus dem Editor in gespeicherter Einheit.
+    func stored(target: Int) -> Double {
+        self == .volume ? Double(target) * 1000 : Double(target)
+    }
+
+    /// „300 Sätze“, „4× früh dran“ für automatische Titel.
+    func phrase(_ target: Int) -> String {
+        switch self {
+        case .trainings: return L("\(target) Trainings", "\(target) workouts")
+        case .sets: return L("\(Fmt.int(target)) Sätze", "\(Fmt.int(target)) sets")
+        case .cardio: return L("\(Fmt.int(target)) Min. Cardio", "\(Fmt.int(target)) min cardio")
+        case .early: return L("\(target)× vor 8 Uhr", "\(target)× before 8 am")
+        case .records: return L("\(target) Rekorde", "\(target) records")
+        case .volume: return L("\(target) t Volumen", "\(target) t volume")
+        }
+    }
+}
+
+enum CrewChallengeAudience: String, CaseIterable, Identifiable {
+    case solo, crew, duel
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .solo: return L("Nur ich", "Just me")
+        case .crew: return L("Ganze Crew", "Whole crew")
+        case .duel: return L("Duell", "Duel")
+        }
+    }
+}
+
 struct CrewChallenge: Identifiable, Equatable {
     let id: String
-    var template: CrewChallengeTemplate
+    /// Alte Vorlagen-Challenges (vor dem 03.11.2026). Eigene haben stattdessen `metric`.
+    var template: CrewChallengeTemplate?
+    var metric: CrewChallengeMetric? = nil
+    /// In gespeicherter Einheit (kg beim Volumen). Beim Duell ohne Bedeutung.
+    var target: Double = 0
+    var audience: CrewChallengeAudience = .crew
+    var opponentID: String? = nil
+    var customTitle: String? = nil
     var start: Date
     var end: Date
     var startedBy: String
+    var startedByID: String? = nil
+
+    var title: String {
+        if let customTitle, !customTitle.isEmpty { return customTitle }
+        if let template { return template.title }
+        guard let metric else { return "Challenge" }
+        if audience == .duel { return L("Mehr \(metric.title)", "More \(metric.title.lowercased())") }
+        let shown = metric == .volume ? Int(target / 1000) : Int(target)
+        return metric.phrase(shown)
+    }
+
+    /// Wer den Fortschritt dieser Challenge schreibt. Bei „Nur ich“ nur wer sie angelegt hat.
+    func involves(_ memberID: String?) -> Bool {
+        guard let memberID else { return false }
+        switch audience {
+        case .crew: return true
+        case .solo: return startedByID == memberID
+        case .duel: return startedByID == memberID || opponentID == memberID
+        }
+    }
+
+    /// „Nur ich“ sieht nur, wer sie angelegt hat. Crew und Duell sehen alle.
+    func isVisible(to memberID: String?) -> Bool {
+        audience != .solo || startedByID == memberID
+    }
+}
+
+/// Stand einer Person in einer eigenen Challenge. Jeder schreibt nur seinen eigenen, aus dem eigenen Verlauf.
+struct CrewChallengeProgress: Identifiable, Equatable {
+    let id: String
+    var challengeID: String
+    var memberID: String
+    var value: Double
 }
 
 /// Eine Crew samt allem, was gerade bekannt ist.
@@ -171,6 +302,7 @@ struct Crew: Identifiable {
     var posts: [CrewPost] = []
     var cheers: [CrewCheer] = []
     var comments: [CrewComment] = []
+    var challengeProgress: [CrewChallengeProgress] = []
 
     var id: String { zoneID.ownerName + "/" + zoneID.zoneName }
 
@@ -215,7 +347,7 @@ struct Crew: Identifiable {
         return (done, target)
     }
 
-    /// Stand einer Challenge, nur aus den Feed-Einträgen, damit er auch nach Wochenende stimmt.
+    /// Stand einer alten Vorlagen-Challenge, nur aus den Feed-Einträgen, damit er auch nach Wochenende stimmt.
     func progress(of challenge: CrewChallenge, now: Date = .now) -> (done: Int, target: Int) {
         let window = events.filter { $0.day >= Calendar.current.startOfDay(for: challenge.start) && $0.day < challenge.end }
         let active = members.filter { !isPausing($0, now: now) }
@@ -225,14 +357,35 @@ struct Crew: Identifiable {
             return (active.filter { reached.contains($0.id) }.count, max(active.count, 1))
         case .togetherSessions:
             return (window.filter { $0.kind == .trained }.count, max(active.reduce(0) { $0 + $1.goal } * 2, 1))
+        case nil:
+            let total = values(of: challenge).values.reduce(0, +)
+            return (Int(total), max(Int(challenge.target), 1))
         }
     }
 
-    /// Laufende Challenge, sonst die zuletzt beendete der letzten 7 Tage.
-    func currentChallenge(now: Date = .now) -> CrewChallenge? {
-        let sorted = challenges.sorted { $0.start > $1.start }
-        if let running = sorted.first(where: { $0.end > now }) { return running }
-        return sorted.first { now.timeIntervalSince($0.end) < 7 * 86_400 }
+    /// Stand jeder beteiligten Person in einer eigenen Challenge (nur wer noch in der Crew ist).
+    func values(of challenge: CrewChallenge) -> [String: Double] {
+        let present = Set(members.map(\.id))
+        var result: [String: Double] = [:]
+        for entry in challengeProgress where entry.challengeID == challenge.id && present.contains(entry.memberID)
+            && challenge.involves(entry.memberID) {
+            result[entry.memberID] = max(result[entry.memberID] ?? 0, entry.value)
+        }
+        return result
+    }
+
+    /// Laufende und in den letzten 7 Tagen beendete Challenges, die diese Person sehen darf.
+    /// Crew zuerst, dann Duelle, dann „Nur ich“, jeweils die bald endende vorn.
+    func visibleChallenges(for memberID: String?, now: Date = .now) -> [CrewChallenge] {
+        let order: [CrewChallengeAudience: Int] = [.crew: 0, .duel: 1, .solo: 2]
+        return challenges
+            .filter { $0.isVisible(to: memberID) && now.timeIntervalSince($0.end) < 7 * 86_400 }
+            .sorted { lhs, rhs in
+                let lhsRunning = lhs.end > now, rhsRunning = rhs.end > now
+                if lhsRunning != rhsRunning { return lhsRunning }
+                if lhs.audience != rhs.audience { return order[lhs.audience, default: 3] < order[rhs.audience, default: 3] }
+                return lhs.end < rhs.end
+            }
     }
 }
 
@@ -269,6 +422,31 @@ struct CrewProgress {
             .filter { $0.doneSetCount >= XP.minSetsForWorkout && !$0.fromStrong }
             .map { engine.calendar.startOfDay(for: $0.startedAt) }
         return Array(Set(days)).sorted()
+    }
+
+    /// Eigener Wert für eine Challenge im Zeitraum. Cardio kommt dazu aus `ActivityStore` und Health (`CrewService`).
+    func value(of metric: CrewChallengeMetric, from start: Date, to end: Date) -> Double {
+        let calendar = engine.calendar
+        let workouts = engine.snapshots.filter {
+            $0.startedAt >= start && $0.startedAt < end && !$0.fromStrong
+        }
+        let full = workouts.filter { $0.doneSetCount >= XP.minSetsForWorkout }
+        switch metric {
+        case .trainings:
+            // Wie beim Wochenziel: höchstens ein volles Training pro Tag.
+            return Double(Set(full.map { calendar.startOfDay(for: $0.startedAt) }).count)
+        case .sets:
+            return Double(workouts.reduce(0) { $0 + $1.doneSetCount })
+        case .early:
+            let early = full.filter { calendar.component(.hour, from: $0.startedAt) < 8 }
+            return Double(Set(early.map { calendar.startOfDay(for: $0.startedAt) }).count)
+        case .records:
+            return Double(engine.recordSets.filter { $0.date >= start && $0.date < end }.count)
+        case .volume:
+            return workouts.reduce(0) { $0 + $1.volume }
+        case .cardio:
+            return 0
+        }
     }
 
     /// Was mit den Einträgen mitgeht (Crew & Privatsphäre). Standard: alles an.

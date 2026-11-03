@@ -148,6 +148,7 @@ final class CrewService {
         var posts: [CrewPost] = []
         var cheers: [CrewCheer] = []
         var comments: [CrewComment] = []
+        var challengeProgress: [CrewChallengeProgress] = []
         var token: CKServerChangeToken?
         var moreComing = true
         while moreComing {
@@ -162,6 +163,7 @@ final class CrewService {
                 case RecordType.post: if let post = Self.post(from: record) { posts.append(post) }
                 case RecordType.cheer: if let cheer = Self.cheer(from: record) { cheers.append(cheer) }
                 case RecordType.comment: if let comment = Self.comment(from: record) { comments.append(comment) }
+                case RecordType.challengeProgress: if let entry = Self.challengeProgress(from: record) { challengeProgress.append(entry) }
                 default: break
                 }
             }
@@ -171,7 +173,7 @@ final class CrewService {
         let name = CrewNameFilter.display(share[CKShare.SystemFieldKey.title] as? String ?? "", fallback: "Crew")
         return Crew(zoneID: zoneID, isOwner: isOwner, share: share, name: name,
                     members: members, events: events, challenges: challenges,
-                    posts: posts, cheers: cheers, comments: comments)
+                    posts: posts, cheers: cheers, comments: comments, challengeProgress: challengeProgress)
     }
 
     // MARK: Gründen, beitreten, verlassen
@@ -314,23 +316,56 @@ final class CrewService {
 
     // MARK: Challenges
 
-    func start(_ template: CrewChallengeTemplate, in crew: Crew) async {
+    /// Eigene Challenge (Design D). Gibt zurück, ob sie angelegt wurde.
+    func create(metric: CrewChallengeMetric, target: Int, audience: CrewChallengeAudience, opponentID: String?,
+                title: String, end: Date, in crew: Crew) async -> Bool {
+        guard let myID else { return false }
         let now = Date.now
-        let myName = (crew.members.first { $0.id == myID })?.name ?? ""
-        let record = CKRecord(recordType: RecordType.challenge,
-                              recordID: CKRecord.ID(recordName: "ch-" + UUID().uuidString, zoneID: crew.zoneID))
-        record["template"] = template.rawValue as CKRecordValue
-        record["start"] = now as CKRecordValue
-        record["end"] = template.end(from: now, calendar: ProgressEngine.makeCalendar()) as CKRecordValue
+        let start = Calendar.current.startOfDay(for: now)
+        let myName = CrewNameFilter.display(UserDefaults.standard.string(forKey: TogetherService.nameKey) ?? "",
+                                            fallback: L("Mitglied", "Member"))
+        let cleanTitle = CrewNameFilter.isTextAllowed(title) ? String(CrewNameFilter.cleanText(title).prefix(Self.maxChallengeTitle)) : ""
+        let challenge = CrewChallenge(id: "ch-" + UUID().uuidString, template: nil, metric: metric,
+                                      target: metric.stored(target: max(target, 1)), audience: audience,
+                                      opponentID: audience == .duel ? opponentID : nil,
+                                      customTitle: cleanTitle.isEmpty ? nil : cleanTitle,
+                                      start: start, end: max(end, now.addingTimeInterval(3600)),
+                                      startedBy: myName, startedByID: myID)
+        let record = CKRecord(recordType: RecordType.challenge, recordID: CKRecord.ID(recordName: challenge.id, zoneID: crew.zoneID))
+        record["metric"] = metric.rawValue as CKRecordValue
+        record["target"] = NSNumber(value: challenge.target)
+        record["audience"] = audience.rawValue as CKRecordValue
+        record["opponentID"] = challenge.opponentID as NSString?
+        record["title"] = challenge.customTitle as NSString?
+        record["start"] = challenge.start as CKRecordValue
+        record["end"] = challenge.end as CKRecordValue
         record["startedBy"] = myName as CKRecordValue
-        do {
-            _ = try await database(crew).modifyRecords(saving: [record], deleting: [])
-            await refresh()
-        } catch {
-            lastError = L("Die Challenge konnte nicht starten. Versuch es gleich noch einmal.",
-                          "Couldn't start the challenge. Try again in a moment.") + Self.detail(error)
+        record["startedByID"] = myID as CKRecordValue
+        guard await save([record], in: crew) else { return false }
+        update(crew) { $0.challenges.append(challenge) }
+        // Eigenen Stand gleich schreiben, damit die Challenge nicht bei null steht.
+        await publishOwnProgress()
+        return true
+    }
+
+    /// Nur wer sie angelegt hat (oder wer die Crew gegründet hat) beendet sie vorzeitig.
+    func canEnd(_ challenge: CrewChallenge, in crew: Crew) -> Bool {
+        challenge.startedByID == myID || crew.isOwner
+    }
+
+    func endEarly(_ challenge: CrewChallenge, in crew: Crew) async {
+        guard canEnd(challenge, in: crew) else { return }
+        let attached = crew.challengeProgress.filter { $0.challengeID == challenge.id }.map(\.id)
+        let ids = ([challenge.id] + (crew.isOwner ? attached : attached.filter { $0.hasSuffix(Self.shortHash(myID ?? "")) }))
+            .map { CKRecord.ID(recordName: $0, zoneID: crew.zoneID) }
+        guard await delete(ids, in: crew) else { return }
+        update(crew) {
+            $0.challenges.removeAll { $0.id == challenge.id }
+            $0.challengeProgress.removeAll { $0.challengeID == challenge.id }
         }
     }
+
+    static let maxChallengeTitle = 40
 
     // MARK: Feed
 
@@ -475,8 +510,29 @@ final class CrewService {
                                  streak: progress.streak, inComeback: progress.inComeback,
                                  lastTrained: progress.lastTrained, joinedAt: joinedAt, liveSince: live)
             var saving: [CKRecord] = []
+            var progressUpdates: [CrewChallengeProgress] = []
             if existing != own {
                 saving.append(Self.record(from: own, zoneID: crew.zoneID))
+            }
+
+            // Eigener Stand in laufenden (und gerade beendeten) eigenen Challenges.
+            for challenge in crew.challenges where challenge.metric != nil && challenge.involves(myID)
+                && Date.now.timeIntervalSince(challenge.end) < 86_400 {
+                guard let metric = challenge.metric else { continue }
+                var value = progress.value(of: metric, from: challenge.start, to: challenge.end)
+                if metric == .cardio {
+                    value = Double(await cardioMinutes(from: challenge.start, to: challenge.end))
+                }
+                let id = "cp-" + Self.shortHash(challenge.id) + "-" + Self.shortHash(myID)
+                let known = crew.challengeProgress.first { $0.id == id }
+                if known?.value != value {
+                    let record = CKRecord(recordType: RecordType.challengeProgress, recordID: CKRecord.ID(recordName: id, zoneID: crew.zoneID))
+                    record["challengeID"] = challenge.id as CKRecordValue
+                    record["memberID"] = myID as CKRecordValue
+                    record["value"] = NSNumber(value: value)
+                    saving.append(record)
+                    progressUpdates.append(CrewChallengeProgress(id: id, challengeID: challenge.id, memberID: myID, value: value))
+                }
             }
 
             let wanted = progress.events(memberID: myID, since: joinedAt)
@@ -490,6 +546,9 @@ final class CrewService {
             let result = try? await database(crew).modifyRecords(saving: saving, deleting: deleting,
                                                                  savePolicy: .changedKeys, atomically: false)
             if result != nil {
+                let updatedIDs = Set(progressUpdates.map(\.id))
+                crews[index].challengeProgress.removeAll { updatedIDs.contains($0.id) }
+                crews[index].challengeProgress += progressUpdates
                 crews[index].members.removeAll { $0.id == myID }
                 crews[index].members.append(own)
                 // Zeitpunkt des ersten Erscheinens behalten, sonst springt die Reihenfolge im Feed.
@@ -502,6 +561,14 @@ final class CrewService {
                 }
             }
         }
+    }
+
+    /// Cardio-Minuten aus eigenen Einträgen und, wenn verbunden, aus Health.
+    private func cardioMinutes(from start: Date, to end: Date) async -> Int {
+        let interval = DateInterval(start: start, end: max(end, start))
+        let manual = ActivityStore.shared.cardio(in: interval).reduce(0) { $0 + $1.minutes }
+        let health = ActivityQuestTracker.shared.healthConnected ? await HealthService.shared.cardioMinutes(in: interval) : 0
+        return manual + health
     }
 
     private func makeProgress() -> CrewProgress? {
@@ -539,7 +606,8 @@ final class CrewService {
         let posts = crew.posts.filter { $0.memberID == memberID }.map { $0.id }
         let cheers = crew.cheers.filter { $0.memberID == memberID }.map { $0.id }
         let comments = crew.comments.filter { $0.memberID == memberID }.map { $0.id }
-        return ([Self.memberRecordName(memberID)] + events + posts + cheers + comments)
+        let progress = crew.challengeProgress.filter { $0.memberID == memberID }.map { $0.id }
+        return ([Self.memberRecordName(memberID)] + events + posts + cheers + comments + progress)
             .map { CKRecord.ID(recordName: $0, zoneID: crew.zoneID) }
     }
 
@@ -553,6 +621,7 @@ final class CrewService {
         static let post = "CrewPost"
         static let cheer = "CrewCheer"
         static let comment = "CrewComment"
+        static let challengeProgress = "CrewChallengeProgress"
     }
 
     private static func memberRecordName(_ id: String) -> String {
@@ -645,9 +714,25 @@ final class CrewService {
     }
 
     private static func challenge(from record: CKRecord) -> CrewChallenge? {
-        guard let template = (record["template"] as? String).flatMap(CrewChallengeTemplate.init(rawValue:)),
+        let template = (record["template"] as? String).flatMap(CrewChallengeTemplate.init(rawValue:))
+        let metric = (record["metric"] as? String).flatMap(CrewChallengeMetric.init(rawValue:))
+        guard template != nil || metric != nil,
               let start = record["start"] as? Date, let end = record["end"] as? Date else { return nil }
-        return CrewChallenge(id: record.recordID.recordName, template: template, start: start, end: end,
-                             startedBy: CrewNameFilter.display(record["startedBy"] as? String ?? "", fallback: L("Mitglied", "Member")))
+        let title = (record["title"] as? String).flatMap { CrewNameFilter.isTextAllowed($0) ? String($0.prefix(maxChallengeTitle)) : nil }
+        return CrewChallenge(id: record.recordID.recordName, template: template, metric: metric,
+                             target: min(max((record["target"] as? NSNumber)?.doubleValue ?? 1, 1), 10_000_000),
+                             audience: (record["audience"] as? String).flatMap(CrewChallengeAudience.init(rawValue:)) ?? .crew,
+                             opponentID: record["opponentID"] as? String,
+                             customTitle: title,
+                             start: start, end: end,
+                             startedBy: CrewNameFilter.display(record["startedBy"] as? String ?? "", fallback: L("Mitglied", "Member")),
+                             startedByID: record["startedByID"] as? String)
+    }
+
+    private static func challengeProgress(from record: CKRecord) -> CrewChallengeProgress? {
+        guard let challengeID = record["challengeID"] as? String, let memberID = record["memberID"] as? String else { return nil }
+        let value = (record["value"] as? NSNumber)?.doubleValue ?? 0
+        return CrewChallengeProgress(id: record.recordID.recordName, challengeID: challengeID, memberID: memberID,
+                                     value: min(max(value.isFinite ? value : 0, 0), 10_000_000))
     }
 }
