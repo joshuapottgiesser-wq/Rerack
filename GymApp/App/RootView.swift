@@ -1,8 +1,7 @@
 //
 //  RootView.swift
 //
-//  Oberste Ansicht: die Tabs (Heute, Statistik, Verlauf, Erfolge, im Freundetest zusätzlich die
-//  Community-Vorschau, siehe `FeatureFlags`) plus alle Fenster,
+//  Oberste Ansicht: die Tabs (Heute, Statistik, Verlauf, Erfolge, Community) plus alle Fenster,
 //  die von überall aus aufgehen können (Einstellungen, Training starten, laufendes Training).
 //  `WorkoutCoordinator` hält fest, welches dieser Fenster gerade offen ist.
 //
@@ -52,6 +51,23 @@ final class WorkoutCoordinator {
         TrainingSession.started(at: workout.startedAt)
     }
 
+    /// Train Together: Training von außen öffnen, wenn eine Sitzung ankommt oder aus dem Community-Tab.
+    /// Ist ein anderes Fenster offen, öffnet sich das Training erst, wenn es zu ist (`presentPending`).
+    func present(_ workout: Workout) {
+        guard activeWorkout == nil else { return }
+        pendingWorkout = workout
+        if showStart || showSettings {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                showStart = false
+                showSettings = false
+            }
+        } else {
+            presentPending()
+        }
+    }
+
     func close() {
         activeWorkout = nil
     }
@@ -98,11 +114,9 @@ struct RootView: View {
                 AchievementsView()
                     .tabItem { Label(L("Erfolge", "Awards"), systemImage: "star.fill") }
                     .tag(AppTab.awards)
-                if FeatureFlags.communityTeaser {
-                    CommunityTeaserView()
-                        .tabItem { Label("Community", systemImage: "person.2.fill") }
-                        .tag(AppTab.community)
-                }
+                CommunityView()
+                    .tabItem { Label("Community", systemImage: "person.2.fill") }
+                    .tag(AppTab.community)
             }
             // Richtung für den Übergang der Tab-Inhalte (`tabContentEntrance`).
             .environment(\.tabDirection, tabDirection)
@@ -117,7 +131,11 @@ struct RootView: View {
         // bekommt ihn nicht, sondern wird still als „eingeführt“ markiert.
         // Laufendes Training für die Kurzbefehl-Aktion abgleichen und „Zurück ins Rerack-Training“ ausführen.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { syncTrainingSession() }
+            if phase == .active {
+                syncTrainingSession()
+                TogetherService.shared.sceneBecameActive()
+                Task { await CrewService.shared.refreshIfHasCrews(minimumAge: 300) }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .rerackReturnToWorkout)) { _ in
             syncTrainingSession()
@@ -139,6 +157,25 @@ struct RootView: View {
                 }
             }
         }
+        // Train Together: Sitzungen kommen jederzeit an, solange die App offen ist.
+        .task {
+            await TogetherService.shared.listen(context: context, coordinator: coordinator)
+        }
+        // Crews: Mitglieder sehen deinen Stand, sobald die App geöffnet ist. Ohne Crew passiert hier nichts.
+        .task {
+            CrewService.shared.configure(context: context)
+            // Die App wurde über einen Crew-Link gestartet.
+            if CrewService.shared.pendingInvite != nil { tab = .community }
+            await CrewService.shared.refreshIfHasCrews()
+        }
+        // Einladung kommt im Community-Tab an, dort steht die Zustimmung.
+        .onChange(of: CrewService.shared.pendingInvite != nil) { _, hasInvite in
+            if hasInvite {
+                coordinator.showSettings = false
+                coordinator.showStart = false
+                tab = .community
+            }
+        }
         .fullScreenCover(isPresented: $showOnboarding) {
             OnboardingView {
                 showOnboarding = false
@@ -146,7 +183,7 @@ struct RootView: View {
             .environment(\.locale, AppLanguage.locale)
             .preferredColorScheme((AppAppearance(rawValue: appearance) ?? .system).colorScheme)
         }
-        .sheet(isPresented: $coordinator.showSettings) {
+        .sheet(isPresented: $coordinator.showSettings, onDismiss: { coordinator.presentPending() }) {
             SettingsView()
                 .environment(coordinator)
         }

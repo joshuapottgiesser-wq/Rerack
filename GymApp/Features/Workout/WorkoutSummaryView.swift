@@ -116,6 +116,9 @@ struct WorkoutSummaryView: View {
                         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.goldSoft))
                     }
 
+                    // Train Together: Nur sichtbar, wenn jemand dabei war.
+                    TogetherSummaryCard()
+
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(summary.streak == 1 ? L("1 Woche Streak", "1-week streak") : L("\(summary.streak) Wochen Streak", "\(summary.streak)-week streak"))

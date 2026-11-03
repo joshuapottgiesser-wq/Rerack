@@ -16,6 +16,13 @@ struct ExercisePickerSheet: View {
     var newSetsDone: Bool = false
 
     @Environment(\.modelContext) private var context
+    /// Train Together: Neue Übungen nur ins eigene Training, nicht in den gemeinsamen Plan (Joshi, 02.11.2026).
+    @State private var onlyForMe = false
+
+    /// Beim Bearbeiten alter Trainings nie: Die haben nichts mit einer laufenden Sitzung zu tun.
+    private var offersOnlyForMe: Bool {
+        !newSetsDone && TogetherService.shared.isInSession
+    }
 
     var body: some View {
         ExerciseLibraryPicker(
@@ -28,7 +35,8 @@ struct ExercisePickerSheet: View {
                 if !workout.items.contains(where: { $0.name == exercise.name }) {
                     append(name: exercise.name, muscle: exercise.muscle)
                 }
-            }
+            },
+            onlyForMe: offersOnlyForMe ? $onlyForMe : nil
         )
     }
 
@@ -45,6 +53,9 @@ struct ExercisePickerSheet: View {
     }
 
     private func append(name: String, muscle: String) {
+        if onlyForMe && offersOnlyForMe {
+            TogetherService.shared.markLocalOnly(name)
+        }
         let item = WorkoutBuilder.makeItem(order: workout.items.count, name: name, muscle: muscle, history: history.filter { $0 !== workout })
         if newSetsDone {
             for set in item.sets {
@@ -66,6 +77,8 @@ struct ExerciseLibraryPicker: View {
     let onToggle: (Exercise) -> Void
     /// Eine eigene Übung wurde angelegt.
     let onCreate: (Exercise) -> Void
+    /// Train Together: Auswahl „Für alle / Nur für mich“ oben. `nil` = nicht anzeigen.
+    var onlyForMe: Binding<Bool>? = nil
 
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Exercise.name) private var library: [Exercise]
@@ -102,6 +115,16 @@ struct ExerciseLibraryPicker: View {
 
         NavigationStack {
             VStack(spacing: 0) {
+                if let onlyForMe {
+                    Picker(L("Hinzufügen für", "Add for"), selection: onlyForMe) {
+                        Text(L("Für alle", "For everyone")).tag(false)
+                        Text(L("Nur für mich", "Just for me")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                }
+
                 ScrollView(.horizontal) {
                     HStack(spacing: 6) {
                         ForEach(["Alle"] + SeedData.muscles, id: \.self) { name in

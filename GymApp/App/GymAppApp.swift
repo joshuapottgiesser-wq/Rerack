@@ -11,6 +11,8 @@ import SwiftData
 
 @main
 struct GymAppApp: App {
+    /// Nötig für Crew-Einladungen, siehe `CrewSceneDelegate`.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     /// Wird einmal beim Start geladen. Früher stand hier `fatalError`, dann wäre die App bei einem
     /// Datenbankfehler bei jedem Start abgestürzt (S1 aus dem Code-Review, behoben am 26.10.2026).
     private let database = AppDatabase.load()

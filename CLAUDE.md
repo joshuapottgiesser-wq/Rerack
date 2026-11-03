@@ -36,17 +36,17 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Texte immer zweisprachig: `L("Deutsch", "English")`. Gespeicherte Übungs- und Muskelnamen sind deutsch und werden mit `Names.show(...)` angezeigt.
 - Farben, Schrift und Haptik über `Theme`, `AppFont`, `Haptics` (`GymApp/Design`). Farben kommen aus der aktuellen `AppPalette`: Akzent `Theme.ember`, Schrift darauf `Theme.onAccent`, Daten `Theme.data`, XP `Theme.xp`. Karten mit `.glassCard(...)` (feste Fläche), Glas mit `.liquidGlass(in:)` nur für Knöpfe und Leisten, Hauptbuttons mit `ChunkyButtonStyle`.
 - Eingaben begrenzen mit `InputLimits` (0–1000 kg, 1–200 Wdh.).
-- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `appPalette`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `dashboardAutoTiles`, `weeklyPlan`.
-- Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“).
+- Einstellungen über `@AppStorage`: `appLanguage`, `appAppearance`, `appPalette`, `weeklyGoal`, `restSeconds`, `fineWeightSteps`, `hideExerciseDemo`, `userName`, `dashboardSmallTiles`, `dashboardCards`, `dashboardStrengthExercise`, `dashboardAutoTiles`, `weeklyPlan`, `togetherName`, `togetherShowWeights`.
+- Daten bleiben lokal auf dem iPhone (SwiftData), es gibt kein Konto. Das ist Absicht (siehe „Fair & privat“). Ausnahme nur nach aktiver Zustimmung: Crews (iCloud) und Train Together (SharePlay).
 - SwiftData immer mit `cloudKitDatabase: .none`. Sonst synchronisiert es automatisch, sobald die App CloudKit nutzt, und die Datenbank öffnet nicht mehr.
 - **Datenmodell ändern nur mit neuer Schema-Version** (`GymApp/App/AppDatabase.swift`, Anleitung oben in der Datei): alte Modelle im neuesten Schema einfrieren (wie `SchemaV1`), neues Schema + Migrationsschritt anlegen. Aktuell: `SchemaV2` (seit 28.10.2026). Sonst kann ein Update die Datenbank nicht mehr öffnen.
 - Neue Required-Reason-APIs (UserDefaults, Datei-Zeitstempel, Systemlaufzeit, Speicherplatz …) in `GymApp/PrivacyInfo.xcprivacy` eintragen. Sobald Daten das iPhone verlassen (Feedback, Community), dort auch `NSPrivacyCollectedDataTypes` ergänzen.
-- Daten außerhalb von SwiftData (bewusst, um Migrationen zu vermeiden): Übungs-Notizen `Application Support/exercise-notes.json` (`ExerciseNoteStore`), Cardio/Quests/Startschritte `Application Support/activity.json` (`ActivityStore`), Seiten-Einstellung pro Übung in UserDefaults (`ExerciseSides`). Bei einer späteren Schema-Version prüfen, ob sie ins Datenmodell gehören.
+- Daten außerhalb von SwiftData (bewusst, um Migrationen zu vermeiden): Übungs-Notizen `Application Support/exercise-notes.json` (`ExerciseNoteStore`), Cardio/Quests/Startschritte `Application Support/activity.json` (`ActivityStore`), Partner aus Train Together `Application Support/together.json` (`TogetherStore`), Seiten-Einstellung pro Übung in UserDefaults (`ExerciseSides`). Bei einer späteren Schema-Version prüfen, ob sie ins Datenmodell gehören.
 - Nach dem Bearbeiten abgeschlossener Trainings `ProgressCache.invalidate()` aufrufen (leert Engine, Kopien, Rekordlisten).
 - XP, Level und Streak werden immer aus dem Verlauf berechnet, nicht gespeichert (`XPLedger.build` in `ProgressEngine.swift`).
 - **Strong nennen:** in der App nur sachlich als Import-Hinweis (§ 23 MarkenG), kein Logo, kein Anschein einer Verbindung; im App-Store-Namen, Untertitel und Keywords gar nicht (Richtlinie 2.3.7).
 - **Pro-Funktionen** prüfen mit `ProStore.shared.isUnlocked(.feature)` und zeigen die Paywall über `.proPaywall($feature)`. Solange `FeatureFlags.proPaywall` aus ist, ist alles frei. Nie Tracking, Verlauf, Statistik, XP/Comeback oder Export sperren.
-- **Vor dem App-Store-Start:** `FeatureFlags.communityTeaser` auf `false` (oder echte Community), Markenrecherche „Rerack“ (US-Marke seit 2016, Klasse 9), Datenschutzerklärung (HealthKit), Privacy-Label.
+- **Vor dem App-Store-Start:** `FeatureFlags.communityTeaser` auf `false` (blendet die „Bald“-Karte aus, der Tab bleibt wegen Train Together und Crews), Markenrecherche „Rerack“ (US-Marke seit 2016, Klasse 9), Datenschutzerklärung (HealthKit), Privacy-Label.
 
 ## Was die App schon kann
 
@@ -59,6 +59,8 @@ Details stehen in `README.md`.
 - Wochen-Quests Cardio/Schritte: `Logic/ActivityQuests.swift`, Apple Health (nur lesen): `HealthService` (gleiche Datei).
 - Startschritte/Onboarding: `Logic/StarterSteps.swift`, `Features/Onboarding/OnboardingView.swift`, `Design/BadgePopView.swift`.
 - Datenbank und Migration: `App/AppDatabase.swift` (Anleitung oben in der Datei).
+- Crews (CloudKit): `Logic/CrewService.swift`, `Logic/CrewModel.swift`, `App/CrewSceneDelegate.swift`, `Features/Community/Crew*.swift`. Jede Crew ist eine geteilte Zone. Zonen nie automatisch löschen.
+- Train Together (SharePlay): `Logic/TogetherService.swift`, `Logic/TogetherPlan.swift`, `Logic/TogetherStore.swift`, `Features/Community/`. Eine fremde Änderung darf nie eine Übung mit erledigten Sätzen oder im offenen Lift-Fenster löschen.
 - Kurzbefehl-Umleitung: `Logic/TrainingSession.swift`, `App/RerackIntents.swift`, `Features/Profile/RedirectSetupView.swift`.
 - Dashboard: Raster B1, „Training starten“ bzw. „Training fortsetzen“ fest unten über der Tab-Leiste (`safeAreaInset`). Kleine Kacheln und Karten wählbar (`Logic/Personalization.swift`, `DashboardCustomizeView`).
 - Eigene Vorlagen und Wochenplan: `Features/Workout/TemplateEditorView.swift`, `TodaySuggestionCard.swift`, `Logic/WeeklyPlan.swift`. Vorlage umbenennen oder löschen immer mit `WeeklyPlan.rename` bzw. `remove`.
@@ -85,7 +87,7 @@ Details stehen in `README.md`.
 - **Comeback statt Reset:** 14 Tage Puffer, danach −1 Level pro 2 Wochen (max. −3, gedeckelt auf 8 Wochen Rückweg), Bestmarke bleibt, Muscle Memory ×2 bis zur Bestmarke. Dashboard Variante C, Abschluss Variante D.
 - **Fair & privat:** lokal, kein Konto, Verlauf und Statistik nie gesperrt, kein Analytics-Tracking.
 - Serie in Wochen, keine XP für Ruhetage. Abzeichen sollen dauerhaft werden (Option 1, `SchemaV3`, noch nicht gebaut).
-- Community (später): Train Together per SharePlay zuerst, Crews per `CKShare`, offene Challenges über die öffentliche CloudKit-Datenbank, In-App-Feedback über CloudKit.
+- Community: Train Together per SharePlay zuerst (gebaut auf `feature/train-together`, ungetestet, Details in `docs/ENTSCHEIDUNGEN.md`), Crews per `CKShare` (ebenfalls dort gebaut, ungetestet), später offene Challenges über die öffentliche CloudKit-Datenbank, In-App-Feedback über CloudKit.
 - Raus: Ghost-Duell (stattdessen PR-Animation), Frühe Beweise, Glutkarte, Fokus per Kurzbefehl (seit 29.10.2026 nur noch die Instagram-Umleitung).
 
 ## Offene Punkte
@@ -94,9 +96,9 @@ Details stehen in `README.md`.
 2. **TestFlight-Vorbereitung:** `ITSAppUsesNonExemptEncryption = NO`, Build-Nummer pro Upload erhöhen, Team/Signing, HealthKit-Capability + `NSHealthShareUsageDescription` (Joshi in Xcode, Text-Vorschlag in `docs/ENTSCHEIDUNGEN.md` → Wochen-Quests). **Apple Developer Account ist seit 30.10.2026 da (Joshi).** Damit jetzt möglich: TestFlight, CloudKit (In-App-Feedback, Challenges), SharePlay, HealthKit auf dem Gerät. Freunde sind externe Tester (bis 10.000, erster Build braucht Beta App Review), interne Tester müssen App-Store-Connect-Nutzer im Team sein (bis 100). Builds laufen nach 90 Tagen ab. Bundle-ID `de.joshi.gymapp` ist nach dem ersten Upload fest.
 3. Q1 Tests für XP/Comeback/Import (braucht einmal Xcode für das Test-Target). Weitere offene Code-Review-Befunde: Q5, Q6, Q8, Q9.
 4. Design-Kritik: Dynamic Type (P1), Schnellstart (P3).
-5. Design „Aktuell reduziert“ liegt seit 02.11.2026 auf `main`; Testliste in `docs/VERLAUF.md`. `feature/train-together` enthält `main` noch nicht.
+5. Seit 03.11.2026 auf `main`: Design „Aktuell reduziert“, Train Together (SharePlay) und Crews (CloudKit). Crew gründen scheiterte zuletzt („couldn't create the crew“, Ursache offen, Fehlertext wird angezeigt). Vor TestFlight CloudKit-Schema nach Production deployen, sonst scheitern Crews bei allen Testern. Capabilities „Group Activities“ und „iCloud“ mit CloudKit plus `CKSharingSupported` (Details in `docs/VERLAUF.md`).
 6. PR-Animation nach dem Training.
 7. Performance: Dashboard hinter dem Trainingsfenster zeichnet nach jedem Satz neu (nächster Kandidat); `ProgressCache.prefetch` prüfen; langfristig Laden im Hintergrund (`ModelContext` im Hintergrund, Skeleton statt Ladebildschirm, `xp(for:)` über `persistentModelID`).
-8. Nach dem Freundetest: Winter Arc / offizielle Challenges (öffentliche CloudKit-Datenbank), Events mit Abzeichen, In-App-Feedback über CloudKit (+ „CSV importieren“ im Feedback-Dashboard), Train Together auf eigenem Branch, dauerhafte Abzeichen (`SchemaV3`).
+8. Nach dem Freundetest: Winter Arc / offizielle Challenges (öffentliche CloudKit-Datenbank), Events mit Abzeichen, In-App-Feedback über CloudKit (+ „CSV importieren“ im Feedback-Dashboard), dauerhafte Abzeichen (`SchemaV3`).
 9. Name: Favoriten aus der Namens-Abstimmung (Sammlung `ballots`) per ArtifactData auslesen, dann DPMA/EUIPO prüfen.
-10. Später: Kurz-Vorlagen, Crew mit Duo-Pakt und Wochen-Duell, Apple Watch, Pausen-Ton, Makro-Tracker, Tab-Wechsel mit eigener Tab-Leiste (Entscheidung offen).
+10. Später: Kurz-Vorlagen, Duo-Pakt und Wochen-Duell in der Crew, Apple Watch, Pausen-Ton, Makro-Tracker, Tab-Wechsel mit eigener Tab-Leiste (Entscheidung offen).
