@@ -2,7 +2,8 @@
 //  WidgetEditing.swift
 //
 //  Wackel-Modus des Heute-Tabs (Joshi, 03.11.2026), wie Widgets auf dem iPhone-Homescreen:
-//  lange auf ein Widget drücken, dann wackeln alle; „−“ entfernt, Ziehen verschiebt, „+“ öffnet die Galerie.
+//  lange auf ein Widget drücken, dann wackeln alle; „−“ entfernt, Pfeile oder Ziehen verschieben,
+//  „+“ öffnet die Galerie.
 //  Mit „Bewegung reduzieren“ wackelt nichts, nur das „−“ erscheint.
 //
 
@@ -16,18 +17,24 @@ struct EditableWidget<Content: View>: View {
     var onRemove: () -> Void
     /// Ein anderes Widget wurde auf dieses gezogen und soll davor stehen.
     var onDrop: (DashboardWidget) -> Void
+    /// Einen Platz nach vorn bzw. hinten. `nil` = geht nicht (erstes bzw. letztes Widget).
+    var onMoveUp: (() -> Void)?
+    var onMoveDown: (() -> Void)?
     let content: Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wiggle = false
 
     init(widget: DashboardWidget, isEditing: Bool, onEnterEdit: @escaping () -> Void, onRemove: @escaping () -> Void,
-         onDrop: @escaping (DashboardWidget) -> Void, @ViewBuilder content: () -> Content) {
+         onDrop: @escaping (DashboardWidget) -> Void, onMoveUp: (() -> Void)?, onMoveDown: (() -> Void)?,
+         @ViewBuilder content: () -> Content) {
         self.widget = widget
         self.isEditing = isEditing
         self.onEnterEdit = onEnterEdit
         self.onRemove = onRemove
         self.onDrop = onDrop
+        self.onMoveUp = onMoveUp
+        self.onMoveDown = onMoveDown
         self.content = content()
     }
 
@@ -38,6 +45,7 @@ struct EditableWidget<Content: View>: View {
                 .rotationEffect(.degrees(reduceMotion ? 0 : (wiggle ? 1.0 : -1.0)))
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.13).repeatForever(autoreverses: true), value: wiggle)
                 .overlay(alignment: .topLeading) { removeButton }
+                .overlay(alignment: .topTrailing) { moveButtons }
                 .contentShape(Rectangle())
                 .draggable(widget.rawValue)
                 .dropDestination(for: String.self) { items, _ in
@@ -52,6 +60,8 @@ struct EditableWidget<Content: View>: View {
                 }
                 .onDisappear { wiggle = false }
                 .accessibilityAction(named: L("Entfernen", "Remove")) { onRemove() }
+                .accessibilityAction(named: L("Nach vorn", "Move up")) { onMoveUp?() }
+                .accessibilityAction(named: L("Nach hinten", "Move down")) { onMoveDown?() }
         } else {
             content
                 .onLongPressGesture(minimumDuration: 0.45) {
@@ -59,6 +69,33 @@ struct EditableWidget<Content: View>: View {
                     onEnterEdit()
                 }
         }
+    }
+
+    /// Pfeile oben rechts: ein Platz nach vorn oder hinten. Verlässlicher als Ziehen in einer scrollenden Seite.
+    private var moveButtons: some View {
+        HStack(spacing: 2) {
+            moveButton("chevron.left", label: L("\(widget.title) nach vorn", "Move \(widget.title) up"), action: onMoveUp)
+            moveButton("chevron.right", label: L("\(widget.title) nach hinten", "Move \(widget.title) down"), action: onMoveDown)
+        }
+        .padding(3)
+        .background(Capsule().fill(Color(white: 0.35)))
+        .offset(x: 6, y: -10)
+    }
+
+    private func moveButton(_ symbol: String, label: String, action: (() -> Void)?) -> some View {
+        Button {
+            Haptics.tap()
+            action?()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .heavy))
+                .foregroundStyle(Color.white.opacity(action == nil ? 0.3 : 1))
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .accessibilityLabel(label)
     }
 
     private var removeButton: some View {

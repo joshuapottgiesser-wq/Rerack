@@ -324,8 +324,22 @@ struct DashboardView: View {
             onEnterEdit: { startEditing() },
             onRemove: { remove(widget) },
             onDrop: { moved in move(moved, before: widget) },
+            onMoveUp: neighborMove(widget, by: -1),
+            onMoveDown: neighborMove(widget, by: 1),
             content: content
         )
+    }
+
+    /// Tauscht das Widget mit seinem Nachbarn. `nil`, wenn es schon ganz vorn bzw. hinten steht.
+    private func neighborMove(_ widget: DashboardWidget, by offset: Int) -> (() -> Void)? {
+        let widgets = DashboardLayout.widgets(from: widgetsRaw)
+        guard let index = widgets.firstIndex(of: widget), widgets.indices.contains(index + offset) else { return nil }
+        return {
+            var list = DashboardLayout.widgets(from: widgetsRaw)
+            guard let current = list.firstIndex(of: widget), list.indices.contains(current + offset) else { return }
+            list.swapAt(current, current + offset)
+            withAnimation(.snappy) { widgetsRaw = DashboardLayout.raw(list) }
+        }
     }
 
     private func remove(_ widget: DashboardWidget) {
@@ -746,11 +760,8 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let exercise, series.count >= 2, let first = series.first?.value, let last = series.last?.value {
                 let diff = last - first
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(Names.show(exercise))
-                        .font(.system(size: 15, weight: .heavy))
-                        .foregroundStyle(Theme.fg)
-                        .lineLimit(1)
+                HStack(alignment: .center, spacing: 8) {
+                    exerciseMenu(tracked: tracked, current: exercise)
                     Spacer(minLength: 4)
                     Text(Fmt.kg(last) + " kg")
                         .font(AppFont.number(22))
@@ -779,9 +790,13 @@ struct DashboardView: View {
                     .font(AppFont.label)
                     .foregroundStyle(Theme.muted)
             } else {
-                Text(isChosen ? Names.show(strengthExercise) : L("Kraftkurve", "Strength curve"))
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Theme.fg)
+                if let exercise {
+                    exerciseMenu(tracked: tracked, current: exercise)
+                } else {
+                    Text(L("Kraftkurve", "Strength curve"))
+                        .font(.system(size: 15, weight: .heavy))
+                        .foregroundStyle(Theme.fg)
+                }
                 Text(isChosen
                      ? L("Für diese Übung gibt es in den letzten 8 Wochen noch zu wenige Trainings.",
                          "There aren't enough workouts for this exercise in the last 8 weeks yet.")
@@ -795,6 +810,36 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(padding: 14)
         .statExpandable(.strength(exercise), source: "card-strength", in: statZoom, selection: $detail)
+    }
+
+    /// Übung der Kraftkurve direkt an der Karte wählen (Joshi, 03.11.2026). Der Knopf hat Vorrang vor dem Antippen
+    /// der Karte, das die Großansicht öffnet.
+    private func exerciseMenu(tracked: [String], current: String) -> some View {
+        Menu {
+            Picker(L("Übung", "Exercise"), selection: Binding(
+                get: { tracked.contains(strengthExercise) ? strengthExercise : "" },
+                set: { strengthExercise = $0 }
+            )) {
+                Text(L("Häufigste Übung", "Most frequent")).tag("")
+                ForEach(tracked, id: \.self) { name in
+                    Text(Names.show(name)).tag(name)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(Names.show(current))
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(Theme.fg)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(L("Übung der Kraftkurve: \(Names.show(current))", "Strength curve exercise: \(Names.show(current))"))
+        .accessibilityHint(L("Andere Übung wählen", "Choose another exercise"))
     }
 
     /// Den Zusatz „deine häufigste Übung“ gibt es nur, wenn die Übung nicht selbst gewählt ist.
