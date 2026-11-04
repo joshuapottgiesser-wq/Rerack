@@ -10,6 +10,8 @@ import SwiftUI
 /// Was die Großansicht (`StatDetailView`) zeigen kann.
 enum StatDetail: Hashable {
     case week, streak, records, volume, sets, calendar, muscles, volumeStrength
+    /// Stagnierende Lifts mit Alternativen (`StalledLiftsViews.swift`).
+    case stalls
     /// Übung der Kraftkurve. `nil` = häufigste Übung.
     case strength(String?)
 
@@ -23,6 +25,7 @@ enum StatDetail: Hashable {
         case .calendar: return "calendar"
         case .muscles: return "muscles"
         case .volumeStrength: return "volumeStrength"
+        case .stalls: return "stalls"
         case .strength: return "strength"
         }
     }
@@ -37,6 +40,7 @@ enum StatDetail: Hashable {
         case .calendar: return L("Trainingskalender", "Training calendar")
         case .muscles: return L("Muskelbalance", "Muscle balance")
         case .volumeStrength: return L("Volumen und Kraft", "Volume and strength")
+        case .stalls: return L("Stagnierende Lifts", "Stalled lifts")
         case .strength: return L("Kraftkurve", "Strength curve")
         }
     }

@@ -69,6 +69,7 @@ struct StatDetailView: View {
         case .calendar: calendarContent
         case .muscles: musclesContent
         case .volumeStrength: volumeStrengthContent
+        case .stalls: stallsContent
         }
     }
 
@@ -430,6 +431,35 @@ struct StatDetailView: View {
         let rows = engine.volumeStrength(weeks: weeks)
         let hintRows = weeks == VolumeStrength.weeks ? rows : engine.volumeStrength()
         VolumeStrengthCard(rows: rows, weeks: weeks, hintRows: hintRows, onLocked: { paywallFeature = .coach }, chartHeight: 340)
+    }
+
+    // MARK: Stagnierende Lifts
+
+    @ViewBuilder
+    private var stallsContent: some View {
+        let lifts = engine.stalledLifts
+        Text(L("Zählt nur Lifts, die du gerade machst: mindestens 3 Einheiten in den letzten 4 Wochen. Stagniert heißt: seit 6 Wochen kein neues bestes e1RM. Nach einer Pause von über 4 Wochen in einer Übung beginnt die Rechnung neu.",
+               "Only lifts you are doing right now count: at least 3 sessions in the last 4 weeks. Stalled means no new best e1RM for 6 weeks. After a break of more than 4 weeks in an exercise, counting starts over."))
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        if lifts.isEmpty {
+            Text(L("Gerade stagniert keiner deiner Lifts.", "None of your lifts has stalled right now."))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassCard(padding: 16)
+        } else {
+            ForEach(lifts) { lift in
+                StalledLiftDetailCard(lift: lift)
+            }
+            // Ehrlich bleiben: Dass eine Variante schneller aus dem Plateau hilft als dranbleiben, ist nicht sicher belegt.
+            Text(L("Eine Variante trainiert dieselben Muskeln mit einem anderen Reiz, zur alten Übung kannst du jederzeit zurück. Ob Sätze oder Trainingstage fehlen, zeigt „Volumen und Kraft“.",
+                   "A variation trains the same muscles with a different stimulus, and you can switch back any time. “Volume and strength” shows whether sets or training days are missing."))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     // MARK: Teile

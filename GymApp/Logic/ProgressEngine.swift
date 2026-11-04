@@ -186,12 +186,6 @@ struct Quest: Identifiable {
     var expired = false
 }
 
-struct Plateau {
-    let exercise: String
-    let weeks: Int
-    let value: Double
-}
-
 /// XP-Regeln (festgelegt am 25.10.2026). Erscheinen zählt mehr als Stärke oder Masse.
 enum XP {
     static let perSet = 5
@@ -920,22 +914,6 @@ struct ProgressEngine {
                 }
             }
             return counts.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }.map(\.key)
-        }
-    }
-
-    /// Übung, deren Kraftkurve seit mindestens 3 Wochen nicht mehr steigt.
-    var plateau: Plateau? {
-        Self.measure("Plateau") { () -> Plateau? in
-            for name in trackedExercises {
-                let series = e1RMSeries(exercise: name, weeks: 5)
-                guard series.count >= 4 else { continue }
-                let recent = series.suffix(3).map(\.value)
-                let reference = series[series.count - 4].value
-                if let top = recent.max(), top <= reference + 0.5 {
-                    return Plateau(exercise: name, weeks: 3, value: reference)
-                }
-            }
-            return nil
         }
     }
 

@@ -2,14 +2,14 @@
 //  StatsView.swift
 //
 //  Tab „Statistik“ (Lab-Stil): Kraftkurve je Übung als Hauptkarte, Volumen und Kennzahlen als Raster,
-//  Trainingskalender, Muskelbalance, Volumen und Kraft und Plateau-Hinweis. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
+//  Trainingskalender, Muskelbalance, Volumen und Kraft und stagnierende Lifts. Der Zeitraum-Schalter gilt für Volumen und Kraftkurve.
 //
 
 import SwiftUI
 import SwiftData
 import Charts
 
-/// Statistik-Tab (Lab-Stil): Kennzahlen, Volumen, Kraftkurve, Kalender, Muskelbalance, Plateau-Hinweis.
+/// Statistik-Tab (Lab-Stil): Kennzahlen, Volumen, Kraftkurve, Kalender, Muskelbalance, stagnierende Lifts.
 struct StatsView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var workouts: [Workout]
@@ -52,13 +52,15 @@ struct StatsView: View {
                             emptyState
                         } else {
                             // Aufbau (Joshi, 02.11.2026: nicht jede Kachel gleich): Kraftkurve als Hauptkarte,
-                            // Plateau direkt darunter, weil es dieselbe Kurve betrifft, dann Volumen hoch neben zwei
+                            // Stagnierende Lifts direkt darunter, weil es dieselbe Kurve betrifft, dann Volumen hoch neben zwei
                             // kleinen Kennzahlen, der Kalender ohne Karte, zum Schluss die Muskel-Auswertungen.
                             if let exercise {
                                 strengthCard(engine: engine, tracked: tracked, exercise: exercise)
                             }
-                            if let plateau = engine.plateau {
-                                plateauCard(plateau)
+                            let stalled = engine.stalledLifts
+                            if !stalled.isEmpty {
+                                StalledLiftsCard(lifts: stalled)
+                                    .statExpandable(.stalls, in: statZoom, selection: $detail)
                             }
                             bentoRow(engine: engine)
                             // Ohne Karte, direkt auf dem Hintergrund: bricht die Reihe der Kacheln auf.
@@ -329,30 +331,5 @@ struct StatsView: View {
         let rows = engine.volumeStrength(weeks: weeks)
         let hintRows = weeks == VolumeStrength.weeks ? rows : engine.volumeStrength()
         return VolumeStrengthCard(rows: rows, weeks: weeks, hintRows: hintRows, onLocked: { paywallFeature = .coach })
-    }
-
-    // MARK: Plateau
-
-    private func plateauCard(_ plateau: Plateau) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "chart.line.flattrend.xyaxis")
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Color(red: 0.16, green: 0.10, blue: 0))
-                .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.gold))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L("\(Names.show(plateau.exercise)) stagniert seit \(plateau.weeks) Wochen", "\(Names.show(plateau.exercise)) has stalled for \(plateau.weeks) weeks"))
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Theme.fg)
-                // Vorher stand hier „eine leichtere Woche mit 10 % weniger Gewicht hilft oft“. Raus (Joshi, 02.11.2026),
-                // dafür gibt es keinen Studienbeleg. Was helfen kann, zeigt „Volumen und Kraft“ darüber.
-                Text(L("Dein e1RM liegt konstant bei \(Fmt.kg(plateau.value)) kg. Unter „Volumen und Kraft“ siehst du, ob Sätze oder Trainingstage fehlen.", "Your e1RM is stuck at \(Fmt.kg(plateau.value)) kg. “Volume and strength” shows whether sets or training days are missing."))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.goldInk)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.goldSoft))
     }
 }

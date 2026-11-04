@@ -153,6 +153,11 @@ enum Names {
         return english[stored] ?? stored
     }
 
+    /// Englischer Name unabhängig von der App-Sprache, z. B. für den Abgleich mit Strong-Namen.
+    static func englishName(_ stored: String) -> String {
+        english[stored] ?? stored
+    }
+
     /// Umkehrung von `show`: Tippt jemand in der englischen App „Free Workout“, wird wieder
     /// „Freies Training“ gespeichert. So bleibt der gespeicherte Name deutsch und wird weiter übersetzt
     /// (Q4 aus dem Code-Review). Eigene Namen bleiben unverändert.
