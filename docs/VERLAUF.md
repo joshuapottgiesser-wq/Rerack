@@ -4,6 +4,12 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 04.11.2026
 
+**Onboarding: Plus/Minus beim Wochenziel, zweiter Anlauf (Joshi mit Code-Stand 13:59: beide Knöpfe reagieren weiter verzögert; ungetestet, direkt auf `main`, Code-Stand 04.11.2026, 18:56):**
+- **Eigene Ansicht** `WeeklyGoalPicker` (gleiche Datei) für Knöpfe, Zahl und Einordnung. Die Einführung liest `goalDraft` nicht mehr selbst, ein Tipp zeichnet deshalb nur noch diese Karte neu statt der ganzen Einführung mit `@Query` über alle Trainings.
+- **Knöpfe** mit eigenem Stil `GoalStepButtonStyle`: gleiches Glas, aber ohne `interactive()`. Dessen eigene Berührungsgeste unter iOS 26 kann mit dem Tippen konkurrieren und es verzögern (Verdacht, nicht gemessen). Drück-Feedback über eine kurze Skalierung.
+- **Schneller:** Animation der Zahl 0,2 s statt `.snappy` (0,5 s), damit sie bei schnellem Tippen nicht hinterherrollt. Haptik über `.sensoryFeedback(.selection, trigger:)` statt jedes Mal einen neuen `UIImpactFeedbackGenerator`.
+- **Prüfen:** Release-Build bzw. vom Homescreen gestartet (mit angehängtem Debugger ist SwiftUI deutlich langsamer). Schnell 1 → 7 → 1 tippen: Zahl folgt jedem Tipp sofort? Haptik bei jedem Schritt? Knöpfe sehen aus wie vorher? Bei 1 bzw. 7 ausgegraut? Falls es weiter hakt: Instruments → SwiftUI bzw. Time Profiler beim Tippen aufnehmen.
+
 **Training löschen: Rückfrage direkt am Knopf (Joshi: Der Löschen-Knopf erschien oben am Bildschirm statt beim Eintrag; ungetestet, Branch `fix/onboarding-goal-lag`, Code-Stand 04.11.2026, 13:59):**
 - **Wo:** Verlauf → Training → Bearbeiten → ganz unten „Training löschen“ (`WorkoutEditView`).
 - **Vorher:** System-Dialog (`confirmationDialog`), schon seit 24.10.2026 am Knopf verankert, unter iOS 26 trotzdem oben am Bildschirm.

@@ -372,60 +372,8 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            VStack(spacing: 14) {
-                HStack(spacing: 20) {
-                    Button {
-                        changeGoal(by: -1)
-                    } label: {
-                        Image(systemName: "minus")
-                    }
-                    .buttonStyle(IconCircleButtonStyle(size: 56))
-                    .disabled(goalDraft <= 1)
-                    .opacity(goalDraft <= 1 ? 0.35 : 1)
-                    .accessibilityLabel(L("Weniger", "Fewer"))
-
-                    VStack(spacing: 0) {
-                        Text("\(goalDraft)")
-                            .font(AppFont.number(96))
-                            .foregroundStyle(Theme.fg)
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text(goalDraft == 1 ? L("Training pro Woche", "workout per week") : L("Trainings pro Woche", "workouts per week"))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .frame(minWidth: 150)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L("Wochenziel", "Weekly goal"))
-                    .accessibilityValue(goalDraft == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(goalDraft) Trainings pro Woche", "\(goalDraft) workouts per week"))
-                    .accessibilityAdjustableAction { direction in
-                        switch direction {
-                        case .increment: changeGoal(by: 1)
-                        case .decrement: changeGoal(by: -1)
-                        @unknown default: break
-                        }
-                    }
-
-                    Button {
-                        changeGoal(by: 1)
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .buttonStyle(IconCircleButtonStyle(size: 56))
-                    .disabled(goalDraft >= 7)
-                    .opacity(goalDraft >= 7 ? 0.35 : 1)
-                    .accessibilityLabel(L("Mehr", "More"))
-                }
-                .frame(maxWidth: .infinity)
-
-                Text(goalHint)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.fg)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .glassCard(padding: 18)
+            // Eigene kleine Ansicht: Ein Tipp zeichnet nur sie neu, nicht die ganze Einführung.
+            WeeklyGoalPicker(goal: $goalDraft)
 
             Label(L("Schaffst du dein Ziel, gibt es \(XP.weeklyGoal) XP extra und deine Serie wächst um eine Woche.",
                     "Hit your goal and you get \(XP.weeklyGoal) bonus XP and your streak grows by one week."),
@@ -436,43 +384,9 @@ struct OnboardingView: View {
         }
     }
 
-    /// Einordnung des Wochenziels mit einem passenden Aufbau. Faustregel dahinter: jede Muskelgruppe
-    /// etwa zweimal pro Woche. Die genannten Vorlagen liegen unter „Training starten“ (`SeedData.templates`).
-    private var goalHint: String {
-        switch goalDraft {
-        case 1:
-            return L("Ein guter Anfang. Mach daraus ein Ganzkörper-Training, dann ist jeder Muskel dabei. Aus 1 werden oft schnell 2.",
-                     "A good start. Make it a full-body session so every muscle gets work. One often turns into two.")
-        case 2:
-            return L("Perfekt für Full Body: zweimal Ganzkörper, jeder Muskel zweimal pro Woche. Dafür gibt es die Vorlagen Ganzkörper A und B.",
-                     "Perfect for full body: two full-body sessions, every muscle twice a week. Templates Full Body A and B are made for it.")
-        case 3:
-            return L("Hier kannst du schon aufteilen. Versuch trotzdem, jede Muskelgruppe zweimal pro Woche zu treffen, z. B. Oberkörper, Unterkörper und einmal Ganzkörper.",
-                     "Now you can split things up. Still try to hit every muscle group twice a week, e.g. upper, lower and one full-body day.")
-        case 4:
-            return L("Zeit für Upper/Lower: zweimal Oberkörper, zweimal Unterkörper. Die passenden Vorlagen findest du unter „Training starten“.",
-                     "Time for upper/lower: two upper and two lower days. You’ll find matching templates under “Start workout”.")
-        case 5:
-            return L("Ambitioniert. Plane deine Ruhetage bewusst ein, denn Muskeln wachsen in der Pause, nicht im Gym.",
-                     "Ambitious. Plan your rest days on purpose: muscles grow during recovery, not in the gym.")
-        default:
-            return L("Sehr viel. Hör auf deinen Körper, Erholung gehört genauso zum Training wie die Sätze.",
-                     "That’s a lot. Listen to your body, recovery is as much part of training as the sets.")
-        }
-    }
-
     /// Schreibt das Wochenziel nur, wenn es sich geändert hat. So rechnen die Ansichten dahinter höchstens einmal neu.
     private func saveGoal() {
         if weeklyGoal != goalDraft { weeklyGoal = goalDraft }
-    }
-
-    private func changeGoal(by delta: Int) {
-        let next = min(7, max(1, goalDraft + delta))
-        guard next != goalDraft else { return }
-        Haptics.tap()
-        withAnimation(reduceMotion ? nil : .snappy) {
-            goalDraft = next
-        }
     }
 
     // MARK: Schritt 4: Strong-Import
@@ -570,5 +484,115 @@ struct OnboardingView: View {
                 showGoalPill = true
             }
         }
+    }
+}
+
+// MARK: - Wochenziel-Auswahl
+
+/// Plus, Minus, große Zahl und Einordnung. Bewusst eine eigene Ansicht (Joshi, 04.11.2026: Plus und Minus
+/// reagierten verzögert): Die Einführung liest `goalDraft` nicht selbst, deshalb zeichnet ein Tipp nur diese
+/// Karte neu. Die Knöpfe nutzen Glas ohne `interactive()`, dessen eigene Berührungsgeste mit dem Tippen
+/// konkurrieren kann, und eine kurze Animation, damit die Zahl auch bei schnellem Tippen sofort mitkommt.
+private struct WeeklyGoalPicker: View {
+    @Binding var goal: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 20) {
+                stepButton(symbol: "minus", label: L("Weniger", "Fewer"), enabled: goal > 1) { change(by: -1) }
+
+                VStack(spacing: 0) {
+                    Text("\(goal)")
+                        .font(AppFont.number(96))
+                        .foregroundStyle(Theme.fg)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(goal)))
+                    Text(goal == 1 ? L("Training pro Woche", "workout per week") : L("Trainings pro Woche", "workouts per week"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .frame(minWidth: 150)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L("Wochenziel", "Weekly goal"))
+                .accessibilityValue(goal == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(goal) Trainings pro Woche", "\(goal) workouts per week"))
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: change(by: 1)
+                    case .decrement: change(by: -1)
+                    @unknown default: break
+                    }
+                }
+
+                stepButton(symbol: "plus", label: L("Mehr", "More"), enabled: goal < 7) { change(by: 1) }
+            }
+            .frame(maxWidth: .infinity)
+
+            Text(Self.hint(for: goal))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.fg)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .glassCard(padding: 18)
+        .sensoryFeedback(.selection, trigger: goal)
+    }
+
+    private func stepButton(symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+        }
+        .buttonStyle(GoalStepButtonStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(label)
+    }
+
+    private func change(by delta: Int) {
+        let next = min(7, max(1, goal + delta))
+        guard next != goal else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
+            goal = next
+        }
+    }
+
+    /// Einordnung des Wochenziels mit einem passenden Aufbau. Faustregel dahinter: jede Muskelgruppe
+    /// etwa zweimal pro Woche. Die genannten Vorlagen liegen unter „Training starten“ (`SeedData.templates`).
+    static func hint(for goal: Int) -> String {
+        switch goal {
+        case 1:
+            return L("Ein guter Anfang. Mach daraus ein Ganzkörper-Training, dann ist jeder Muskel dabei. Aus 1 werden oft schnell 2.",
+                     "A good start. Make it a full-body session so every muscle gets work. One often turns into two.")
+        case 2:
+            return L("Perfekt für Full Body: zweimal Ganzkörper, jeder Muskel zweimal pro Woche. Dafür gibt es die Vorlagen Ganzkörper A und B.",
+                     "Perfect for full body: two full-body sessions, every muscle twice a week. Templates Full Body A and B are made for it.")
+        case 3:
+            return L("Hier kannst du schon aufteilen. Versuch trotzdem, jede Muskelgruppe zweimal pro Woche zu treffen, z. B. Oberkörper, Unterkörper und einmal Ganzkörper.",
+                     "Now you can split things up. Still try to hit every muscle group twice a week, e.g. upper, lower and one full-body day.")
+        case 4:
+            return L("Zeit für Upper/Lower: zweimal Oberkörper, zweimal Unterkörper. Die passenden Vorlagen findest du unter „Training starten“.",
+                     "Time for upper/lower: two upper and two lower days. You’ll find matching templates under “Start workout”.")
+        case 5:
+            return L("Ambitioniert. Plane deine Ruhetage bewusst ein, denn Muskeln wachsen in der Pause, nicht im Gym.",
+                     "Ambitious. Plan your rest days on purpose: muscles grow during recovery, not in the gym.")
+        default:
+            return L("Sehr viel. Hör auf deinen Körper, Erholung gehört genauso zum Training wie die Sätze.",
+                     "That’s a lot. Listen to your body, recovery is as much part of training as the sets.")
+        }
+    }
+}
+
+/// Runder Knopf wie `IconCircleButtonStyle`, nur mit ruhigem Glas (ohne `interactive()`) und schneller Rückmeldung.
+private struct GoalStepButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 18, weight: .bold))
+            .foregroundStyle(Theme.fg)
+            .frame(width: 56, height: 56)
+            .liquidGlass(in: Circle())
+            .contentShape(Circle())
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.spring(response: 0.15, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
