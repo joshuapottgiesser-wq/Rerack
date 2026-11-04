@@ -45,7 +45,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 - Nach dem Bearbeiten abgeschlossener Trainings `ProgressCache.invalidate()` aufrufen (leert Engine, Kopien, Rekordlisten).
 - XP, Level und Streak werden immer aus dem Verlauf berechnet, nicht gespeichert (`XPLedger.build` in `ProgressEngine.swift`).
 - **Strong nennen:** in der App nur sachlich als Import-Hinweis (§ 23 MarkenG), kein Logo, kein Anschein einer Verbindung; im App-Store-Namen, Untertitel und Keywords gar nicht (Richtlinie 2.3.7).
-- **Pro-Funktionen** prüfen mit `ProStore.shared.isUnlocked(.feature)` und zeigen die Paywall über `.proPaywall($feature)`. Solange `FeatureFlags.proPaywall` aus ist, ist alles frei. Nie Tracking, Verlauf, Statistik, XP/Comeback oder Export sperren.
+- **Pro-Funktionen** prüfen mit `ProStore.shared.isUnlocked(.feature)` und zeigen die Paywall über `.proPaywall($feature)`. Solange `FeatureFlags.proPaywall` aus ist, ist alles frei. Nie Tracking, Verlauf, Statistik, XP/Comeback, Export oder Community (Crews, Train Together, Challenges; Joshi, 04.11.2026) sperren.
 - **Vor dem App-Store-Start:** `FeatureFlags.communityTeaser` auf `false` (blendet die „Bald“-Karte aus, der Tab bleibt wegen Train Together und Crews), Markenrecherche „Rerack“ (US-Marke seit 2016, Klasse 9), Datenschutzerklärung (HealthKit), Privacy-Label.
 
 ## Was die App schon kann
