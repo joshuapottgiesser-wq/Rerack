@@ -7,7 +7,7 @@
 //  - **Steigern:** Mit dem aktuellen Gewicht 2 Wiederholungen mehr geschafft als beim ersten Mal mit diesem
 //    Gewicht → einen Geräte-Schritt hoch. Angelehnt an ACSM (2009: 2–10 % mehr Last, wenn 1–2 Wdh. über dem
 //    Ziel gehen) und die „2-für-2-Regel“ der NSCA (die verlangt das zweimal hintereinander, Joshi wollte schon
-//    beim ersten Mal hochgehen).
+//    beim ersten Mal hochgehen). Erst ab 7 Wdh. (Joshi, 04.11.2026: bei 6 Wdh. noch nicht steigern).
 //  - **Plateau** (3 Wochen und mindestens 3 Einheiten mit demselben Gewicht ohne neue Bestleistung) ab 7 Wdh.
 //    → Gewicht hoch, neuer Reiz. Bei weniger Wdh. schweigt der Coach.
 //  - Der „leichte Tag“ gegen Plateaus ist raus (Joshi, 01.11.2026): dafür gibt es keine direkte Studie.
@@ -42,9 +42,9 @@ enum Coach {
     /// Mindestens so viele Einheiten mit dem Gewicht seit der letzten Bestleistung, damit ein einzelnes
     /// Training in drei Wochen kein Plateau ist.
     static let plateauSessions = 3
-    /// Ab so vielen Wiederholungen wird ein Plateau mit mehr Gewicht gelöst. Darunter würde mehr Gewicht
-    /// die Wiederholungen nur weiter drücken, dann schweigt der Coach.
-    static let plateauMinReps = 7
+    /// Erst ab so vielen Wiederholungen schlägt der Coach mehr Gewicht vor (Steigern und Plateau). Darunter würde
+    /// mehr Gewicht die Wiederholungen nur weiter drücken, dann schweigt der Coach.
+    static let minRepsToIncrease = 7
     /// Wiederholungen über dem Einstieg mit diesem Gewicht, ab denen gesteigert wird.
     static let repsToIncrease = 2
     /// Längere Pause: kein Vorschlag, die letzten Werte sagen dann wenig über heute.
@@ -64,7 +64,7 @@ enum Coach {
         guard stretch.count >= 2, let entry = stretch.last else { return nil }
 
         // Steigern: 2 Wiederholungen mehr als beim Einstieg mit diesem Gewicht.
-        if last.reps >= entry.reps + repsToIncrease {
+        if last.reps >= entry.reps + repsToIncrease, last.reps >= minRepsToIncrease {
             return increase(from: last.weight, step: step,
                             reason: L("Mit \(Fmt.kg(last.weight)) kg von \(entry.reps) auf \(last.reps) Wiederholungen. Zeit für mehr Gewicht.",
                                       "\(entry.reps) to \(last.reps) reps with \(Fmt.kg(last.weight)) kg. Time for more weight."))
@@ -77,7 +77,7 @@ enum Coach {
         let weeks = days(from: stretch[firstBest].date, to: now) / 7
         guard days(from: stretch[firstBest].date, to: now) >= plateauDays, sinceBest.count >= plateauSessions else { return nil }
 
-        guard best >= plateauMinReps else { return nil }
+        guard best >= minRepsToIncrease else { return nil }
         return increase(from: last.weight, step: step,
                         reason: L("Seit \(weeks) Wochen \(best) Wiederholungen mit \(Fmt.kg(last.weight)) kg. Mehr Gewicht setzt einen neuen Reiz, auch wenn die Wiederholungen erst sinken.",
                                   "\(best) reps with \(Fmt.kg(last.weight)) kg for \(weeks) weeks. More weight sets a new stimulus, even if reps drop at first."))

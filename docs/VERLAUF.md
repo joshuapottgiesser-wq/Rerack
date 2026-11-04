@@ -2,6 +2,10 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 04.11.2026
+
+**Coach steigert erst ab 7 Wdh. (Joshi: bei 6 Wdh. noch nicht; ungetestet, Code-Stand 04.11.2026, 07:50):** Die Regel „2 Wdh. mehr als beim Einstieg mit diesem Gewicht“ hatte keine Untergrenze, z. B. 4 → 6 Wdh. löste „mehr Gewicht“ aus. Jetzt gilt für Steigern und Plateau dieselbe Grenze `Coach.minRepsToIncrease = 7` (vorher `plateauMinReps`). **Prüfen:** Übung mit 6 Wdh. nach Einstieg mit 4 → keine Coach-Karte; 7 Wdh. nach 5 → „Heute X kg“.
+
 ## 03.11.2026
 
 **Eigene Crew-Challenges (Design D, Joshi: „Ja, Challenges“; ungetestet, Code-Stand 03.11.2026, 16:01):**
