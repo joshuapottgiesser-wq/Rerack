@@ -4,7 +4,7 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 04.11.2026
 
-**Onboarding: Plus/Minus beim Wochenziel, zweiter Anlauf (Joshi mit Code-Stand 13:59: beide Knöpfe reagieren weiter verzögert; ungetestet, direkt auf `main`, Code-Stand 04.11.2026, 18:56):**
+**Onboarding: Plus/Minus beim Wochenziel, zweiter Anlauf (Joshi mit Code-Stand 13:59: beide Knöpfe reagieren weiter verzögert; direkt auf `main`, Code-Stand 04.11.2026, 18:56). Getestet: Joshi, 04.11.2026: „funktioniert“.**
 - **Eigene Ansicht** `WeeklyGoalPicker` (gleiche Datei) für Knöpfe, Zahl und Einordnung. Die Einführung liest `goalDraft` nicht mehr selbst, ein Tipp zeichnet deshalb nur noch diese Karte neu statt der ganzen Einführung mit `@Query` über alle Trainings.
 - **Knöpfe** mit eigenem Stil `GoalStepButtonStyle`: gleiches Glas, aber ohne `interactive()`. Dessen eigene Berührungsgeste unter iOS 26 kann mit dem Tippen konkurrieren und es verzögern (Verdacht, nicht gemessen). Drück-Feedback über eine kurze Skalierung.
 - **Schneller:** Animation der Zahl 0,2 s statt `.snappy` (0,5 s), damit sie bei schnellem Tippen nicht hinterherrollt. Haptik über `.sensoryFeedback(.selection, trigger:)` statt jedes Mal einen neuen `UIImpactFeedbackGenerator`.
