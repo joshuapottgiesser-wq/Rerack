@@ -94,6 +94,18 @@ enum BadgeCatalog {
         Set(badges(engine: engine).filter { $0.unlocked && $0.id != introBadgeID }.map(\.id))
     }
 
+    /// Abzeichen, die zwischen `before` und `after` freigeschaltet wurden und noch nie gezeigt wurden
+    /// (`BadgeSeen`), in Katalog-Reihenfolge. Für das Pop-up im Abschluss (Joshi, 04.11.2026). Der Vergleich
+    /// verhindert, dass nach einem Update alte, nie angesehene Abzeichen auf einmal aufploppen; die schmiedet
+    /// weiter „Erfolge“. Ohne „Angekommen“, das gehört zur Einführung.
+    static func newlyUnlocked(before: ProgressEngine, after: ProgressEngine) -> [AwardBadge] {
+        let had = trainingUnlockedIDs(engine: before)
+        let seen = BadgeSeen.ids
+        return badges(engine: after).filter {
+            $0.unlocked && $0.id != introBadgeID && !had.contains($0.id) && !seen.contains($0.id)
+        }
+    }
+
     /// Letztes Ergebnis. „Erfolge“ zeichnet sich beim Schmieden für jedes Abzeichen neu, ohne Merker würde
     /// jedes Mal der ganze Verlauf durchgerechnet.
     private static var memo: (key: MemoKey, families: [BadgeFamily])?

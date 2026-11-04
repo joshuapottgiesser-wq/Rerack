@@ -6,7 +6,8 @@
 //  selben Navigationsstapel). Joshi: Einmal nach unten wischen soll zur Übersicht führen, erst ein zweites
 //  Mal minimiert das Training. Genau so verhalten sich zwei übereinanderliegende Fenster in iOS.
 //  `finish()` räumt offene Sätze auf, schließt das Training ab und baut die Zusammenfassung
-//  aus dem Stand vor und nach dem Training (`WorkoutSummary`).
+//  aus dem Stand vor und nach dem Training (`WorkoutSummary`), dazu die neu freigeschalteten Abzeichen fürs
+//  Pop-up im Abschluss (04.11.2026).
 //
 
 import SwiftUI
@@ -134,6 +135,12 @@ struct WorkoutFlowView: View {
         liftItem = nil
         summary = WorkoutSummary.make(workout: workout, before: before, after: after)
         Haptics.success()
+        // Neue Abzeichen erst nach dem Einblenden des Abschlusses rechnen (Katalog zweimal durchrechnen kostet
+        // etwas), das Pop-up kommt ohnehin erst nach dem XP-Hochzählen (`BadgeUnlockView`).
+        Task { @MainActor in
+            await Task.yield()
+            summary?.newBadges = BadgeCatalog.newlyUnlocked(before: before, after: after)
+        }
     }
 
     /// Alle abgeschlossenen Trainings, älteste zuerst (wie vorher die `@Query`).
@@ -209,6 +216,9 @@ struct WorkoutSummary {
     let streak: Int
     let goalReachedNow: Bool
     let comeback: SummaryComeback?
+    /// Mit diesem Training neu freigeschaltete Abzeichen (`BadgeCatalog.newlyUnlocked`). Wird kurz nach dem
+    /// Einblenden gefüllt, deshalb `var`.
+    var newBadges: [AwardBadge] = []
 
     static func make(workout: Workout, before: ProgressEngine, after: ProgressEngine) -> WorkoutSummary {
         let sets = workout.doneSetCount

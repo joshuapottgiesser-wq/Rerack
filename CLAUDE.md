@@ -58,6 +58,7 @@ Details stehen in `README.md`.
 - XP-System und Comeback: `ProgressEngine.swift` (`XPLedger`, `Comeback`, `QuestPool`), `ComebackDashboard.swift` (Variante C), `WorkoutSummaryView.swift` + `WorkoutFlowView.swift` (Variante D), XP-Vorschau in `LiftView.swift`.
 - Wochen-Quests Cardio/Schritte: `Logic/ActivityQuests.swift`, Apple Health (nur lesen): `HealthService` (gleiche Datei).
 - Startschritte/Onboarding: `Logic/StarterSteps.swift`, `Features/Onboarding/OnboardingView.swift`, `Design/BadgePopView.swift`.
+- Abzeichen: `Logic/BadgeCatalog.swift`, Grafik `Design/BadgeArt.swift`, Kachel und Schmiede-Effekt `Design/BadgeTile.swift` (`ForgingBadgeArt`, `BadgeSeen`), Pop-up im Abschluss `Design/BadgeUnlockView.swift`.
 - Datenbank und Migration: `App/AppDatabase.swift` (Anleitung oben in der Datei).
 - Crews (CloudKit): `Logic/CrewService.swift`, `Logic/CrewModel.swift`, `App/CrewSceneDelegate.swift`, `Features/Community/Crew*.swift`. Jede Crew ist eine geteilte Zone. Zonen nie automatisch löschen.
 - Train Together (SharePlay): `Logic/TogetherService.swift`, `Logic/TogetherPlan.swift`, `Logic/TogetherStore.swift`, `Features/Community/`. Eine fremde Änderung darf nie eine Übung mit erledigten Sätzen oder im offenen Lift-Fenster löschen.

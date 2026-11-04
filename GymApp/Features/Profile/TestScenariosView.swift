@@ -19,6 +19,8 @@ struct TestScenariosView: View {
     @State private var pending: TestScenario?
     @State private var applying: TestScenario?
     @State private var applied: TestScenario?
+    /// Vorschau des Abzeichen-Pop-ups aus dem Abschluss (`BadgeUnlockView`), ohne ein Training abzuschließen.
+    @State private var showBadgePreview = false
 
     var body: some View {
         ZStack {
@@ -50,6 +52,30 @@ struct TestScenariosView: View {
                     }
                     .glassCard(padding: 6)
 
+                    Button {
+                        Haptics.tap()
+                        var transaction = Transaction()
+                        transaction.disablesAnimations = true
+                        withTransaction(transaction) { showBadgePreview = true }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(L("Abzeichen-Pop-up ansehen", "Preview badge pop-up"))
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(Theme.fg)
+                            Text(L("Zeigt das Pop-up aus dem Abschluss mit zwei Beispiel-Abzeichen. Ändert nichts an deinen Abzeichen.",
+                                   "Shows the pop-up from the workout summary with two sample badges. Doesn't change your badges."))
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassCard(padding: 6)
+
                     if let applied {
                         Label(L("„\(applied.title)“ ist aktiv.", "“\(applied.title)” is active."), systemImage: "checkmark.circle.fill")
                             .font(.system(size: 14, weight: .bold))
@@ -58,6 +84,15 @@ struct TestScenariosView: View {
                 }
                 .padding(16)
             }
+        }
+        // Wie im Abschluss: eigenes Einblenden, deshalb ohne System-Animation und mit klarem Hintergrund.
+        .fullScreenCover(isPresented: $showBadgePreview) {
+            BadgeUnlockView(badges: Self.sampleBadges, marksSeen: false) {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { showBadgePreview = false }
+            }
+            .presentationBackground(.clear)
         }
         .navigationTitle(L("Testszenarien", "Test scenarios"))
         .navigationBarTitleDisplayMode(.inline)
@@ -107,6 +142,16 @@ struct TestScenariosView: View {
         .buttonStyle(.plain)
         .disabled(applying != nil)
         .accessibilityAddTraits(applied == scenario ? [.isSelected] : [])
+    }
+
+    /// Zwei Beispiel-Abzeichen mit echten Bildern (`badge-train25`, `badge-streak8`).
+    private static var sampleBadges: [AwardBadge] {
+        [
+            AwardBadge(id: "train25", title: L("Dranbleiber", "Regular"), detail: L("25 Trainings", "25 workouts"),
+                       material: .bronze, motif: .tally(groups: 1), label: "25", unlocked: true, progress: 1, progressText: ""),
+            AwardBadge(id: "streak8", title: L("Funke", "Spark"), detail: L("8 Wochen Serie", "8-week streak"),
+                       material: .bronze, motif: .flame(scale: 1), label: L("8 WOCHEN", "8 WEEKS"), unlocked: true, progress: 1, progressText: "")
+        ]
     }
 
     private func notice(_ text: String) -> some View {

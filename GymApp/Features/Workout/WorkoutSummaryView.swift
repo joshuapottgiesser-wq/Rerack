@@ -3,6 +3,8 @@
 //
 //  Abschluss-Bildschirm nach dem Training: XP zählen hoch, Level-Fortschritt, Rekorde, Streak
 //  und bei Muscle Memory die Comeback-Aufschlüsselung (Variante D).
+//  Neu freigeschaltete Abzeichen ploppen nach dem XP-Hochzählen als Karte auf (`BadgeUnlockView`, 04.11.2026);
+//  Antippen schließt, der Abschluss bleibt darunter unverändert.
 //
 
 import SwiftUI
@@ -14,6 +16,11 @@ struct WorkoutSummaryView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
+    /// XP fertig hochgezählt: Erst dann kommt das Abzeichen-Pop-up, sonst überdeckt es den XP-Moment.
+    @State private var countDone = false
+    @State private var badgesClosed = false
+
+    private var showsBadges: Bool { countDone && !badgesClosed && !summary.newBadges.isEmpty }
 
     var body: some View {
         let costBefore = XP.cost(ofLevel: summary.levelBefore)
@@ -147,6 +154,14 @@ struct WorkoutSummaryView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
         }
+        .overlay {
+            if showsBadges {
+                BadgeUnlockView(badges: summary.newBadges) {
+                    withAnimation(Motion.easeOut(0.2)) { badgesClosed = true }
+                }
+                .transition(.opacity)
+            }
+        }
         .task {
             await countUp()
         }
@@ -268,6 +283,7 @@ struct WorkoutSummaryView: View {
         let target = summary.xpGained
         if reduceMotion || target == 0 {
             shown = target
+            countDone = true
             return
         }
         let steps = 40
@@ -281,5 +297,9 @@ struct WorkoutSummaryView: View {
             }
         }
         Haptics.success()
+        // Kurz durchatmen, damit die XP-Zahl ankommt, bevor ein Abzeichen darüber erscheint.
+        try? await Task.sleep(for: .milliseconds(350))
+        if Task.isCancelled { return }
+        countDone = true
     }
 }

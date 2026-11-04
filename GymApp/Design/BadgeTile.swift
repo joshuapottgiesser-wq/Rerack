@@ -4,7 +4,8 @@
 //  Ein Abzeichen mit Name und Fortschritt, in „Erfolge“ und im Schmiede-Moment nach dem Import.
 //  Gesperrt: grau, füllt sich von unten bis zum Fortschritt, darunter Balken und „62 / 150“.
 //  Wird `showUnlocked` wahr, wird das Abzeichen geschmiedet: kurzes Aufglühen, Federn von 94 % auf volle
-//  Größe, ein Ring und Funken laufen nach außen.
+//  Größe, ein Ring und Funken laufen nach außen. Die Grafik mit dem Effekt steckt seit 04.11.2026 in
+//  `ForgingBadgeArt` (weiter unten), damit das Pop-up im Abschluss (`BadgeUnlockView`) sie mitnutzt.
 //  Bewegung nach Emil Kowalskis Skill `animate` (Werte aus `Motion`); mit „Bewegung reduzieren“ nur der
 //  Farbwechsel.
 //
@@ -20,8 +21,6 @@ struct BadgeTile: View {
     /// Dauerhafte Bewegung (Holo, Glut) erlauben.
     var live = true
     var showsProgress = true
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 6) {
@@ -68,6 +67,26 @@ struct BadgeTile: View {
     }
 
     private var art: some View {
+        ForgingBadgeArt(badge: badge, showUnlocked: showUnlocked, size: size, live: live)
+    }
+}
+
+/// Grafik eines Abzeichens mit Schmiede-Effekt, ohne Texte. Geteilt von `BadgeTile` („Erfolge“, Import) und
+/// `BadgeUnlockView` (Pop-up im Abschluss, 04.11.2026). Wird `showUnlocked` wahr, glüht das Abzeichen kurz auf,
+/// federt von 94 % auf volle Größe (Feder kommt vom Aufrufer, `Motion.alive`), Ring und Funken laufen nach
+/// außen. Mit „Bewegung reduzieren“ nur der Farbwechsel.
+struct ForgingBadgeArt: View {
+    let badge: AwardBadge
+    let showUnlocked: Bool
+    var size: CGFloat = 84
+    /// Dauerhafte Bewegung (Holo, Glut) erlauben.
+    var live = true
+    /// Schloss unten rechts, solange es grau ist. Im Pop-up aus, dort ist es schon verdient.
+    var showsLock = true
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         ZStack {
             burst
             BadgeArt(badge: badge, size: size, live: live && showUnlocked)
@@ -94,7 +113,7 @@ struct BadgeTile: View {
                 }
                 .shadow(color: showUnlocked ? badge.material.glow.opacity(0.45) : .clear, radius: 10, y: 6)
 
-            if !showUnlocked {
+            if showsLock && !showUnlocked {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(Theme.muted)
