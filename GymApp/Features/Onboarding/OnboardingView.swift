@@ -38,11 +38,22 @@ struct OnboardingView: View {
     @State private var arrivedXP: Int?
     /// Lässt die „+50 XP“-Kapsel kurz nach dem Wechsel auf Schritt 3 aufploppen.
     @State private var showGoalPill = false
+    /// Wochenziel, solange man im Schritt noch auf Plus und Minus tippt. Erst beim Verlassen des Schritts
+    /// wird es gespeichert (Joshi, 04.11.2026: Das Zählen ruckelte stark). Jede Änderung an `weeklyGoal`
+    /// lässt Heute, Statistik und Erfolge hinter der Einführung den ganzen XP-Verlauf neu berechnen,
+    /// weil das Wochenziel im Schlüssel von `ProgressCache` steckt.
+    @State private var goalDraft: Int
 
     static let doneKey = "onboardingDone"
     private let stepCount = 4
     private let nameStepIndex = 1
     private let goalStepIndex = 2
+
+    init(onFinish: @escaping () -> Void) {
+        self.onFinish = onFinish
+        let stored = UserDefaults.standard.object(forKey: "weeklyGoal") as? Int ?? 3
+        _goalDraft = State(initialValue: min(7, max(1, stored)))
+    }
 
     private var displayName: String { UserProfile.display(userName) }
 
@@ -179,6 +190,7 @@ struct OnboardingView: View {
 
     private func go(to newStep: Int) {
         nameFocused = false
+        if step == goalStepIndex { saveGoal() }
         forward = newStep > step
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.3)) {
             step = newStep
@@ -188,6 +200,7 @@ struct OnboardingView: View {
     /// Letzter Schritt: Einführung abhaken und das Abzeichen „Angekommen“ aufploppen lassen.
     /// Geschlossen wird erst über den Knopf im Abzeichen.
     private func finish() {
+        saveGoal()
         onboardingDone = true
         let isNew = StarterStep.intro.complete()
         arrivedXP = isNew ? StarterStep.intro.xp : nil
@@ -367,24 +380,24 @@ struct OnboardingView: View {
                         Image(systemName: "minus")
                     }
                     .buttonStyle(IconCircleButtonStyle(size: 56))
-                    .disabled(weeklyGoal <= 1)
-                    .opacity(weeklyGoal <= 1 ? 0.35 : 1)
+                    .disabled(goalDraft <= 1)
+                    .opacity(goalDraft <= 1 ? 0.35 : 1)
                     .accessibilityLabel(L("Weniger", "Fewer"))
 
                     VStack(spacing: 0) {
-                        Text("\(weeklyGoal)")
+                        Text("\(goalDraft)")
                             .font(AppFont.number(96))
                             .foregroundStyle(Theme.fg)
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text(weeklyGoal == 1 ? L("Training pro Woche", "workout per week") : L("Trainings pro Woche", "workouts per week"))
+                        Text(goalDraft == 1 ? L("Training pro Woche", "workout per week") : L("Trainings pro Woche", "workouts per week"))
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                     }
                     .frame(minWidth: 150)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(L("Wochenziel", "Weekly goal"))
-                    .accessibilityValue(weeklyGoal == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(weeklyGoal) Trainings pro Woche", "\(weeklyGoal) workouts per week"))
+                    .accessibilityValue(goalDraft == 1 ? L("1 Training pro Woche", "1 workout per week") : L("\(goalDraft) Trainings pro Woche", "\(goalDraft) workouts per week"))
                     .accessibilityAdjustableAction { direction in
                         switch direction {
                         case .increment: changeGoal(by: 1)
@@ -399,8 +412,8 @@ struct OnboardingView: View {
                         Image(systemName: "plus")
                     }
                     .buttonStyle(IconCircleButtonStyle(size: 56))
-                    .disabled(weeklyGoal >= 7)
-                    .opacity(weeklyGoal >= 7 ? 0.35 : 1)
+                    .disabled(goalDraft >= 7)
+                    .opacity(goalDraft >= 7 ? 0.35 : 1)
                     .accessibilityLabel(L("Mehr", "More"))
                 }
                 .frame(maxWidth: .infinity)
@@ -426,7 +439,7 @@ struct OnboardingView: View {
     /// Einordnung des Wochenziels mit einem passenden Aufbau. Faustregel dahinter: jede Muskelgruppe
     /// etwa zweimal pro Woche. Die genannten Vorlagen liegen unter „Training starten“ (`SeedData.templates`).
     private var goalHint: String {
-        switch weeklyGoal {
+        switch goalDraft {
         case 1:
             return L("Ein guter Anfang. Mach daraus ein Ganzkörper-Training, dann ist jeder Muskel dabei. Aus 1 werden oft schnell 2.",
                      "A good start. Make it a full-body session so every muscle gets work. One often turns into two.")
@@ -448,12 +461,17 @@ struct OnboardingView: View {
         }
     }
 
+    /// Schreibt das Wochenziel nur, wenn es sich geändert hat. So rechnen die Ansichten dahinter höchstens einmal neu.
+    private func saveGoal() {
+        if weeklyGoal != goalDraft { weeklyGoal = goalDraft }
+    }
+
     private func changeGoal(by delta: Int) {
-        let next = min(7, max(1, weeklyGoal + delta))
-        guard next != weeklyGoal else { return }
+        let next = min(7, max(1, goalDraft + delta))
+        guard next != goalDraft else { return }
         Haptics.tap()
         withAnimation(reduceMotion ? nil : .snappy) {
-            weeklyGoal = next
+            goalDraft = next
         }
     }
 
