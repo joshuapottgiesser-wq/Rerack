@@ -1,7 +1,7 @@
 //
 //  ExerciseGuide.swift
 //
-//  Technik-Anleitungen zu den 20 Übungen der Bibliothek: Fotos (Start und Ende) plus Hinweise
+//  Technik-Anleitungen zu den 25 Übungen der Bibliothek: Fotos (Start und Ende) plus Hinweise
 //  und typische Fehler auf Deutsch und Englisch. Eigene und importierte Übungen haben keine Anleitung.
 //
 
@@ -109,6 +109,16 @@ struct ExerciseGuide {
             ("Weit nach hinten kippen und mit Schwung ziehen", "Leaning far back and swinging"),
             ("Nur mit den Armen ziehen", "Pulling only with your arms")
         ]),
+        "T-Bar-Rudern": g("tbarrudern", cues: [
+            ("Rücken gerade, Brust raus, Bauch fest", "Back straight, chest up, brace your core"),
+            ("Griffe zur unteren Brust ziehen", "Pull the handles to your lower chest"),
+            ("Oben die Schulterblätter zusammenziehen", "Squeeze your shoulder blades at the top"),
+            ("Kontrolliert ablassen, Arme strecken", "Lower under control until your arms are straight")
+        ], mistakes: [
+            ("Schwung aus Hüfte oder Beinen", "Using momentum from your hips or legs"),
+            ("Runder Rücken", "Rounding your back"),
+            ("Schultern ziehen zu den Ohren", "Shrugging toward your ears")
+        ]),
         "Face Pulls": g("facepulls", cues: [
             ("Seilzug etwa auf Stirnhöhe einstellen", "Set the cable at about forehead height"),
             ("Zum Gesicht ziehen, Hände auseinander, Ellbogen hoch", "Pull to your face, hands apart, elbows high"),
@@ -179,6 +189,16 @@ struct ExerciseGuide {
             ("Gewicht unten fallen lassen", "Letting the weight drop at the bottom"),
             ("Mit Schwung statt mit den Beinbeugern ziehen", "Using momentum instead of your hamstrings")
         ]),
+        "Beinstrecker": g("beinstrecker", cues: [
+            ("Knie auf Höhe der Drehachse, Polster vorne über dem Knöchel", "Knees in line with the pivot, roller just above your ankles"),
+            ("Rücken an die Lehne, Griffe festhalten", "Back against the pad, hold the handles"),
+            ("Strecken bis fast gerade, oben kurz anspannen", "Extend until almost straight, squeeze at the top"),
+            ("Langsam ablassen", "Lower slowly")
+        ], mistakes: [
+            ("Gewicht mit Schwung hochtreten", "Kicking the weight up"),
+            ("Po hebt vom Sitz ab", "Lifting your glutes off the seat"),
+            ("Unten das Gewicht abstellen", "Resting the weight at the bottom")
+        ]),
         "Schulterdrücken": g("schulterdruecken", cues: [
             ("Rücken an der Lehne, Bauch fest", "Back against the pad, brace your core"),
             ("Start: Hanteln auf Schulterhöhe, Unterarme senkrecht", "Start with dumbbells at shoulder height, forearms vertical"),
@@ -188,6 +208,26 @@ struct ExerciseGuide {
             ("Hohlkreuz beim Drücken", "Arching your lower back"),
             ("Hanteln oben zusammenschlagen", "Clanking the dumbbells at the top"),
             ("Nicht tief genug ablassen", "Not lowering far enough")
+        ]),
+        "Scottcurls": g("scottcurls", cues: [
+            ("Oberarme ganz aufs Polster, Achseln an die Kante", "Upper arms flat on the pad, armpits at the edge"),
+            ("Stange im Unterhandgriff, schulterbreit", "Underhand grip, shoulder width"),
+            ("Hoch bis kurz vor senkrecht, Bizeps fest anspannen", "Curl up to just short of vertical and squeeze"),
+            ("Langsam ablassen, unten fast ganz strecken", "Lower slowly and almost fully straighten")
+        ], mistakes: [
+            ("Ellbogen heben vom Polster ab", "Elbows lifting off the pad"),
+            ("Unten fallen lassen und abfedern", "Dropping and bouncing at the bottom"),
+            ("Oberkörper zieht mit", "Pulling with your upper body")
+        ]),
+        "Hammercurls": g("hammercurls", cues: [
+            ("Hanteln im neutralen Griff, Daumen zeigen nach vorne", "Neutral grip, thumbs pointing forward"),
+            ("Ellbogen bleiben seitlich am Körper", "Keep your elbows at your sides"),
+            ("Hoch bis Schulterhöhe, Griff bleibt neutral", "Curl to shoulder height, grip stays neutral"),
+            ("Kontrolliert ablassen", "Lower under control")
+        ], mistakes: [
+            ("Schwung aus dem Rücken", "Swinging with your back"),
+            ("Ellbogen wandern nach vorne", "Elbows drifting forward"),
+            ("Handgelenke knicken ab", "Bending your wrists")
         ]),
         "Seitheben": g("seitheben", cues: [
             ("Leichtes Gewicht, Ellbogen minimal gebeugt", "Light weight, elbows slightly bent"),
@@ -218,6 +258,16 @@ struct ExerciseGuide {
             ("Ellbogen wandern nach vorne und hinten", "Elbows moving back and forth"),
             ("Mit dem Oberkörper nach unten drücken", "Pushing down with your body"),
             ("Zu schwer, dann fehlt die volle Streckung", "Too heavy to fully straighten")
+        ]),
+        "Trizepsstrecken über Kopf": g("trizepsueberkopf", cues: [
+            ("Rücken zum Kabelzug, Seil hinter dem Kopf", "Back to the cable, rope behind your head"),
+            ("Oberarme neben dem Kopf, zeigen nach vorne oben", "Upper arms beside your head, pointing forward and up"),
+            ("Nur die Unterarme strecken, oben kurz halten", "Extend only your forearms, pause at the top"),
+            ("Unten tief dehnen, Bauch fest", "Get a deep stretch at the bottom, brace your core")
+        ], mistakes: [
+            ("Ellbogen gehen weit auseinander", "Elbows flaring wide"),
+            ("Hohlkreuz statt fester Bauch", "Arching your lower back"),
+            ("Oberarme bewegen sich mit", "Moving your upper arms")
         ]),
         "Plank": g("plank", labels: (de: ["Aufbauen", "Halten"], en: ["Set up", "Hold"]), cues: [
             ("Ellbogen unter den Schultern", "Elbows under your shoulders"),

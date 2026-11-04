@@ -236,21 +236,21 @@ enum StalledLifts {
         ("row|rudern", [
             Variant(de: "Kurzhantelrudern", en: "Dumbbell Row"),
             Variant(de: "Rudern am Kabelzug", en: "Seated Cable Row"),
-            Variant(de: "T-Bar-Rudern", en: "T-Bar Row"),
+            .library("T-Bar-Rudern"),
             Variant(de: "Brustgestütztes Rudern", en: "Chest-Supported Row"),
             .library("Langhantelrudern")
         ]),
         ("tricep|trizeps|pushdown|skull|french press", [
-            Variant(de: "Trizepsdrücken über Kopf", en: "Overhead Triceps Extension"),
+            .library("Trizepsstrecken über Kopf"),
             Variant(de: "Skullcrusher", en: "Skull Crusher"),
             Variant(de: "Enges Bankdrücken", en: "Close-Grip Bench Press"),
             .library("Trizepsdrücken")
         ]),
         ("curl|bizeps", [
-            Variant(de: "Hammercurls", en: "Hammer Curl"),
+            .library("Hammercurls"),
             Variant(de: "Schrägbank-Curls", en: "Incline Dumbbell Curl"),
             Variant(de: "Curls am Kabelzug", en: "Cable Curl"),
-            Variant(de: "Scottcurls", en: "Preacher Curl"),
+            .library("Scottcurls"),
             .library("Bizepscurls")
         ])
     ]
