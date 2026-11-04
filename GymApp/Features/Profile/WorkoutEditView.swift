@@ -18,10 +18,13 @@ struct WorkoutEditView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var finished: [Workout]
 
     @State private var showPicker = false
+    /// Rückfrage zum Löschen klappt direkt am Knopf auf. Der System-Dialog erschien unter iOS 26
+    /// oben am Bildschirm, obwohl er am Knopf hing (Joshi, 04.11.2026).
     @State private var confirmDelete = false
     @State private var isDeleting = false
 
@@ -30,6 +33,7 @@ struct WorkoutEditView: View {
 
         ZStack {
             GlowBackground()
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     generalCard
@@ -58,21 +62,9 @@ struct WorkoutEditView: View {
                     }
                     .buttonStyle(.plain)
 
-                    Button(role: .destructive) {
-                        confirmDelete = true
-                    } label: {
-                        Label(L("Training löschen", "Delete workout"), systemImage: "trash")
-                            .font(.system(size: 15, weight: .bold))
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    // Dialog direkt am Knopf, damit er dort aufploppt und nicht oben am Bildschirm.
-                    .confirmationDialog(L("Training löschen?", "Delete workout?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button(L("Löschen", "Delete"), role: .destructive) { deleteWorkout() }
-                        Button(L("Abbrechen", "Cancel"), role: .cancel) {}
-                    } message: {
-                        Text(L("Das Training und alle Sätze werden endgültig entfernt.", "The workout and all its sets will be removed permanently."))
-                    }
-                    .padding(.top, 8)
+                    deleteSection
+                        .id(Self.deleteAnchor)
+                        .padding(.top, 8)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -80,6 +72,14 @@ struct WorkoutEditView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.hidden)
+            .onChange(of: confirmDelete) { _, open in
+                // Aufgeklappte Rückfrage ganz zeigen, auch wenn der Knopf am unteren Rand stand.
+                guard open else { return }
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    proxy.scrollTo(Self.deleteAnchor, anchor: .bottom)
+                }
+            }
+            }
         }
         .navigationTitle(L("Training bearbeiten", "Edit workout"))
         .navigationBarTitleDisplayMode(.inline)
@@ -99,6 +99,64 @@ struct WorkoutEditView: View {
         }
         .onDisappear {
             finalize()
+        }
+    }
+
+    // MARK: Löschen
+
+    private static let deleteAnchor = "deleteWorkout"
+
+    /// Knopf „Training löschen“. Antippen klappt an derselben Stelle die Rückfrage auf.
+    @ViewBuilder
+    private var deleteSection: some View {
+        if confirmDelete {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L("Training löschen?", "Delete workout?"))
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(Theme.fg)
+                    Text(L("Das Training und alle Sätze werden endgültig entfernt.", "The workout and all its sets will be removed permanently."))
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 10) {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .snappy) { confirmDelete = false }
+                    } label: {
+                        Text(L("Abbrechen", "Cancel"))
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(Theme.fg)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.track))
+                            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(role: .destructive) {
+                        deleteWorkout()
+                    } label: {
+                        Label(L("Löschen", "Delete"), systemImage: "trash")
+                            .font(.system(size: 15, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.red))
+                            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .glassCard(padding: 16)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+        } else {
+            Button(role: .destructive) {
+                withAnimation(reduceMotion ? nil : .snappy) { confirmDelete = true }
+            } label: {
+                Label(L("Training löschen", "Delete workout"), systemImage: "trash")
+                    .font(.system(size: 15, weight: .bold))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .transition(.opacity)
         }
     }
 

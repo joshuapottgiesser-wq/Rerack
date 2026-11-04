@@ -4,6 +4,12 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 04.11.2026
 
+**Training löschen: Rückfrage direkt am Knopf (Joshi: Der Löschen-Knopf erschien oben am Bildschirm statt beim Eintrag; ungetestet, Branch `fix/onboarding-goal-lag`, Code-Stand 04.11.2026, 13:59):**
+- **Wo:** Verlauf → Training → Bearbeiten → ganz unten „Training löschen“ (`WorkoutEditView`).
+- **Vorher:** System-Dialog (`confirmationDialog`), schon seit 24.10.2026 am Knopf verankert, unter iOS 26 trotzdem oben am Bildschirm.
+- **Jetzt:** Antippen klappt an derselben Stelle eine Karte auf: „Training löschen?“, Hinweis „Das Training und alle Sätze werden endgültig entfernt.“, daneben „Abbrechen“ (neutral) und „Löschen“ (rot, Papierkorb). Die Ansicht scrollt so weit, dass die Karte ganz zu sehen ist. Mit „Bewegung reduzieren“ nur Einblenden. Das Löschen selbst läuft wie vorher (`onDelete` → `WorkoutDetailView`).
+- **Prüfen:** hell und dunkel, Englisch; Karte erscheint am Knopf, Abbrechen klappt zurück, Löschen entfernt das Training und springt zurück in den Verlauf; XP und Rekorde danach stimmen; mit großer Schrift passen beide Knöpfe nebeneinander.
+
 **Onboarding: Wochenziel ruckelt nicht mehr beim Tippen (Joshi: „laggt übel krass“; ungetestet, Branch `fix/onboarding-goal-lag`, Code-Stand 04.11.2026, 13:56):**
 - **Ursache:** Plus und Minus haben `weeklyGoal` (`@AppStorage`) bei jedem Tipp sofort geschrieben. Das Wochenziel steckt im Schlüssel von `ProgressCache.engine`, deshalb haben Heute, Statistik und Erfolge hinter der Einführung (und die Einstellungen, wenn sie von dort geöffnet wurde) bei jedem Tipp den ganzen XP-Verlauf neu berechnet, mit allen Strong-Trainings, und das auch noch innerhalb der Animation.
 - **Fix:** `OnboardingView` zählt jetzt in einem eigenen Zwischenstand (`goalDraft`, startet mit dem gespeicherten Ziel) und schreibt `weeklyGoal` erst beim Verlassen des Schritts (Weiter oder Zurück) bzw. bei „Los geht’s“, und nur wenn sich die Zahl geändert hat. Es wird also höchstens einmal neu gerechnet, beim ersten Durchlauf zusammen mit den +50 XP fürs Wochenziel. Sonst nichts geändert.
