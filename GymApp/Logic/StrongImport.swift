@@ -320,12 +320,14 @@ enum StrongImport {
         "romanian deadlift (barbell)": "Rumänisches Kreuzheben",
         "deadlift (barbell)": "Kreuzheben",
         "standing calf raise (machine)": "Wadenheben", "seated calf raise (machine)": "Wadenheben",
+        "lying leg curl (machine)": "Beinbeuger", "seated leg curl (machine)": "Beinbeuger", "leg curl (machine)": "Beinbeuger",
         "overhead press (dumbbell)": "Schulterdrücken", "seated overhead press (dumbbell)": "Schulterdrücken",
         "shoulder press (dumbbell)": "Schulterdrücken",
         "lateral raise (dumbbell)": "Seitheben",
         "bicep curl (dumbbell)": "Bizepscurls",
         "triceps pushdown (cable - straight bar)": "Trizepsdrücken", "triceps pushdown (cable - rope)": "Trizepsdrücken",
-        "plank": "Plank"
+        "plank": "Plank",
+        "cable crunch": "Kabel-Crunches"
     ]
 
     static func targetName(for strongName: String) -> String {

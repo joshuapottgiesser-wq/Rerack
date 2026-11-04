@@ -379,7 +379,7 @@ struct DashboardView: View {
                 .statExpandable(.calendar, source: "card-calendar", in: statZoom, selection: $detail)
         case .muscles:
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze · Ziel \(MuscleBalanceList.target)", "Working sets · goal \(MuscleBalanceList.target)"))
+                SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze · Zielbereich", "Working sets · target range"))
                 MuscleBalanceList(sets: engine.muscleSetsThisWeek)
             }
             .glassCard(padding: 14)

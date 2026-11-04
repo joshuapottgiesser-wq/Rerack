@@ -1,7 +1,7 @@
 //
 //  ExerciseGuide.swift
 //
-//  Technik-Anleitungen zu den 18 Übungen der Bibliothek: Fotos (Start und Ende) plus Hinweise
+//  Technik-Anleitungen zu den 20 Übungen der Bibliothek: Fotos (Start und Ende) plus Hinweise
 //  und typische Fehler auf Deutsch und Englisch. Eigene und importierte Übungen haben keine Anleitung.
 //
 
@@ -169,6 +169,16 @@ struct ExerciseGuide {
             ("Mit den Knien mitfedern", "Bouncing with your knees"),
             ("Oben nicht ganz hochkommen", "Not rising all the way")
         ]),
+        "Beinbeuger": g("beinbeuger", cues: [
+            ("Knie knapp hinter der Polsterkante, Polster über der Ferse", "Knees just past the pad edge, roller above your heels"),
+            ("Hüfte fest aufs Polster drücken, Griffe halten", "Press your hips into the pad and hold the handles"),
+            ("Fersen Richtung Po ziehen, oben kurz halten", "Curl your heels toward your glutes, pause at the top"),
+            ("Langsam ablassen, unten fast ganz strecken", "Lower slowly and almost fully straighten at the bottom")
+        ], mistakes: [
+            ("Hüfte hebt vom Polster ab", "Hips lifting off the pad"),
+            ("Gewicht unten fallen lassen", "Letting the weight drop at the bottom"),
+            ("Mit Schwung statt mit den Beinbeugern ziehen", "Using momentum instead of your hamstrings")
+        ]),
         "Schulterdrücken": g("schulterdruecken", cues: [
             ("Rücken an der Lehne, Bauch fest", "Back against the pad, brace your core"),
             ("Start: Hanteln auf Schulterhöhe, Unterarme senkrecht", "Start with dumbbells at shoulder height, forearms vertical"),
@@ -218,6 +228,16 @@ struct ExerciseGuide {
             ("Hüfte hängt durch", "Hips sagging"),
             ("Po zu hoch", "Hips too high"),
             ("Kopf hängt nach unten", "Head dropping")
+        ]),
+        "Kabel-Crunches": g("kabelcrunch", cues: [
+            ("Kniend vor dem Kabelzug, Seil neben dem Kopf halten", "Kneel facing the cable, hold the rope beside your head"),
+            ("Hüfte bleibt ruhig, nur der Oberkörper rollt ein", "Keep your hips still, only your torso curls down"),
+            ("Rippen Richtung Becken ziehen, Ellbogen zu den Knien", "Pull your ribs toward your pelvis, elbows toward your knees"),
+            ("Kontrolliert zurück, bis der Bauch gedehnt ist", "Return under control until your abs are stretched")
+        ], mistakes: [
+            ("Mit den Armen ziehen statt mit dem Bauch", "Pulling with your arms instead of your abs"),
+            ("Po setzt sich auf die Fersen: dann arbeitet die Hüfte", "Sitting back onto your heels: your hips do the work"),
+            ("Rücken bleibt gerade und rollt nicht ein", "Keeping your back flat instead of curling")
         ])
     ]
 }

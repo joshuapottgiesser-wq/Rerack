@@ -416,7 +416,7 @@ struct StatDetailView: View {
 
         let week = showLastWeek ? engine.weeksBack(2)[0] : engine.currentWeekStart
         VStack(alignment: .leading, spacing: 18) {
-            SectionTitle(title: L("Arbeitssätze", "Working sets"), detail: L("Ziel \(MuscleBalanceList.target) pro Muskel", "Goal \(MuscleBalanceList.target) per muscle"))
+            SectionTitle(title: L("Arbeitssätze", "Working sets"), detail: L("Zielbereich pro Muskel", "Target range per muscle"))
             MuscleBalanceList(sets: engine.muscleSets(inWeekOf: week))
         }
         .glassCard(padding: 16)

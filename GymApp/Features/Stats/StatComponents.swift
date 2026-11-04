@@ -185,55 +185,109 @@ struct TrainingHeatmap: View {
 
 // MARK: - Muskelbalance
 
-/// Arbeitssätze pro Muskelgruppe gegen das Ziel, eine Zeile pro Muskel.
+/// Arbeitssätze pro Muskelgruppe gegen einen Zielbereich, gestaffelt nach Größe der Muskelgruppe
+/// (Joshi, 04.11.2026, statt eines Ziels von 10 für alle): Rücken und Beine am höchsten, dann Brust,
+/// dann Arme, dann Schultern und Core. Gezählt werden nur direkte Sätze (eine Muskelgruppe pro Übung),
+/// Schultern, Arme und Core bekommen über die Grundübungen zusätzlich viel indirekt mit.
+/// Quellen und Grenzen: `docs/ENTSCHEIDUNGEN.md` → Muskelbalance.
 struct MuscleBalanceList: View {
-    static let target = 10
+    struct Tier {
+        let muscles: [String]
+        let range: ClosedRange<Int>
+    }
+
+    /// Stufen von oben nach unten, so werden die Zeilen auch angezeigt.
+    static let tiers: [Tier] = [
+        Tier(muscles: ["Rücken", "Beine"], range: 12...18),
+        Tier(muscles: ["Brust"], range: 10...16),
+        Tier(muscles: ["Arme"], range: 8...14),
+        Tier(muscles: ["Schultern", "Rumpf"], range: 6...12)
+    ]
+
+    /// Zielbereich einer Muskelgruppe. Unbekannte Gruppen bekommen den untersten Bereich.
+    static func range(for muscle: String) -> ClosedRange<Int> {
+        tiers.first { $0.muscles.contains(muscle) }?.range ?? tiers[tiers.count - 1].range
+    }
 
     let sets: [String: Int]
 
     var body: some View {
-        let maxScale = Double(max(16, sets.values.max() ?? 0))
+        let topMax = Self.tiers.map(\.range.upperBound).max() ?? 18
+        let maxScale = Double(max(topMax + 2, sets.values.max() ?? 0))
 
-        ForEach(SeedData.muscles, id: \.self) { muscle in
-            let count = sets[muscle] ?? 0
-            let status = Self.status(count)
-            HStack(spacing: 8) {
-                Text(Names.show(muscle))
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(width: 78, alignment: .leading)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.track)
-                        Capsule()
-                            .fill(status.color)
-                            .frame(width: max(0, geo.size.width * Double(count) / maxScale))
-                        Rectangle()
-                            .fill(Theme.fg)
-                            .frame(width: 2, height: 18)
-                            .offset(x: geo.size.width * Double(Self.target) / maxScale - 1)
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(Self.tiers.enumerated()), id: \.offset) { index, tier in
+                if index > 0 {
+                    Rectangle()
+                        .fill(Theme.track)
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
                 }
-                .frame(height: 10)
-                Text("\(count)")
-                    .font(.system(size: 14, weight: .heavy))
-                    .monospacedDigit()
-                    .frame(width: 26, alignment: .trailing)
-                Text(status.label)
-                    .font(.system(size: 11, weight: .heavy))
-                    .foregroundStyle(status.ink)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(status.soft))
-                    .frame(width: 76, alignment: .trailing)
+                ForEach(tier.muscles, id: \.self) { muscle in
+                    row(muscle: muscle, range: tier.range, maxScale: maxScale)
+                }
             }
-            .foregroundStyle(Theme.fg)
-            .accessibilityElement(children: .combine)
         }
     }
 
-    private static func status(_ count: Int) -> (label: String, color: Color, soft: Color, ink: Color) {
-        if count >= target { return (L("im Ziel", "on target"), Theme.data, Theme.goodSoft, Theme.good) }
-        if count >= target - 2 { return (L("knapp", "close"), Theme.data, Theme.track, Theme.fg) }
+    private func row(muscle: String, range: ClosedRange<Int>, maxScale: Double) -> some View {
+        let count = sets[muscle] ?? 0
+        let status = Self.status(count, range: range)
+        return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Names.show(muscle))
+                    .font(.system(size: 14, weight: .semibold))
+                Text("\(range.lowerBound)–\(range.upperBound)")
+                    .font(.system(size: 11, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(width: 78, alignment: .leading)
+            GeometryReader { geo in
+                let x = { (value: Int) in geo.size.width * Double(value) / maxScale }
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.track)
+                    // Zielbereich als helles Band auf der Spur.
+                    Rectangle()
+                        .fill(Theme.goodSoft)
+                        .frame(width: max(0, x(range.upperBound) - x(range.lowerBound)))
+                        .offset(x: x(range.lowerBound))
+                    Capsule()
+                        .fill(status.color)
+                        .frame(width: max(0, x(count)))
+                    ForEach([range.lowerBound, range.upperBound], id: \.self) { bound in
+                        Rectangle()
+                            .fill(Theme.fg)
+                            .frame(width: 2, height: 18)
+                            .offset(x: x(bound) - 1)
+                    }
+                }
+            }
+            .frame(height: 10)
+            Text("\(count)")
+                .font(.system(size: 14, weight: .heavy))
+                .monospacedDigit()
+                .frame(width: 26, alignment: .trailing)
+            Text(status.label)
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(status.ink)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Capsule().fill(status.soft))
+                .frame(width: 76, alignment: .trailing)
+        }
+        .foregroundStyle(Theme.fg)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("\(Names.show(muscle)): \(count) Arbeitssätze, Ziel \(range.lowerBound) bis \(range.upperBound), \(status.label)",
+                              "\(Names.show(muscle)): \(count) working sets, goal \(range.lowerBound) to \(range.upperBound), \(status.label)"))
+    }
+
+    /// Über dem Bereich ist kein Fehler (mehr Sätze bringen laut Pelland 2024 weiter etwas, nur weniger),
+    /// deshalb neutral statt Warnfarbe.
+    private static func status(_ count: Int, range: ClosedRange<Int>) -> (label: String, color: Color, soft: Color, ink: Color) {
+        if count > range.upperBound { return (L("darüber", "above"), Theme.data, Theme.track, Theme.fg) }
+        if count >= range.lowerBound { return (L("im Ziel", "on target"), Theme.data, Theme.goodSoft, Theme.good) }
+        if count >= range.lowerBound - 2 { return (L("knapp", "close"), Theme.data, Theme.track, Theme.fg) }
         return (L("zu wenig", "too little"), Theme.gold, Theme.goldSoft, Theme.goldInk)
     }
 }

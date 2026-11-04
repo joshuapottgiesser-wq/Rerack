@@ -27,11 +27,13 @@ enum SeedData {
         ("Rumänisches Kreuzheben", "Beine", "Langhantel", 20),
         ("Kreuzheben", "Rücken", "Langhantel", 20),
         ("Wadenheben", "Beine", "Maschine", 30),
+        ("Beinbeuger", "Beine", "Maschine", 20),
         ("Schulterdrücken", "Schultern", "Kurzhantel", 8),
         ("Seitheben", "Schultern", "Kurzhantel", 4),
         ("Bizepscurls", "Arme", "Kurzhantel", 8),
         ("Trizepsdrücken", "Arme", "Kabelzug", 15),
-        ("Plank", "Rumpf", "Körpergewicht", 0)
+        ("Plank", "Rumpf", "Körpergewicht", 0),
+        ("Kabel-Crunches", "Rumpf", "Kabelzug", 20)
     ]
 
     static let muscles = ["Brust", "Rücken", "Beine", "Schultern", "Arme", "Rumpf"]
@@ -39,8 +41,10 @@ enum SeedData {
     static let templates: [(name: String, exercises: [String])] = [
         // Seit 27.10.2026 statt Push/Pull/Beine (Joshi): Ganzkörper A/B für 2–3 Trainings pro Woche,
         // Ober-/Unterkörper für 4. So wird jede Muskelgruppe zweimal pro Woche trainiert.
-        // Bessere und mehr Vorlagen kommen später.
-        ("Ganzkörper A", ["Kniebeuge", "Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Plank"]),
+        // Ganzkörper A seit 04.11.2026 (Joshi): zwei Beinübungen, Schrägbank statt Bankdrücken,
+        // Klimmzüge statt Rudern, Kabel-Crunches mit Gewicht statt Plank. Grundübungen zuerst.
+        // Bestehende Installationen bekommen das über `applyUpdates`.
+        ("Ganzkörper A", ["Kniebeuge", "Schrägbankdrücken", "Klimmzüge", "Schulterdrücken", "Beinbeuger", "Kabel-Crunches"]),
         ("Ganzkörper B", ["Rumänisches Kreuzheben", "Schrägbankdrücken", "Latzug", "Beinpresse", "Face Pulls"]),
         ("Oberkörper", ["Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Latzug", "Bizepscurls", "Trizepsdrücken"]),
         ("Unterkörper", ["Kniebeuge", "Rumänisches Kreuzheben", "Beinpresse", "Wadenheben", "Plank"])
@@ -57,8 +61,14 @@ enum SeedData {
     @MainActor
     static func seedIfNeeded(_ context: ModelContext) {
         let count = (try? context.fetchCount(FetchDescriptor<Exercise>())) ?? 0
-        guard count == 0 else { return }
+        if count == 0 {
+            seed(context)
+        }
+        applyUpdates(context)
+    }
 
+    @MainActor
+    private static func seed(_ context: ModelContext) {
         for entry in library {
             context.insert(Exercise(name: entry.name, muscle: entry.muscle, equipment: entry.equipment))
         }
@@ -69,6 +79,38 @@ enum SeedData {
         // (XP, Level, Abzeichen, Rekorde, vorbelegte Gewichte). Ein neuer Nutzer startet jetzt bei null.
         // Zum Ausprobieren mit Verlauf gibt es in Debug-Builds die Testszenarien.
         try? context.save()
+    }
+
+    // MARK: Updates für bestehende Installationen
+
+    /// Stand der Startdaten, bis zu dem `applyUpdates` schon gelaufen ist (UserDefaults).
+    private static let revisionKey = "seedRevision"
+
+    /// Bringt neue Standardübungen und geänderte Standardvorlagen einmalig auch auf bestehende Installationen,
+    /// ohne neue Schema-Version (nur neue Zeilen bzw. geänderte Werte). Eigene Übungen und von Hand
+    /// bearbeitete Vorlagen bleiben unangetastet: Eine Vorlage wird nur ersetzt, wenn sie noch genau der
+    /// alten Standardvorlage entspricht. Bei Neuinstallationen ist alles schon da, dann ändert sich nichts.
+    @MainActor
+    private static func applyUpdates(_ context: ModelContext) {
+        let defaults = UserDefaults.standard
+        let done = defaults.integer(forKey: revisionKey)
+        guard done < 1 else { return }
+
+        // Revision 1 (04.11.2026): Beinbeuger und Kabel-Crunches, neue Ganzkörper A.
+        let existing = Set(((try? context.fetch(FetchDescriptor<Exercise>())) ?? []).map { $0.name.lowercased() })
+        for entry in library where ["Beinbeuger", "Kabel-Crunches"].contains(entry.name) && !existing.contains(entry.name.lowercased()) {
+            context.insert(Exercise(name: entry.name, muscle: entry.muscle, equipment: entry.equipment))
+        }
+        let oldFullBodyA = ["Kniebeuge", "Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Plank"]
+        if let newFullBodyA = templates.first(where: { $0.name == "Ganzkörper A" })?.exercises {
+            let saved = (try? context.fetch(FetchDescriptor<WorkoutTemplate>())) ?? []
+            for template in saved where template.name == "Ganzkörper A" && template.exerciseNames == oldFullBodyA {
+                template.exerciseNames = newFullBodyA
+            }
+        }
+
+        try? context.save()
+        defaults.set(1, forKey: revisionKey)
     }
 
     static func roundToPlate(_ value: Double) -> Double {

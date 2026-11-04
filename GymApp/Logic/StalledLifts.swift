@@ -197,7 +197,7 @@ enum StalledLifts {
         ("romanian|rumänisch|\\brdl\\b|stiff", [
             .library("Kreuzheben"),
             Variant(de: "Good Mornings", en: "Good Morning"),
-            Variant(de: "Beinbeuger", en: "Leg Curl"),
+            .library("Beinbeuger"),
             Variant(de: "Hip Thrust", en: "Hip Thrust")
         ]),
         ("deadlift|kreuzheben", [

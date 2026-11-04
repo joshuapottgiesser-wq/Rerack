@@ -115,11 +115,13 @@ enum Names {
         "Rumänisches Kreuzheben": "Romanian Deadlift",
         "Kreuzheben": "Deadlift",
         "Wadenheben": "Calf Raise",
+        "Beinbeuger": "Leg Curl",
         "Schulterdrücken": "Shoulder Press",
         "Seitheben": "Lateral Raise",
         "Bizepscurls": "Biceps Curl",
         "Trizepsdrücken": "Triceps Pushdown",
         "Plank": "Plank",
+        "Kabel-Crunches": "Cable Crunch",
         // Muskelgruppen
         "Alle": "All",
         "Brust": "Chest",

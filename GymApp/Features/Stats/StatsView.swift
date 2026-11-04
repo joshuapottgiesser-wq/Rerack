@@ -317,7 +317,7 @@ struct StatsView: View {
 
     private func muscleCard(engine: ProgressEngine) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze diese Woche · Ziel \(MuscleBalanceList.target)", "Working sets this week · goal \(MuscleBalanceList.target)"))
+            SectionTitle(title: L("Muskelbalance", "Muscle balance"), detail: L("Arbeitssätze diese Woche · Zielbereich", "Working sets this week · target range"))
             MuscleBalanceList(sets: engine.muscleSetsThisWeek)
         }
         .glassCard(padding: 14)
