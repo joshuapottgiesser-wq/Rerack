@@ -645,3 +645,34 @@ struct SettingsButton: View {
         .accessibilityLabel(L("Einstellungen", "Settings"))
     }
 }
+
+/// App-Logo als Einstellungen-Knopf auf dem Heute-Tab (Joshi, 05.11.2026, ersetzt dort das Zahnrad).
+/// Die Scheibe ist selbst schon Glas, deshalb ohne zusätzlichen Glas-Kreis, nur mit Drück-Feedback.
+struct LogoSettingsButton: View {
+    @Environment(WorkoutCoordinator.self) private var coordinator
+
+    var body: some View {
+        Button {
+            Haptics.tap()
+            coordinator.showSettings = true
+        } label: {
+            Image("AppLogo")
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 40, height: 40)
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressScaleButtonStyle())
+        .accessibilityLabel(L("Einstellungen", "Settings"))
+    }
+}
+
+private struct PressScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}

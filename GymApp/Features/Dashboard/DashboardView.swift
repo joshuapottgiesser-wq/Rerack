@@ -294,19 +294,9 @@ struct DashboardView: View {
         .accessibilityLabel(L("Tipp des Tages: ", "Tip of the day: ") + DailyTips.tip())
     }
 
-    /// Oben: kleines Logo links, Einstellungen rechts, darunter Begrüßung und Datum (Joshi, 05.11.2026).
+    /// Begrüßung und Datum links, rechts das Logo als Einstellungen-Knopf statt des Zahnrads (Joshi, 05.11.2026).
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Image("AppLogo")
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 32, height: 32)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .accessibilityLabel(BuildInfo.appName)
-                Spacer()
-                SettingsButton()
-            }
+        HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 if !displayName.isEmpty {
                     Text(verbatim: "Hey \(displayName)")
@@ -319,6 +309,8 @@ struct DashboardView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.muted)
             }
+            Spacer()
+            LogoSettingsButton()
         }
     }
 
