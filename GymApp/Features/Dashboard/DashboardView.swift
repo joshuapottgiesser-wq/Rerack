@@ -57,6 +57,14 @@ struct DashboardView: View {
 
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
+                        } else if !workouts.isEmpty && widgets.contains(.week) {
+                            // Tipp des Tages statt „Noch X Trainings“ (Joshi, 05.11.2026): Das Wochen-Quadrat
+                            // darunter zeigt den Stand schon. Ohne Quadrat bleibt der Satz unten als Ersatz.
+                            dailyTip
+
+                            if isRestDay(engine: engine, remaining: remaining) {
+                                restDayLine
+                            }
                         } else {
                             Text(workouts.isEmpty ? starterHeadline : headline(remaining: remaining))
                                 // Mit Begrüßung darüber eine Stufe kleiner, damit nicht zwei gleich große Titel stehen.
@@ -65,9 +73,7 @@ struct DashboardView: View {
                                 .fixedSize(horizontal: false, vertical: true)
 
                             if isRestDay(engine: engine, remaining: remaining) {
-                                Text(L("Ruhetag. Deine Muskeln wachsen jetzt.", "Rest day. Your muscles are growing now."))
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(Theme.muted)
+                                restDayLine
                             }
                         }
 
@@ -230,8 +236,42 @@ struct DashboardView: View {
             .accessibilityHidden(true)
     }
 
+    private var restDayLine: some View {
+        Text(L("Ruhetag. Deine Muskeln wachsen jetzt.", "Rest day. Your muscles are growing now."))
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+    }
+
+    /// Tipp des Tages, wechselt um Mitternacht (`DailyTips`). Bewusst klein, die Hauptsache bleibt das Wochen-Quadrat.
+    private var dailyTip: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "lightbulb.fill")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(Theme.ember)
+                .accessibilityHidden(true)
+            Text(DailyTips.tip())
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.fg)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("Tipp des Tages: ", "Tip of the day: ") + DailyTips.tip())
+    }
+
+    /// Oben: kleines Logo links, Einstellungen rechts, darunter Begrüßung und Datum (Joshi, 05.11.2026).
     private var header: some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image("AppLogo")
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 32, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityLabel(BuildInfo.appName)
+                Spacer()
+                SettingsButton()
+            }
             VStack(alignment: .leading, spacing: 1) {
                 if !displayName.isEmpty {
                     Text(verbatim: "Hey \(displayName)")
@@ -244,8 +284,6 @@ struct DashboardView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.muted)
             }
-            Spacer()
-            SettingsButton()
         }
     }
 

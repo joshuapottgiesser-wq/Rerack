@@ -2,6 +2,14 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 05.11.2026
+
+**Heute-Tab: Logo oben links und Tipp des Tages (Joshi; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:03):**
+- **Logo:** Oben links klein das App-Logo (R-Glas-Scheibe aus `design/icon/r-glasscheibe/quelle-higgsfield-2048.png`, Rand leicht beschnitten, 32 pt als @2x/@3x im neuen Asset `AppLogo`), abgerundet wie ein kleines App-Icon. Rechts in derselben Zeile der Einstellungen-Knopf, Begrüßung und Datum rutschen darunter. VoiceOver liest den App-Namen.
+- **Tipp des Tages:** Statt „Noch X Trainings bis zu deinem Wochenziel“ bzw. „Wochenziel geschafft“ steht ein kleiner Tipp mit Glühbirne in Ember (`Logic/DailyTips.swift`, 40 Tipps zu Training, Erholung und Dranbleiben, Deutsch und Englisch). Er wechselt um Mitternacht, ist am selben Tag immer gleich und läuft der Reihe nach durch. „Ruhetag. Deine Muskeln wachsen jetzt.“ bleibt darunter.
+- **Unverändert:** vor dem ersten Training (Startschritte-Überschrift), im Comeback und wenn das Widget Wochenziel ausgeblendet ist (dann fehlt der Stand sonst ganz, deshalb dort weiter der alte Satz).
+- **Prüfen:** hell und dunkel, Englisch: Logo scharf und nicht verzerrt? Kopfzeile sieht mit und ohne Namen gut aus? Tipp bricht sauber um, auch mit großer Schrift? Am nächsten Tag ein anderer Tipp? Widget Wochenziel entfernen → alter Satz kommt zurück. Wackel-Modus: Leiste ersetzt weiter den ganzen Kopf.
+
 ## 04.11.2026
 
 **Onboarding: Plus/Minus beim Wochenziel, zweiter Anlauf (Joshi mit Code-Stand 13:59: beide Knöpfe reagieren weiter verzögert; direkt auf `main`, Code-Stand 04.11.2026, 18:56). Getestet: Joshi, 04.11.2026: „funktioniert“.**
