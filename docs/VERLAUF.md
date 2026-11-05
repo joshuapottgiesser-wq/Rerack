@@ -4,13 +4,6 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 05.11.2026
 
-<<<<<<< Updated upstream
-**Heute-Tab: Logo oben links und Tipp des Tages (Joshi; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:03):**
-- **Logo:** Oben links klein das App-Logo (R-Glas-Scheibe aus `design/icon/r-glasscheibe/quelle-higgsfield-2048.png`, Rand leicht beschnitten, 32 pt als @2x/@3x im neuen Asset `AppLogo`), abgerundet wie ein kleines App-Icon. Rechts in derselben Zeile der Einstellungen-Knopf, Begrüßung und Datum rutschen darunter. VoiceOver liest den App-Namen.
-- **Tipp des Tages:** Statt „Noch X Trainings bis zu deinem Wochenziel“ bzw. „Wochenziel geschafft“ steht ein kleiner Tipp mit Glühbirne in Ember (`Logic/DailyTips.swift`, 40 Tipps zu Training, Erholung und Dranbleiben, Deutsch und Englisch). Er wechselt um Mitternacht, ist am selben Tag immer gleich und läuft der Reihe nach durch. „Ruhetag. Deine Muskeln wachsen jetzt.“ bleibt darunter.
-- **Unverändert:** vor dem ersten Training (Startschritte-Überschrift), im Comeback und wenn das Widget Wochenziel ausgeblendet ist (dann fehlt der Stand sonst ganz, deshalb dort weiter der alte Satz).
-- **Prüfen:** hell und dunkel, Englisch: Logo scharf und nicht verzerrt? Kopfzeile sieht mit und ohne Namen gut aus? Tipp bricht sauber um, auch mit großer Schrift? Am nächsten Tag ein anderer Tipp? Widget Wochenziel entfernen → alter Satz kommt zurück. Wackel-Modus: Leiste ersetzt weiter den ganzen Kopf.
-=======
 **Heute-Tab: keine Lücken mehr, Widgets per Ziehen verschieben (Joshi; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:06):**
 - **Lücken:** Reihen mit nur einem oder zwei kleinen Widgets hatten leere Platzhalter. Jetzt teilen sich die kleinen Widgets die Breite (`TileRowLayout` in `DashboardView.swift`, gleiche Höhe wie im Bento-Raster): drei als Quadrate, zwei je halb, eins über die volle Breite. `DashboardLayout.rows` verteilt hintereinanderstehende kleine Widgets so, dass keins allein steht (4 → 2 + 2, 5 → 3 + 2), und gibt dem großen Wochen-Quadrat bei drei kleinen danach nur eins (rechts doppelt hoch, die anderen zwei teilen sich die nächste Reihe). Allein steht ein kleines nur noch, wenn es zwischen breiten Widgets das einzige ist. Die Reihenfolge bleibt wie gewählt.
 - **Ziehen wie am Homescreen:** Im Wackel-Modus ein Widget 0,2 s halten (Haptik), dann ziehen. Es hängt vergrößert mit Schatten am Finger (`LiftedWidget`), an seinem Platz bleibt ein gestrichelter Rahmen. Kommt der Finger über ein anderes Widget, rückt das gezogene an dessen Stelle (Haptik), die anderen gleiten per `matchedGeometryEffect` zur Seite. Am oberen bzw. unteren Rand (80 pt) scrollt die Seite Widget für Widget mit. Loslassen speichert sofort. Ein schneller Wisch scrollt wie bisher. Die Geste hängt am ganzen Seiteninhalt (`WidgetDragModel` in `WidgetEditing.swift`), weil eine Geste am einzelnen Widget beim Umsortieren abbrechen würde. Das alte iOS-Drag-&-Drop (`draggable`/`dropDestination`) ist raus, die Pfeile bleiben.
@@ -22,7 +15,12 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
   4. Mitscrollen: viele Widgets hinzufügen, ein Widget an den unteren bzw. oberen Rand ziehen und halten. Scrollt es mit und landet am richtigen Platz?
   5. Schnell wischen auf einem Widget im Wackel-Modus scrollt weiter normal? „−“, Pfeile, „+“ und „Fertig“ reagieren wie vorher? Nach „Fertig“ und Neustart bleibt die Reihenfolge?
   6. „Bewegung reduzieren“: kein Wackeln, keine Vergrößerung, Umsortieren ohne Gleiten. VoiceOver-Aktionen „Nach vorn/hinten“ funktionieren weiter.
->>>>>>> Stashed changes
+
+**Heute-Tab: Logo oben links und Tipp des Tages (Joshi; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:03):**
+- **Logo:** Oben links klein das App-Logo (R-Glas-Scheibe aus `design/icon/r-glasscheibe/quelle-higgsfield-2048.png`, Rand leicht beschnitten, 32 pt als @2x/@3x im neuen Asset `AppLogo`), abgerundet wie ein kleines App-Icon. Rechts in derselben Zeile der Einstellungen-Knopf, Begrüßung und Datum rutschen darunter. VoiceOver liest den App-Namen.
+- **Tipp des Tages:** Statt „Noch X Trainings bis zu deinem Wochenziel“ bzw. „Wochenziel geschafft“ steht ein kleiner Tipp mit Glühbirne in Ember (`Logic/DailyTips.swift`, 40 Tipps zu Training, Erholung und Dranbleiben, Deutsch und Englisch). Er wechselt um Mitternacht, ist am selben Tag immer gleich und läuft der Reihe nach durch. „Ruhetag. Deine Muskeln wachsen jetzt.“ bleibt darunter.
+- **Unverändert:** vor dem ersten Training (Startschritte-Überschrift), im Comeback und wenn das Widget Wochenziel ausgeblendet ist (dann fehlt der Stand sonst ganz, deshalb dort weiter der alte Satz).
+- **Prüfen:** hell und dunkel, Englisch: Logo scharf und nicht verzerrt? Kopfzeile sieht mit und ohne Namen gut aus? Tipp bricht sauber um, auch mit großer Schrift? Am nächsten Tag ein anderer Tipp? Widget Wochenziel entfernen → alter Satz kommt zurück. Wackel-Modus: Leiste ersetzt weiter den ganzen Kopf.
 
 ## 04.11.2026
 
