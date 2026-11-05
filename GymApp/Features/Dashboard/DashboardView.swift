@@ -30,6 +30,11 @@ struct DashboardView: View {
     /// Wackel-Modus: Widgets entfernen, verschieben, hinzufügen.
     @State private var isEditing = false
     @State private var showGallery = false
+    /// Ziehen im Wackel-Modus wie auf dem Homescreen (Joshi, 05.11.2026).
+    @State private var drag = WidgetDragModel()
+    @GestureState private var reorderTouch = false
+    @Namespace private var widgetGrid
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Geöffnete Großansicht. Jede Kachel lässt sich antippen (Joshi, 02.11.2026).
     @State private var detail: StatPresentation?
     @Namespace private var statZoom
@@ -48,9 +53,12 @@ struct DashboardView: View {
             ZStack {
                 GlowBackground()
                 ScrollView {
+                    // Reader innen, damit der Seiteninhalt nicht neu eingerückt werden muss. Nur fürs Mitscrollen beim Ziehen.
+                    ScrollViewReader { proxy in
                     VStack(alignment: .leading, spacing: 12) {
                         if isEditing {
                             editBar(available: DashboardWidget.allCases.filter { !widgets.contains($0) })
+                                .id(WidgetDragModel.topID)
                         } else {
                             header
                         }
@@ -110,9 +118,36 @@ struct DashboardView: View {
                             .foregroundStyle(Theme.muted)
                         }
                     }
+                    .coordinateSpace(.named(WidgetDragModel.contentSpace))
+                    // Nur gemerkt, nicht beobachtet: ändert sich bei jedem Scroll-Schritt.
+                    .onGeometryChange(for: CGPoint.self) { geometry in
+                        geometry.frame(in: .named(WidgetDragModel.viewportSpace)).origin
+                    } action: { origin in
+                        drag.contentOrigin = origin
+                    }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
+                    // Nur im Wackel-Modus aktiv. Knöpfe in der Seite (−, Pfeile, +) gehen weiter vor.
+                    .gesture(reorderGesture(proxy: proxy), including: isEditing ? .all : .subviews)
+                    }
+                }
+                .coordinateSpace(.named(WidgetDragModel.viewportSpace))
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.size.height
+                } action: { height in
+                    drag.viewportHeight = height
+                }
+                .scrollDisabled(drag.isArmed)
+                .onChange(of: reorderTouch) { _, touching in
+                    if !touching { drag.finish() }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let lifted = drag.dragging {
+                        LiftedWidget(model: drag) {
+                            widgetView(lifted, engine: engine, done: doneThisWeek, highlights: highlights)
+                        }
+                    }
                 }
                 .scrollIndicators(.hidden)
                 .tabContentEntrance()
@@ -337,17 +372,10 @@ struct DashboardView: View {
                 }
             }
         case .smalls(let smalls):
-            HStack(spacing: 10) {
+            // Ohne leere Plätze: Sind es weniger als drei, werden sie breiter (gleiche Höhe).
+            TileRowLayout(spacing: 10) {
                 ForEach(smalls) { small in
                     editable(small) { widgetView(small, engine: engine, done: done, highlights: highlights) }
-                        .aspectRatio(1, contentMode: .fit)
-                        .frame(maxWidth: .infinity)
-                }
-                // Leere Plätze, damit kleine Widgets immer gleich groß sind.
-                ForEach(smalls.count..<3, id: \.self) { _ in
-                    Color.clear
-                        .aspectRatio(1, contentMode: .fit)
-                        .frame(maxWidth: .infinity)
                 }
             }
         case .wide(let widget):
@@ -359,13 +387,46 @@ struct DashboardView: View {
         EditableWidget(
             widget: widget,
             isEditing: isEditing,
+            isLifted: drag.dragging == widget,
             onEnterEdit: { startEditing() },
             onRemove: { remove(widget) },
-            onDrop: { moved in move(moved, before: widget) },
+            onFrame: { frame in drag.setFrame(frame, for: widget) },
             onMoveUp: neighborMove(widget, by: -1),
             onMoveDown: neighborMove(widget, by: 1),
             content: content
         )
+        // Beim Umsortieren entstehen die Reihen neu. So gleiten die Widgets an ihren neuen Platz, statt zu überblenden.
+        .matchedGeometryEffect(id: widget.rawValue, in: widgetGrid)
+        // Ziel fürs Mitscrollen beim Ziehen.
+        .id(widget.rawValue)
+    }
+
+    /// Kurz halten (0,2 s), dann ziehen. Ein schneller Wisch scrollt, weil das Halten dann nicht zustande kommt.
+    private func reorderGesture(proxy: ScrollViewProxy) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.2)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named(WidgetDragModel.viewportSpace)))
+            .updating($reorderTouch) { _, touching, _ in
+                touching = true
+            }
+            .onChanged { value in
+                guard case .second(true, let dragValue) = value else { return }
+                drag.arm()
+                guard let dragValue else { return }
+                drag.update(
+                    location: dragValue.location,
+                    start: dragValue.startLocation,
+                    order: DashboardLayout.widgets(from: widgetsRaw),
+                    commit: { list in
+                        withAnimation(reduceMotion ? nil : .snappy) { widgetsRaw = DashboardLayout.raw(list) }
+                    },
+                    scroll: { id, anchor in
+                        withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: anchor) }
+                    }
+                )
+            }
+            .onEnded { _ in
+                drag.finish()
+            }
     }
 
     /// Tauscht das Widget mit seinem Nachbarn. `nil`, wenn es schon ganz vorn bzw. hinten steht.
@@ -382,14 +443,6 @@ struct DashboardView: View {
 
     private func remove(_ widget: DashboardWidget) {
         let widgets = DashboardLayout.widgets(from: widgetsRaw).filter { $0 != widget }
-        withAnimation(.snappy) { widgetsRaw = DashboardLayout.raw(widgets) }
-    }
-
-    private func move(_ moved: DashboardWidget, before target: DashboardWidget) {
-        var widgets = DashboardLayout.widgets(from: widgetsRaw).filter { $0 != moved }
-        let index = widgets.firstIndex(of: target) ?? widgets.count
-        widgets.insert(moved, at: index)
-        Haptics.tap()
         withAnimation(.snappy) { widgetsRaw = DashboardLayout.raw(widgets) }
     }
 
@@ -1059,6 +1112,28 @@ struct BentoLayout: Layout {
                 // Mehr als drei Kacheln sieht das Raster nicht vor.
                 subview.place(at: CGPoint(x: bounds.minX, y: bounds.minY), proposal: .zero)
             }
+        }
+    }
+}
+
+/// Reihe kleiner Widgets ohne Lücken (Joshi, 05.11.2026): Höhe wie ein kleines Quadrat im Bento-Raster,
+/// die Breite teilen sich die Widgets. Drei sind Quadrate, zwei halb so breit wie die Reihe, eins die volle Breite.
+struct TileRowLayout: Layout {
+    var spacing: CGFloat = 10
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 358
+        return CGSize(width: width, height: max((width - 2 * spacing) / 3, 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let height = max((bounds.width - 2 * spacing) / 3, 0)
+        let count = CGFloat(subviews.count)
+        let width = max((bounds.width - (count - 1) * spacing) / count, 0)
+        for (index, subview) in subviews.enumerated() {
+            let x = bounds.minX + CGFloat(index) * (width + spacing)
+            subview.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: height))
         }
     }
 }

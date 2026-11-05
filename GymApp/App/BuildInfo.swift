@@ -11,7 +11,11 @@ import Foundation
 /// Zeigt, welcher Code-Stand gerade läuft (Einstellungen, ganz unten).
 /// `stamp` setzt `scripts/stamp-build.sh` vor jedem Commit. Nicht von Hand ändern.
 enum BuildInfo {
+<<<<<<< Updated upstream
     static let stamp = "05.11.2026, 20:03"
+=======
+    static let stamp = "05.11.2026, 20:06"
+>>>>>>> Stashed changes
 
     /// Name unter dem App-Icon (INFOPLIST_KEY_CFBundleDisplayName im Xcode-Projekt, Arbeitsname seit
     /// 27.10.2026: „Rerack“). Texte in der App lesen ihn von hier, damit ein neuer Name nur im Projekt geändert wird.

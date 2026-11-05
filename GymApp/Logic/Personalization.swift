@@ -115,7 +115,7 @@ enum DashboardWidget: String, CaseIterable, Identifiable {
 }
 
 /// Eine Zeile des Heute-Tabs. Das große Widget nimmt bis zu zwei kleine direkt danach rechts neben sich,
-/// weitere kleine stehen zu dritt in einer Reihe, breite allein.
+/// weitere kleine stehen zu zweit oder dritt in einer Reihe und teilen sich die Breite, breite allein.
 enum WidgetRow: Identifiable {
     case bento(big: DashboardWidget, smalls: [DashboardWidget])
     case smalls([DashboardWidget])
@@ -154,31 +154,49 @@ enum DashboardLayout {
         widgets.map(\.rawValue).joined(separator: ",")
     }
 
+    /// Reihen ohne Lücken (Joshi, 05.11.2026): Fehlt ein Widget, füllen die übrigen den Platz.
+    /// Kleine Widgets direkt hintereinander werden so verteilt, dass keins allein steht (4 → 2 + 2).
+    /// Nur ein einzelnes kleines Widget zwischen breiten bekommt die ganze Reihe.
     static func rows(_ widgets: [DashboardWidget]) -> [WidgetRow] {
         var rows: [WidgetRow] = []
         var index = 0
         while index < widgets.count {
             let widget = widgets[index]
-            var next = index + 1
             switch widget.size {
             case .large:
-                var smalls: [DashboardWidget] = []
-                while next < widgets.count, widgets[next].size == .small, smalls.count < 2 {
-                    smalls.append(widgets[next])
-                    next += 1
-                }
-                rows.append(.bento(big: widget, smalls: smalls))
+                let run = smallRun(widgets, from: index + 1)
+                // Das große Quadrat nimmt bis zu zwei kleine. Bliebe dann genau eins übrig, nimmt es nur eins
+                // (wird rechts doppelt hoch), damit die übrigen zwei sich eine Reihe teilen.
+                let taken = run.count == 3 ? 1 : min(run.count, 2)
+                rows.append(.bento(big: widget, smalls: Array(run.prefix(taken))))
+                rows += smallRows(Array(run.dropFirst(taken)))
+                index += 1 + run.count
             case .small:
-                var smalls = [widget]
-                while next < widgets.count, widgets[next].size == .small, smalls.count < 3 {
-                    smalls.append(widgets[next])
-                    next += 1
-                }
-                rows.append(.smalls(smalls))
+                let run = smallRun(widgets, from: index)
+                rows += smallRows(run)
+                index += run.count
             case .wide:
                 rows.append(.wide(widget))
+                index += 1
             }
-            index = next
+        }
+        return rows
+    }
+
+    /// Alle kleinen Widgets ab `start`, bis ein anderes kommt.
+    private static func smallRun(_ widgets: [DashboardWidget], from start: Int) -> [DashboardWidget] {
+        guard start < widgets.count else { return [] }
+        return Array(widgets[start...].prefix { $0.size == .small })
+    }
+
+    /// Höchstens drei pro Reihe, und nie eins allein, solange es sich vermeiden lässt (4 → 2 + 2, 7 → 3 + 2 + 2).
+    private static func smallRows(_ smalls: [DashboardWidget]) -> [WidgetRow] {
+        var rows: [WidgetRow] = []
+        var rest = smalls[...]
+        while !rest.isEmpty {
+            let count = rest.count == 4 ? 2 : min(3, rest.count)
+            rows.append(.smalls(Array(rest.prefix(count))))
+            rest = rest.dropFirst(count)
         }
         return rows
     }
