@@ -66,9 +66,9 @@ struct DashboardView: View {
                         if let comeback {
                             ComebackDashboard(status: comeback, engine: engine)
                         } else if !workouts.isEmpty && widgets.contains(.week) {
-                            // Tipp des Tages statt „Noch X Trainings“ (Joshi, 05.11.2026): Das Wochen-Quadrat
+                            // Satz des Tages statt „Noch X Trainings“ (Joshi, 05.11.2026): Das Wochen-Quadrat
                             // darunter zeigt den Stand schon. Ohne Quadrat bleibt der Satz unten als Ersatz.
-                            dailyTip
+                            dailyPhrase
 
                             if isRestDay(engine: engine, remaining: remaining) {
                                 restDayLine
@@ -277,21 +277,13 @@ struct DashboardView: View {
             .foregroundStyle(Theme.muted)
     }
 
-    /// Tipp des Tages, wechselt um Mitternacht (`DailyTips`). Bewusst klein, die Hauptsache bleibt das Wochen-Quadrat.
-    private var dailyTip: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "lightbulb.fill")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(Theme.ember)
-                .accessibilityHidden(true)
-            Text(DailyTips.tip())
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.fg)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(L("Tipp des Tages: ", "Tip of the day: ") + DailyTips.tip())
+    /// Kurzer Satz des Tages (`DailyPhrase`), wechselt um Mitternacht.
+    private var dailyPhrase: some View {
+        Text(DailyPhrase.phrase())
+            // Gleiche Größe wie die frühere Überschrift: mit Begrüßung darüber eine Stufe kleiner.
+            .font(AppFont.title(displayName.isEmpty ? 26 : 22))
+            .foregroundStyle(Theme.fg)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Begrüßung und Datum links, rechts das Logo als Einstellungen-Knopf statt des Zahnrads (Joshi, 05.11.2026).

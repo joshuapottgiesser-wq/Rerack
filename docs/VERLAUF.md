@@ -4,6 +4,11 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 
 ## 05.11.2026
 
+**Heute-Tab: kurzer Satz des Tages statt Tipps (Joshi: „lass das mit den Sprüchen raus“; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:18):**
+- Die 40 Tipps sind raus. Unter der Begrüßung steht wieder eine Überschrift in der alten Größe, jetzt ein kurzer Satz, der täglich wechselt (`Logic/DailyPhrase.swift`, vorher `DailyTips.swift`): „Zeit, stärker zu werden.“, „Hab Spaß!“, „Heute zählt.“, „Bock auf Eisen?“, „Eine Wiederholung mehr.“, „Stark bleiben.“, „Dranbleiben lohnt sich.“ (jeweils auch Englisch). Alle passen auch zum Ruhetag-Hinweis darunter.
+- Sonst wie vorher: Wochen-Quadrat ausgeblendet, vor dem ersten Training oder im Comeback bleibt die alte Überschrift.
+- **Prüfen:** Überschrift so groß wie früher, mit und ohne Namen; am nächsten Tag ein anderer Satz; Englisch.
+
 **Heute-Tab: Logo statt Zahnrad, Tipps neu geschrieben (Joshi; ungetestet, direkt auf `main`, Code-Stand 05.11.2026, 20:15):**
 - **Logo als Knopf:** Das Zahnrad oben rechts auf Heute ist weg, an seiner Stelle sitzt das Logo (40 pt, rund, `LogoSettingsButton` in `SettingsView.swift`) und öffnet die Einstellungen, mit leichter Haptik und Drück-Effekt. Die eigene Logo-Zeile oben links entfällt, „Hey Name“ und Datum stehen wieder in der ersten Zeile. Asset `AppLogo` neu in 40 pt (@2x/@3x). Community und Erfolge behalten das Zahnrad.
 - **Tipps:** Alle 40 neu, weniger Kalenderspruch, mehr Trainingspartner. Richtung Jeff Nippard (RIR, Dehnung unter Last, halbe Wiederholungen in der Dehnung, echte Progression bei gleicher Strecke, Kreatin wirkt nur ein bisschen) und Will Tennyson (kleiner Überschuss statt Bulk, Diät ohne Hungern, eiweißreiche Sattmacher). Namen stehen nicht in der App. Recherche nur über Zusammenfassungen ihrer Videos, nicht die Videos selbst.
