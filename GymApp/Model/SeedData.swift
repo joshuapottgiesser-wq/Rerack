@@ -38,7 +38,49 @@ enum SeedData {
         ("Trizepsdrücken", "Arme", "Kabelzug", 15),
         ("Trizepsstrecken über Kopf", "Arme", "Kabelzug", 10),
         ("Plank", "Rumpf", "Körpergewicht", 0),
-        ("Kabel-Crunches", "Rumpf", "Kabelzug", 20)
+        ("Kabel-Crunches", "Rumpf", "Kabelzug", 20),
+        // Seit 08.11.2026 (Joshi: die ~50 bekanntesten Gym-Übungen, Abgleich mit der Beliebtheits-Liste von
+        // Strengthlog und den Strong-Namen). Namen wie in den Varianten von `StalledLifts`, damit der Abgleich klappt.
+        // Bestehende Installationen bekommen sie über `applyUpdates` (Revision 3).
+        ("Kurzhantel-Bankdrücken", "Brust", "Kurzhantel", 10),
+        ("Schrägbankdrücken mit Langhantel", "Brust", "Langhantel", 20),
+        ("Brustpresse", "Brust", "Maschine", 20),
+        ("Flys am Kabelzug", "Brust", "Kabelzug", 5),
+        ("Kurzhantel-Flys", "Brust", "Kurzhantel", 6),
+        ("Liegestütze", "Brust", "Körpergewicht", 0),
+        ("Kurzhantelrudern", "Rücken", "Kurzhantel", 10),
+        ("Rudern am Kabelzug", "Rücken", "Kabelzug", 25),
+        ("Rudern an der Maschine", "Rücken", "Maschine", 25),
+        ("Klimmzüge im Untergriff", "Rücken", "Körpergewicht", 0),
+        ("Shrugs", "Rücken", "Langhantel", 20),
+        ("Hyperextensions", "Rücken", "Körpergewicht", 0),
+        ("Frontkniebeuge", "Beine", "Langhantel", 20),
+        ("Hackenschmidt-Kniebeuge", "Beine", "Maschine", 20),
+        ("Bulgarische Kniebeuge", "Beine", "Kurzhantel", 6),
+        ("Ausfallschritte", "Beine", "Kurzhantel", 6),
+        ("Goblet Squat", "Beine", "Kurzhantel", 10),
+        ("Hip Thrust", "Beine", "Langhantel", 20),
+        ("Sumo-Kreuzheben", "Beine", "Langhantel", 20),
+        ("Trap-Bar-Kreuzheben", "Beine", "Langhantel", 20),
+        ("Abduktoren-Maschine", "Beine", "Maschine", 20),
+        ("Adduktoren-Maschine", "Beine", "Maschine", 20),
+        ("Schulterdrücken mit Langhantel", "Schultern", "Langhantel", 20),
+        ("Schulterdrücken an der Maschine", "Schultern", "Maschine", 15),
+        ("Arnold Press", "Schultern", "Kurzhantel", 6),
+        ("Seitheben am Kabelzug", "Schultern", "Kabelzug", 5),
+        ("Reverse Butterfly", "Schultern", "Maschine", 15),
+        ("Frontheben", "Schultern", "Kurzhantel", 4),
+        ("Aufrechtes Rudern", "Schultern", "Langhantel", 20),
+        ("Enges Bankdrücken", "Arme", "Langhantel", 20),
+        ("Langhantelcurls", "Arme", "Langhantel", 10),
+        ("Curls am Kabelzug", "Arme", "Kabelzug", 10),
+        ("Konzentrationscurls", "Arme", "Kurzhantel", 6),
+        ("Skullcrusher", "Arme", "Langhantel", 10),
+        ("Trizeps-Kickbacks", "Arme", "Kurzhantel", 4),
+        ("Crunches", "Rumpf", "Körpergewicht", 0),
+        ("Hängendes Beinheben", "Rumpf", "Körpergewicht", 0),
+        ("Russian Twists", "Rumpf", "Körpergewicht", 0),
+        ("Bauchroller", "Rumpf", "Sonstiges", 0)
     ]
 
     static let muscles = ["Brust", "Rücken", "Beine", "Schultern", "Arme", "Rumpf"]
@@ -105,7 +147,9 @@ enum SeedData {
         (["Scottcurls", "Hammercurls", "Trizepsstrecken über Kopf", "Beinstrecker", "T-Bar-Rudern"],
          [("Ganzkörper A", [["Kniebeuge", "Bankdrücken", "Langhantelrudern", "Schulterdrücken", "Plank"],
                             ["Kniebeuge", "Schrägbankdrücken", "Klimmzüge", "Schulterdrücken", "Beinbeuger", "Kabel-Crunches"]]),
-          ("Ganzkörper B", [["Rumänisches Kreuzheben", "Schrägbankdrücken", "Latzug", "Beinpresse", "Face Pulls"]])])
+          ("Ganzkörper B", [["Rumänisches Kreuzheben", "Schrägbankdrücken", "Latzug", "Beinpresse", "Face Pulls"]])]),
+        // 3 (08.11.2026): bekannteste Gym-Übungen, die noch fehlten
+        (["Kurzhantel-Bankdrücken", "Schrägbankdrücken mit Langhantel", "Brustpresse", "Flys am Kabelzug", "Kurzhantel-Flys", "Liegestütze", "Kurzhantelrudern", "Rudern am Kabelzug", "Rudern an der Maschine", "Klimmzüge im Untergriff", "Shrugs", "Hyperextensions", "Frontkniebeuge", "Hackenschmidt-Kniebeuge", "Bulgarische Kniebeuge", "Ausfallschritte", "Goblet Squat", "Hip Thrust", "Sumo-Kreuzheben", "Trap-Bar-Kreuzheben", "Abduktoren-Maschine", "Adduktoren-Maschine", "Schulterdrücken mit Langhantel", "Schulterdrücken an der Maschine", "Arnold Press", "Seitheben am Kabelzug", "Reverse Butterfly", "Frontheben", "Aufrechtes Rudern", "Enges Bankdrücken", "Langhantelcurls", "Curls am Kabelzug", "Konzentrationscurls", "Skullcrusher", "Trizeps-Kickbacks", "Crunches", "Hängendes Beinheben", "Russian Twists", "Bauchroller"], [])
     ]
 
     /// Bringt neue Standardübungen und geänderte Standardvorlagen einmalig auch auf bestehende Installationen,
@@ -122,6 +166,10 @@ enum SeedData {
         var existing = Set(((try? context.fetch(FetchDescriptor<Exercise>())) ?? []).map { $0.name.lowercased() })
         for name in pending.flatMap({ $0.exercises }) where !existing.contains(name.lowercased()) {
             guard let entry = library.first(where: { $0.name == name }) else { continue }
+            // Aus einem Strong-Import gibt es die Übung vielleicht schon als eigene Übung mit englischem Namen
+            // (z. B. „Hip Thrust (Barbell)“), weil sie damals nicht in der Bibliothek war. Dann keine zweite anlegen,
+            // sonst stünde sie doppelt in der Auswahl und der Verlauf wäre auf zwei Namen verteilt.
+            if StrongImport.strongNames(for: name).contains(where: { existing.contains($0) }) { continue }
             context.insert(Exercise(name: entry.name, muscle: entry.muscle, equipment: entry.equipment))
             existing.insert(name.lowercased())
         }

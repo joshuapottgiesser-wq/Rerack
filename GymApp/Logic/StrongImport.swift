@@ -311,7 +311,7 @@ enum StrongImport {
         "incline bench press (dumbbell)": "Schrägbankdrücken",
         "butterfly": "Butterfly", "chest fly (machine)": "Butterfly", "pec deck (machine)": "Butterfly",
         "chest dip": "Dips", "triceps dip": "Dips",
-        "pull up": "Klimmzüge", "chin up": "Klimmzüge",
+        "pull up": "Klimmzüge",
         "bent over row (barbell)": "Langhantelrudern",
         "lat pulldown (cable)": "Latzug", "lat pulldown (machine)": "Latzug",
         "t bar row": "T-Bar-Rudern",
@@ -332,12 +332,66 @@ enum StrongImport {
         "triceps extension (cable)": "Trizepsstrecken über Kopf",
         "triceps pushdown (cable - straight bar)": "Trizepsdrücken", "triceps pushdown (cable - rope)": "Trizepsdrücken",
         "plank": "Plank",
-        "cable crunch": "Kabel-Crunches"
+        "cable crunch": "Kabel-Crunches",
+        // Seit 08.11.2026 in der Bibliothek. „chin up“ ging vorher auf „Klimmzüge“.
+        "bench press (dumbbell)": "Kurzhantel-Bankdrücken",
+        "incline bench press (barbell)": "Schrägbankdrücken mit Langhantel",
+        "chest press (machine)": "Brustpresse",
+        "cable crossover": "Flys am Kabelzug", "cable fly": "Flys am Kabelzug", "chest fly (cable)": "Flys am Kabelzug",
+        "chest fly (dumbbell)": "Kurzhantel-Flys", "fly (dumbbell)": "Kurzhantel-Flys",
+        "push up": "Liegestütze",
+        "bent over one arm row (dumbbell)": "Kurzhantelrudern", "bent over row (dumbbell)": "Kurzhantelrudern", "dumbbell row": "Kurzhantelrudern",
+        "seated row (cable)": "Rudern am Kabelzug", "seated cable row": "Rudern am Kabelzug",
+        "seated row (machine)": "Rudern an der Maschine", "iso-lateral row (machine)": "Rudern an der Maschine",
+        "chin up": "Klimmzüge im Untergriff",
+        "shrug (barbell)": "Shrugs",
+        "back extension": "Hyperextensions", "hyperextension": "Hyperextensions",
+        "front squat (barbell)": "Frontkniebeuge",
+        "hack squat": "Hackenschmidt-Kniebeuge", "hack squat (machine)": "Hackenschmidt-Kniebeuge",
+        "bulgarian split squat": "Bulgarische Kniebeuge", "bulgarian split squat (dumbbell)": "Bulgarische Kniebeuge",
+        "lunge (dumbbell)": "Ausfallschritte", "walking lunge (dumbbell)": "Ausfallschritte", "lunge": "Ausfallschritte",
+        "goblet squat": "Goblet Squat", "goblet squat (kettlebell)": "Goblet Squat", "goblet squat (dumbbell)": "Goblet Squat",
+        "hip thrust (barbell)": "Hip Thrust", "hip thrust": "Hip Thrust",
+        "sumo deadlift (barbell)": "Sumo-Kreuzheben",
+        "trap bar deadlift": "Trap-Bar-Kreuzheben",
+        "hip abductor (machine)": "Abduktoren-Maschine",
+        "hip adductor (machine)": "Adduktoren-Maschine",
+        "overhead press (barbell)": "Schulterdrücken mit Langhantel", "strict military press (barbell)": "Schulterdrücken mit Langhantel", "military press (barbell)": "Schulterdrücken mit Langhantel",
+        "shoulder press (machine)": "Schulterdrücken an der Maschine", "overhead press (machine)": "Schulterdrücken an der Maschine",
+        "arnold press (dumbbell)": "Arnold Press",
+        "lateral raise (cable)": "Seitheben am Kabelzug",
+        "reverse fly (machine)": "Reverse Butterfly", "rear delt fly (machine)": "Reverse Butterfly",
+        "front raise (dumbbell)": "Frontheben",
+        "upright row (barbell)": "Aufrechtes Rudern",
+        "bench press - close grip (barbell)": "Enges Bankdrücken", "close grip bench press (barbell)": "Enges Bankdrücken",
+        "bicep curl (barbell)": "Langhantelcurls",
+        "bicep curl (cable)": "Curls am Kabelzug",
+        "concentration curl (dumbbell)": "Konzentrationscurls", "concentration curl": "Konzentrationscurls",
+        "skullcrusher (barbell)": "Skullcrusher", "lying triceps extension (barbell)": "Skullcrusher",
+        "triceps kickback (dumbbell)": "Trizeps-Kickbacks", "kickback (dumbbell)": "Trizeps-Kickbacks",
+        "crunch": "Crunches",
+        "hanging leg raise": "Hängendes Beinheben",
+        "russian twist": "Russian Twists",
+        "ab wheel": "Bauchroller"
     ]
 
     static func targetName(for strongName: String) -> String {
         let trimmed = strongName.trimmingCharacters(in: .whitespaces)
         return libraryMap[trimmed.lowercased()] ?? trimmed
+    }
+
+    /// Wie `targetName`, aber eine Übung, die es schon genau unter dem Strong-Namen gibt (eigene Übung aus einem
+    /// früheren Import, bevor sie in der Bibliothek war), bleibt bei diesem Namen. Sonst würde ein neuer Import
+    /// den Verlauf derselben Übung auf zwei Namen verteilen. `known` = vorhandene Übungen, Schlüssel klein geschrieben.
+    static func targetName(for strongName: String, known: [String: String]) -> String {
+        let trimmed = strongName.trimmingCharacters(in: .whitespaces)
+        if known[trimmed.lowercased()] != nil { return trimmed }
+        return targetName(for: trimmed)
+    }
+
+    /// Strong-Namen (klein geschrieben), die auf diese Bibliotheks-Übung abgebildet werden.
+    static func strongNames(for libraryName: String) -> [String] {
+        libraryMap.filter { $0.value == libraryName }.map(\.key)
     }
 
     /// Muskelgruppe aus dem Namen. Reihenfolge zählt: spezifische Muster zuerst
@@ -434,7 +488,7 @@ enum StrongImport {
             let spacing = parsed.duration / Double(max(parsed.sets.count, 1))
 
             for set in parsed.sets {
-                let name = targetName(for: set.exercise)
+                let name = targetName(for: set.exercise, known: muscles)
                 if muscles[name.lowercased()] == nil {
                     // Aus dem eigenen Export kommen Muskelgruppe und Gerät mit, sonst aus dem Namen schätzen.
                     // Nur bekannte Werte übernehmen, alles andere wird geschätzt.
