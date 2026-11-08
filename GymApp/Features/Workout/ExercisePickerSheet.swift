@@ -1,8 +1,9 @@
 //
 //  ExercisePickerSheet.swift
 //
-//  Übungsbibliothek mit Suche und Muskel-Filter. Tippen fügt eine Übung zum Training hinzu
-//  oder nimmt sie wieder heraus, solange noch kein Satz erledigt ist.
+//  Übungsbibliothek mit Suche und Muskel-Filter. Tippen fügt eine Übung zum Training hinzu und schließt
+//  das Fenster sofort (Joshi, 08.11.2026: vorher musste man zusätzlich den Haken antippen). Eine schon
+//  gewählte Übung nimmt Tippen wieder heraus, solange noch kein Satz erledigt ist; das Fenster bleibt dann offen.
 //
 
 import SwiftUI
@@ -36,7 +37,8 @@ struct ExercisePickerSheet: View {
                     append(name: exercise.name, muscle: exercise.muscle)
                 }
             },
-            onlyForMe: offersOnlyForMe ? $onlyForMe : nil
+            onlyForMe: offersOnlyForMe ? $onlyForMe : nil,
+            closesAfterAdd: true
         )
     }
 
@@ -79,6 +81,9 @@ struct ExerciseLibraryPicker: View {
     let onCreate: (Exercise) -> Void
     /// Train Together: Auswahl „Für alle / Nur für mich“ oben. `nil` = nicht anzeigen.
     var onlyForMe: Binding<Bool>? = nil
+    /// Training: Hinzufügen schließt das Fenster sofort, statt Haken gibt es nur „Schließen“.
+    /// Vorlagen-Editor: aus, dort wählt man mehrere Übungen nacheinander.
+    var closesAfterAdd = false
 
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Exercise.name) private var library: [Exercise]
@@ -88,6 +93,8 @@ struct ExerciseLibraryPicker: View {
     @State private var muscle = "Alle"
     @State private var showCustom = false
     @State private var customPrefill = ""
+    /// Eigene Übung angelegt: Nach dem Schließen des Anlege-Fensters auch die Auswahl schließen.
+    @State private var closeAfterCustom = false
 
     /// Gefilterte und sortierte Übungen. Wird einmal pro Durchlauf berechnet (29.10.2026). Vorher lief die
     /// Rechnung bei jedem Buchstaben zweimal, und beim Sortieren wurde jeder Name pro Vergleich neu übersetzt.
@@ -145,6 +152,9 @@ struct ExerciseLibraryPicker: View {
                         // Die ganze Zeile ist tippbar, nicht nur das Plus.
                         Button {
                             onToggle(exercise)
+                            if closesAfterAdd && !added {
+                                dismiss()
+                            }
                         } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -232,25 +242,46 @@ struct ExerciseLibraryPicker: View {
                     }
                     .accessibilityLabel(L("Eigene Übung anlegen", "Create custom exercise"))
                 }
-                // Haken statt Text: bestätigt die Auswahl, die gewählten Übungen sind dann im Training (Joshi, 26.10.2026).
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "checkmark")
-                            .fontWeight(.heavy)
+                if closesAfterAdd {
+                    // Hinzufügen schließt schon selbst, hier nur ohne Auswahl wieder raus.
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .fontWeight(.bold)
+                        }
+                        .tint(Theme.fg)
+                        .accessibilityLabel(L("Schließen", "Close"))
                     }
-                    .tint(Theme.ember)
-                    .accessibilityLabel(L("Fertig, Übungen übernehmen", "Done, add exercises"))
+                } else {
+                    // Haken statt Text: bestätigt die Auswahl, die gewählten Übungen sind dann im Training (Joshi, 26.10.2026).
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "checkmark")
+                                .fontWeight(.heavy)
+                        }
+                        .tint(Theme.ember)
+                        .accessibilityLabel(L("Fertig, Übungen übernehmen", "Done, add exercises"))
+                    }
                 }
             }
         }
         .presentationDetents([.large])
-        .sheet(isPresented: $showCustom) {
+        .sheet(isPresented: $showCustom, onDismiss: {
+            // Erst schließen, wenn das Anlege-Fenster weg ist. Zwei Fenster gleichzeitig schließen klappt nicht sauber.
+            if closeAfterCustom {
+                closeAfterCustom = false
+                dismiss()
+            }
+        }) {
             CustomExerciseSheet(initialName: customPrefill) { exercise in
                 query = ""
                 muscle = "Alle"
                 onCreate(exercise)
+                closeAfterCustom = closesAfterAdd
             }
         }
     }
