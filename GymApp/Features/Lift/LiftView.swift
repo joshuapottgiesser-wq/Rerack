@@ -20,6 +20,7 @@ struct LiftView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("restSeconds") private var restSeconds = 90
     @AppStorage(WeightStep.fineStepsKey) private var fineSteps = false
     /// Technik-Fotos standardmäßig eingeklappt (Joshi, 02.11.2026: Rerack richtet sich stärker an erfahrene Lifter).
@@ -34,6 +35,8 @@ struct LiftView: View {
     @State private var repsRight: Int = 8
     /// Aktuelle Übung wird mit getrennten Seiten getrackt (Einstellung pro Übung, `ExerciseSides`).
     @State private var splitSides = false
+    /// Ende der laufenden Pause. Kommt beim Erscheinen und beim Zurückholen der App aus `RestTimerService.running`,
+    /// damit ein neu aufgebautes Fenster die Pause nicht verliert (Joshi, 08.11.2026).
     @State private var restEnd: Date?
     @State private var restTotal: Double = 90
     @State private var justRecord: String?
@@ -204,6 +207,10 @@ struct LiftView: View {
         .onAppear {
             RestTimerService.requestNotificationPermission()
             TogetherService.shared.setCurrentExercise(current.name)
+            restoreRest()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { restoreRest() }
         }
         .onChange(of: restEnd) { _, end in
             TogetherService.shared.setRestEnd(end)
@@ -805,7 +812,24 @@ struct LiftView: View {
         }
         restEnd = newEnd
         restTotal = max(restTotal + seconds, newEnd.timeIntervalSinceNow)
-        RestTimerService.update(end: newEnd, exercise: Names.show(current.name), nextUp: nextUpText())
+        RestTimerService.update(end: newEnd, total: restTotal, exercise: Names.show(current.name), nextUp: nextUpText())
+    }
+
+    /// Laufende Pause zurückholen (Fenster neu aufgebaut, App aus dem Hintergrund zurück) bzw. eine
+    /// im Hintergrund abgelaufene Pause schließen. Der Schlaf-Task oben verlässt sich auf `Task.sleep`,
+    /// das während gesperrtem iPhone nicht immer rechtzeitig aufwacht.
+    private func restoreRest() {
+        if let saved = RestTimerService.running {
+            if restEnd.map({ abs($0.timeIntervalSince(saved.end)) > 0.5 }) ?? true {
+                restTotal = saved.total
+                restEnd = saved.end
+            }
+        } else if let end = restEnd, end.timeIntervalSinceNow <= 0.5 {
+            withAnimation(.snappy) {
+                restEnd = nil
+            }
+            RestTimerService.stop()
+        }
     }
 
     private func skipRest() {
@@ -920,7 +944,8 @@ struct LiftView: View {
         restTotal = Double(restSeconds)
         restEnd = end
         try? context.save()
-        RestTimerService.start(workoutTitle: Names.show(workout.title), exercise: Names.show(current.name), end: end, nextUp: nextUpText())
+        RestTimerService.start(workoutTitle: Names.show(workout.title), exercise: Names.show(current.name), end: end,
+                               total: restTotal, nextUp: nextUpText())
     }
 
     /// Übernimmt die Korrektur eines erledigten Satzes. Der Pausentimer bleibt unberührt und läuft weiter.

@@ -3,6 +3,10 @@
 //
 //  Pausentimer außerhalb der App: Live Activity (Sperrbildschirm, Dynamic Island) und eine
 //  Mitteilung am Pausenende. Der Countdown in der App selbst läuft in `LiftView`.
+//  Ende und Länge der laufenden Pause liegen zusätzlich in UserDefaults (`running`). Vorher hingen sie nur
+//  als `@State` im Lift-Fenster. Wurde das Fenster neu aufgebaut (App im Hintergrund von iOS beendet,
+//  Training minimiert, Fenster neu geöffnet), war die Pause in der App weg, die Live Activity lief aber
+//  weiter (Joshi, 08.11.2026). Jetzt holt sich das Lift-Fenster die Pause beim Erscheinen zurück.
 //
 
 import Foundation
@@ -12,10 +16,36 @@ import UserNotifications
 /// Startet, verlängert und beendet die Pausen-Live-Activity und die Mitteilung am Pausenende.
 enum RestTimerService {
     private static let notificationID = "rest-timer-end"
+    private static let endKey = "restTimerEnd"
+    private static let totalKey = "restTimerTotal"
+
+    /// Laufende Pause: Ende und Gesamtlänge (für den Ring). `nil`, wenn keine läuft oder sie schon vorbei ist.
+    static var running: (end: Date, total: Double)? {
+        let defaults = UserDefaults.standard
+        let stamp = defaults.double(forKey: endKey)
+        guard stamp > 0 else { return nil }
+        let end = Date(timeIntervalSince1970: stamp)
+        let left = end.timeIntervalSinceNow
+        guard left > 0.5 else { return nil }
+        return (end, max(defaults.double(forKey: totalKey), left))
+    }
+
+    private static func remember(end: Date, total: Double) {
+        let defaults = UserDefaults.standard
+        defaults.set(end.timeIntervalSince1970, forKey: endKey)
+        defaults.set(total, forKey: totalKey)
+    }
+
+    private static func forget() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: endKey)
+        defaults.removeObject(forKey: totalKey)
+    }
 
     // MARK: Start / Update / Stop
 
-    static func start(workoutTitle: String, exercise: String, end: Date, nextUp: String) {
+    static func start(workoutTitle: String, exercise: String, end: Date, total: Double, nextUp: String) {
+        remember(end: end, total: total)
         scheduleNotification(at: end, exercise: exercise, nextUp: nextUp)
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -41,7 +71,8 @@ enum RestTimerService {
     }
 
     /// Pause verlängern oder verkürzen.
-    static func update(end: Date, exercise: String, nextUp: String) {
+    static func update(end: Date, total: Double, exercise: String, nextUp: String) {
+        remember(end: end, total: total)
         scheduleNotification(at: end, exercise: exercise, nextUp: nextUp)
         let running = Activity<RestTimerAttributes>.activities
         Task {
@@ -55,6 +86,7 @@ enum RestTimerService {
 
     /// Pause beenden (übersprungen, abgelaufen oder Training fertig).
     static func stop() {
+        forget()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationID])
         let running = Activity<RestTimerAttributes>.activities
         Task {
