@@ -27,6 +27,8 @@ struct DashboardView: View {
     @AppStorage(UserProfile.nameKey) private var userName = ""
     @AppStorage(DashboardLayout.widgetsKey) private var widgetsRaw = DashboardLayout.defaultWidgets
     @AppStorage(DashboardLayout.strengthExerciseKey) private var strengthExercise = ""
+    /// Sätze pro Woche hinter der Kraftkurve, Schalter in der Großansicht „Kraft“ (Joshi, 08.11.2026).
+    @AppStorage(WeeklySetsOverlay.showKey) private var showSets = false
     /// Wackel-Modus: Widgets entfernen, verschieben, hinzufügen.
     @State private var isEditing = false
     @State private var showGallery = false
@@ -831,6 +833,9 @@ struct DashboardView: View {
         let isChosen = tracked.contains(strengthExercise)
         let exercise: String? = isChosen ? strengthExercise : tracked.first
         let series = exercise.map { engine.e1RMSeries(exercise: $0, weeks: 8) } ?? []
+        let sets = showSets
+            ? exercise.flatMap { WeeklySetsOverlay(points: engine.exerciseSetSeries(exercise: $0, weeks: 8), weeks: 8) }
+            : nil
 
         VStack(alignment: .leading, spacing: 10) {
             if let exercise, series.count >= 2, let first = series.first?.value, let last = series.last?.value {
@@ -847,14 +852,22 @@ struct DashboardView: View {
                         .lineLimit(1)
                 }
                 let yRange = ChartScale.range(series.map { $0.value })
-                Chart(series) { week in
-                    AreaMark(x: .value("Woche", week.weekStart), yStart: .value("kg", yRange.lowerBound), yEnd: .value("kg", week.value))
-                        .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                        .interpolationMethod(.catmullRom)
-                    LineMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
-                        .foregroundStyle(Theme.data)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                        .interpolationMethod(.catmullRom)
+                Chart {
+                    // Sätze pro Woche hinter der Kurve, ohne Achse. Dann ohne Fläche unter der Kurve.
+                    if let sets {
+                        WeeklySetsBars(overlay: sets, range: yRange)
+                    }
+                    ForEach(series) { week in
+                        if sets == nil {
+                            AreaMark(x: .value("Woche", week.weekStart), yStart: .value("kg", yRange.lowerBound), yEnd: .value("kg", week.value))
+                                .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.26), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                                .interpolationMethod(.catmullRom)
+                        }
+                        LineMark(x: .value("Woche", week.weekStart), y: .value("kg", week.value))
+                            .foregroundStyle(Theme.data)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.catmullRom)
+                    }
                 }
                 .chartXAxis(.hidden)
                 .chartYAxis(.hidden)

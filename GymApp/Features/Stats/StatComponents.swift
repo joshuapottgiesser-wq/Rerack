@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Charts
 
 /// Was die Großansicht (`StatDetailView`) zeigen kann.
 enum StatDetail: Hashable {
@@ -126,6 +127,112 @@ enum ChartScale {
     /// Wert, der unter dem Bereich liegt (Woche ohne Training), auf den unteren Rand setzen.
     static func lift(_ value: Double, in range: ClosedRange<Double>) -> Double {
         max(value, range.lowerBound)
+    }
+}
+
+// MARK: - Sätze pro Woche in der Kraftkurve
+
+/// Sätze einer Übung pro Woche als Balken hinter der Kraftkurve (Joshi, 08.11.2026). Ein Schalter in der
+/// Großansicht „Kraft“ (`showKey`) blendet sie überall ein, wo die Kraftkurve steht: Großansicht, Statistik-Tab
+/// und Heute. Swift Charts kennt nur eine Y-Skala, deshalb werden die Balken auf den Bereich der e1RM-Achse
+/// umgerechnet. Wo es eine Achse gibt, steht rechts eine eigene Beschriftung mit den echten Satzzahlen.
+struct WeeklySetsOverlay {
+    static let showKey = "strengthShowSets"
+    static let opacity = 0.24
+
+    let points: [WeekValue]
+    /// Oberes Ende der rechten Achse: doppelter glatter Wert (1, 2, 5 × 10ⁿ), damit auch die Mitte ganzzahlig ist.
+    let top: Double
+    /// Wochen im Zeitraum, für die Balkenbreite.
+    let weeks: Int
+
+    /// `nil`, wenn es im Zeitraum keine Sätze gibt.
+    init?(points: [WeekValue], weeks: Int) {
+        guard let highest = points.map(\.value).max(), highest > 0 else { return nil }
+        self.points = points
+        self.weeks = max(weeks, 1)
+        top = 2 * Self.nice(highest * 1.05 / 2)
+    }
+
+    func value(at week: Date) -> Double {
+        points.first { $0.weekStart == week }?.value ?? 0
+    }
+
+    /// Satzzahl auf die e1RM-Achse umgerechnet: 0 am unteren Rand, `top` am oberen.
+    func position(_ sets: Double, in range: ClosedRange<Double>) -> Double {
+        range.lowerBound + sets / top * (range.upperBound - range.lowerBound)
+    }
+
+    /// Umkehrung von `position`, für die Beschriftung rechts.
+    func sets(at position: Double, in range: ClosedRange<Double>) -> Double {
+        let span = range.upperBound - range.lowerBound
+        guard span > 0 else { return 0 }
+        return (position - range.lowerBound) / span * top
+    }
+
+    /// Positionen der Striche rechts: 0, Mitte, oben.
+    func ticks(in range: ClosedRange<Double>) -> [Double] {
+        [0, 0.5, 1].map { position($0 * top, in: range) }
+    }
+
+    /// Schmal bei vielen Wochen, höchstens 14 pt.
+    var barWidth: CGFloat {
+        CGFloat(max(2, min(14, 180 / Double(weeks))))
+    }
+
+    static func text(_ sets: Double) -> String {
+        let count = Int(sets.rounded())
+        return count == 1 ? L("1 Satz", "1 set") : L("\(count) Sätze", "\(count) sets")
+    }
+
+    private static func nice(_ value: Double) -> Double {
+        guard value > 1 else { return 1 }
+        let magnitude = pow(10, floor(log10(value)))
+        for step in [1.0, 2, 5] where step * magnitude >= value {
+            return step * magnitude
+        }
+        return 10 * magnitude
+    }
+}
+
+/// Die Balken selbst, zum Einsetzen in ein Kraftkurven-Diagramm vor der Linie.
+struct WeeklySetsBars: ChartContent {
+    let overlay: WeeklySetsOverlay
+    let range: ClosedRange<Double>
+
+    var body: some ChartContent {
+        ForEach(overlay.points) { point in
+            BarMark(x: .value("Woche", point.weekStart),
+                    yStart: .value("Sätze", range.lowerBound),
+                    yEnd: .value("Sätze", overlay.position(point.value, in: range)),
+                    width: .fixed(overlay.barWidth))
+                .foregroundStyle(Theme.data.opacity(WeeklySetsOverlay.opacity))
+                .cornerRadius(2)
+                // Die Höhe ist umgerechnet, VoiceOver soll die echte Zahl vorlesen.
+                .accessibilityLabel(L("Sätze", "Sets"))
+                .accessibilityValue(WeeklySetsOverlay.text(point.value))
+        }
+    }
+}
+
+/// Legende: Linie = e1RM (links), Balken = Sätze pro Woche (rechts). Form statt nur Farbe.
+struct WeeklySetsLegend: View {
+    var body: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 6) {
+                Capsule().fill(Theme.data).frame(width: 16, height: 3)
+                Text(L("e1RM, links", "e1RM, left"))
+            }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(Theme.data.opacity(WeeklySetsOverlay.opacity))
+                    .frame(width: 10, height: 12)
+                Text(L("Sätze pro Woche, rechts", "Sets per week, right"))
+            }
+        }
+        .font(AppFont.label)
+        .foregroundStyle(Theme.muted)
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -14,6 +14,8 @@ struct StatsView: View {
     @Query(filter: #Predicate<Workout> { $0.finishedAt != nil }, sort: \Workout.startedAt)
     private var workouts: [Workout]
     @AppStorage("weeklyGoal") private var weeklyGoal = 3
+    /// Sätze pro Woche hinter der Kraftkurve, Schalter in der Großansicht „Kraft“ (Joshi, 08.11.2026).
+    @AppStorage(WeeklySetsOverlay.showKey) private var showSets = false
 
     /// Zeitraum für Volumen und Kraftkurve in Wochen. 0 = alles seit dem ersten Training.
     @State private var rangeWeeks = 12
@@ -229,6 +231,9 @@ struct StatsView: View {
 
     private func strengthCard(engine: ProgressEngine, tracked: [String], exercise: String) -> some View {
         let series = engine.e1RMSeries(exercise: exercise, weeks: weekCount(engine))
+        let sets = showSets
+            ? WeeklySetsOverlay(points: engine.exerciseSetSeries(exercise: exercise, weeks: weekCount(engine)), weeks: weekCount(engine))
+            : nil
         let last = series.last?.value ?? 0
         let first = series.first?.value ?? 0
         let diff = last - first
@@ -279,23 +284,38 @@ struct StatsView: View {
                         .frame(maxWidth: .infinity, minHeight: 120)
                 } else {
                     let yRange = ChartScale.range(series.map { $0.value })
-                    Chart(series) { point in
-                        AreaMark(x: .value("Woche", point.weekStart), yStart: .value("e1RM", yRange.lowerBound), yEnd: .value("e1RM", point.value))
-                            .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.25), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                            .interpolationMethod(.monotone)
-                        LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                            .foregroundStyle(Theme.data)
-                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                            .interpolationMethod(.monotone)
-                        PointMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
-                            .foregroundStyle(Theme.data)
-                            .symbolSize(point.id == series.last?.id ? 70 : 18)
+                    Chart {
+                        // Sätze pro Woche zuerst, damit die Kurve darüber liegt. Dann ohne Fläche unter der Kurve.
+                        if let sets {
+                            WeeklySetsBars(overlay: sets, range: yRange)
+                        }
+                        ForEach(series) { point in
+                            if sets == nil {
+                                AreaMark(x: .value("Woche", point.weekStart), yStart: .value("e1RM", yRange.lowerBound), yEnd: .value("e1RM", point.value))
+                                    .foregroundStyle(LinearGradient(colors: [Theme.data.opacity(0.25), Theme.data.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                                    .interpolationMethod(.monotone)
+                            }
+                            LineMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                                .foregroundStyle(Theme.data)
+                                .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                                .interpolationMethod(.monotone)
+                            PointMark(x: .value("Woche", point.weekStart), y: .value("e1RM", point.value))
+                                .foregroundStyle(Theme.data)
+                                .symbolSize(point.id == series.last?.id ? 70 : 18)
+                        }
                     }
                     .chartYScale(domain: yRange)
                     .chartYAxis {
                         AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { _ in
                             AxisGridLine().foregroundStyle(Theme.track)
                             AxisValueLabel().foregroundStyle(Theme.muted)
+                        }
+                        // Rechte Achse mit der Satzzahl, nur wenn die Sätze eingeblendet sind.
+                        AxisMarks(position: .trailing, values: sets?.ticks(in: yRange) ?? []) { value in
+                            AxisValueLabel {
+                                Text(sets.flatMap { overlay in value.as(Double.self).map { Fmt.int(Int(overlay.sets(at: $0, in: yRange).rounded())) } } ?? "")
+                            }
+                            .foregroundStyle(Theme.muted)
                         }
                     }
                     .chartXAxis {
@@ -305,6 +325,10 @@ struct StatsView: View {
                     }
                     .frame(height: 190)
                     .accessibilityLabel(L("Kraftkurve \(Names.show(exercise)), aktuell \(Fmt.kg(last)) Kilogramm", "Strength curve \(Names.show(exercise)), currently \(Fmt.kg(last)) kilograms"))
+
+                    if sets != nil {
+                        WeeklySetsLegend()
+                    }
                 }
             }
             .statExpandable(.strength(exercise), in: statZoom, selection: $detail)

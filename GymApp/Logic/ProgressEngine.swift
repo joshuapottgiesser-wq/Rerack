@@ -904,16 +904,15 @@ struct ProgressEngine {
         }
     }
 
-    /// Volumen einer Übung pro Woche (Gewicht × Wiederholungen der erledigten Sätze), nur Wochen mit Volumen.
-    /// Gleiche Wochen wie `e1RMSeries`, damit beide Graphen im Kraft-Diagramm übereinanderliegen (Joshi, 08.11.2026).
-    func exerciseVolumeSeries(exercise: String, weeks: Int) -> [WeekValue] {
+    /// Erledigte Sätze einer Übung pro Woche, nur Wochen mit Sätzen. Gleiches Wochenraster wie `e1RMSeries`,
+    /// damit beide Graphen im Kraft-Diagramm übereinanderliegen (Joshi, 08.11.2026: Sätze statt Tonnen).
+    func exerciseSetSeries(exercise: String, weeks: Int) -> [WeekValue] {
         weeksBack(weeks).compactMap { start in
-            let total = sessions(inWeekOf: start)
+            let count = sessions(inWeekOf: start)
                 .flatMap { $0.items.filter { $0.name == exercise } }
-                .flatMap { $0.doneSets }
-                .reduce(0.0) { $0 + $1.side.volume }
-            guard total > 0 else { return nil }
-            return WeekValue(weekStart: start, value: total)
+                .reduce(0) { $0 + $1.doneSets.count }
+            guard count > 0 else { return nil }
+            return WeekValue(weekStart: start, value: Double(count))
         }
     }
 
