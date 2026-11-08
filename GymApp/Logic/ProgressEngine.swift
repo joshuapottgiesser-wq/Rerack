@@ -904,6 +904,19 @@ struct ProgressEngine {
         }
     }
 
+    /// Volumen einer Übung pro Woche (Gewicht × Wiederholungen der erledigten Sätze), nur Wochen mit Volumen.
+    /// Gleiche Wochen wie `e1RMSeries`, damit beide Graphen im Kraft-Diagramm übereinanderliegen (Joshi, 08.11.2026).
+    func exerciseVolumeSeries(exercise: String, weeks: Int) -> [WeekValue] {
+        weeksBack(weeks).compactMap { start in
+            let total = sessions(inWeekOf: start)
+                .flatMap { $0.items.filter { $0.name == exercise } }
+                .flatMap { $0.doneSets }
+                .reduce(0.0) { $0 + $1.side.volume }
+            guard total > 0 else { return nil }
+            return WeekValue(weekStart: start, value: total)
+        }
+    }
+
     /// Übungen sortiert nach Häufigkeit (nur mit Gewicht).
     var trackedExercises: [String] {
         Self.measure("Übungsliste") { () -> [String] in

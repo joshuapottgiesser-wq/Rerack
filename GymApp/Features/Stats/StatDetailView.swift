@@ -4,6 +4,8 @@
 //  Großansicht einer Statistik (Joshi, 02.11.2026). Öffnet sich beim Antippen einer Kachel im
 //  Heute- oder Statistik-Tab: Zeitraum, großes Diagramm zum Ablesen einzelner Wochen, Kennzahlen.
 //  Alle Zahlen kommen aus der `ProgressEngine`, die die Kachel schon benutzt.
+//  Kraftkurve: per Schalter zusätzlich das Volumen der Übung pro Woche als Balken mit eigener Achse rechts
+//  (Joshi, 08.11.2026, `VolumeOverlay`). Die allgemeine Volumen-Kachel bleibt.
 //
 
 import SwiftUI
@@ -20,6 +22,8 @@ struct StatDetailView: View {
     @State private var selectedDate: Date?
     @State private var showLastWeek = false
     @State private var paywallFeature: ProFeature?
+    /// Kraftkurve: Volumen der Übung als zweiten Graphen einblenden (Joshi, 08.11.2026). Wird gemerkt.
+    @AppStorage("strengthShowVolume") private var showVolume = false
 
     init(stat: StatDetail, engine: ProgressEngine, initialRange: Int = 12) {
         self.stat = stat
@@ -122,12 +126,23 @@ struct StatDetailView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                if let overlay = metric.overlay {
+                    let week = selected?.weekStart ?? metric.points.last?.weekStart
+                    Text(L("Volumen: ", "Volume: ") + VolumeOverlay.text(week.map(overlay.value(at:)) ?? 0))
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                }
             }
             .accessibilityElement(children: .combine)
 
             SeriesChart(metric: metric, axisFormat: axisFormat, selected: selected, selectedDate: $selectedDate)
                 .frame(height: 300)
                 .accessibilityLabel(L("Diagramm \(stat.title)", "Chart \(stat.title)"))
+
+            if metric.overlay != nil {
+                volumeLegend
+            }
 
             Text(L("Zum Ablesen einer Woche übers Diagramm fahren.", "Drag across the chart to read a single week."))
                 .font(AppFont.label)
@@ -222,6 +237,17 @@ struct StatDetailView: View {
             }
             .scrollIndicators(.hidden)
 
+            Toggle(isOn: Binding(
+                get: { showVolume },
+                set: { on in withAnimation(.snappy) { showVolume = on } }
+            )) {
+                Text(L("Volumen der Übung zeigen", "Show exercise volume"))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.fg)
+            }
+            .tint(Theme.ember)
+            .glassCard(radius: 18, padding: 12)
+
             let metric = strengthMetric(exercise: current)
             if metric.points.isEmpty {
                 emptyHint(L("Für diesen Zeitraum gibt es noch keine Sätze mit Gewicht.", "No weighted sets in this range yet."))
@@ -238,17 +264,52 @@ struct StatDetailView: View {
         let diff = (points.last?.value ?? 0) - (points.first?.value ?? 0)
         // Gleiche Schwelle und Formulierung wie auf den Kacheln.
         let change = diff >= 0.5 ? "+" + Fmt.kg(diff) + " kg" : (diff <= -0.5 ? "−" + Fmt.kg(abs(diff)) + " kg" : L("stabil", "steady"))
+        var tiles = [
+            StatTile(title: L("Aktuell", "Current"), value: Fmt.kg(points.last?.value ?? 0) + " kg"),
+            StatTile(title: L("Bestwert", "Best"), value: Fmt.kg(points.map(\.value).max() ?? 0) + " kg"),
+            StatTile(title: L("Veränderung", "Change"), value: change),
+            StatTile(title: L("Wochen mit Daten", "Weeks with data"), value: Fmt.int(points.count))
+        ]
+        // Volumen der Übung pro Woche als zweiter Graph (Schalter, Joshi 08.11.2026). Die allgemeine
+        // Volumen-Kachel bleibt, das hier ist nur die gewählte Übung.
+        var overlay: VolumeOverlay?
+        if showVolume {
+            let volumes = engine.exerciseVolumeSeries(exercise: exercise, weeks: weekCount)
+            let values = volumes.map(\.value)
+            tiles += [
+                StatTile(title: L("Bestes Wochenvolumen", "Best weekly volume"), value: VolumeOverlay.text(values.max() ?? 0)),
+                StatTile(title: L("Volumen im Zeitraum", "Volume in range"), value: VolumeOverlay.text(values.reduce(0, +)))
+            ]
+            if !volumes.isEmpty {
+                overlay = VolumeOverlay(points: volumes, weeks: weekCount)
+            }
+        }
         return SeriesMetric(
             points: points,
             currentLabel: L("Geschätztes Maximum (e1RM)", "Estimated max (e1RM)"),
             format: { Fmt.kg($0) + " kg" },
-            tiles: [
-                StatTile(title: L("Aktuell", "Current"), value: Fmt.kg(points.last?.value ?? 0) + " kg"),
-                StatTile(title: L("Bestwert", "Best"), value: Fmt.kg(points.map(\.value).max() ?? 0) + " kg"),
-                StatTile(title: L("Veränderung", "Change"), value: change),
-                StatTile(title: L("Wochen mit Daten", "Weeks with data"), value: Fmt.int(points.count))
-            ]
+            tiles: tiles,
+            overlay: overlay
         )
+    }
+
+    /// Legende für Kraftkurve mit Volumen: Linie = e1RM (linke Achse), Balken = Volumen (rechte Achse).
+    /// Form statt nur Farbe, damit beides auch ohne Farbunterschied auseinanderzuhalten ist.
+    private var volumeLegend: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 6) {
+                Capsule().fill(Theme.data).frame(width: 16, height: 3)
+                Text(L("e1RM, links", "e1RM, left"))
+            }
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 2, style: .continuous).fill(Theme.data.opacity(VolumeOverlay.opacity))
+                    .frame(width: 10, height: 12)
+                Text(L("Volumen pro Woche, rechts", "Volume per week, right"))
+            }
+        }
+        .font(AppFont.label)
+        .foregroundStyle(Theme.muted)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Streak
@@ -524,6 +585,65 @@ private struct SeriesMetric {
     let currentLabel: String
     let format: (Double) -> String
     let tiles: [StatTile]
+    /// Zweiter Graph mit eigener Achse rechts (nur Kraftkurve mit eingeschaltetem Volumen).
+    var overlay: VolumeOverlay? = nil
+}
+
+/// Volumen einer Übung pro Woche als Balken hinter der Kraftkurve. Swift Charts kennt nur eine Y-Skala,
+/// deshalb werden die Balken auf den Bereich der linken Achse umgerechnet und rechts eine eigene
+/// Beschriftung mit den echten Volumen-Werten gezeichnet.
+private struct VolumeOverlay {
+    static let opacity = 0.24
+
+    let points: [WeekValue]
+    /// Oberes Ende der rechten Achse, ein glatter Wert knapp über dem größten Wochenvolumen.
+    let top: Double
+    /// Wochen im Zeitraum, für die Balkenbreite.
+    let weeks: Int
+
+    init(points: [WeekValue], weeks: Int) {
+        self.points = points
+        self.weeks = max(weeks, 1)
+        top = Self.niceTop((points.map(\.value).max() ?? 0) * 1.05)
+    }
+
+    func value(at week: Date) -> Double {
+        points.first { $0.weekStart == week }?.value ?? 0
+    }
+
+    /// Volumen auf die linke Achse umgerechnet: 0 liegt am unteren Rand, `top` am oberen.
+    func position(_ volume: Double, in range: ClosedRange<Double>) -> Double {
+        range.lowerBound + volume / top * (range.upperBound - range.lowerBound)
+    }
+
+    /// Umkehrung von `position`, für die Beschriftung rechts.
+    func volume(at position: Double, in range: ClosedRange<Double>) -> Double {
+        let span = range.upperBound - range.lowerBound
+        guard span > 0 else { return 0 }
+        return (position - range.lowerBound) / span * top
+    }
+
+    /// Unter einer Tonne in kg, sonst in Tonnen.
+    static func text(_ kilos: Double) -> String {
+        kilos >= 1000 ? Fmt.tons(kilos) : Fmt.int(Int(kilos.rounded())) + " kg"
+    }
+
+    /// Achsen-Beschriftung: Einheit nach dem oberen Ende, damit alle Striche dieselbe Einheit haben.
+    /// Tonnen mit bis zu zwei Nachkommastellen, damit z. B. die Mitte von 2,5 t als „1,25 t“ dasteht.
+    func axisText(_ kilos: Double) -> String {
+        guard top >= 1000 else { return Fmt.int(Int(kilos.rounded())) + " kg" }
+        return (kilos / 1000).formatted(.number.precision(.fractionLength(0...2)).locale(AppLanguage.locale)) + " t"
+    }
+
+    /// 1, 2, 2,5 oder 5 mal einer Zehnerpotenz, damit die Achse glatte Werte zeigt.
+    static func niceTop(_ value: Double) -> Double {
+        guard value > 0 else { return 1 }
+        let magnitude = pow(10, floor(log10(value)))
+        for step in [1.0, 2, 2.5, 5] where step * magnitude >= value {
+            return step * magnitude
+        }
+        return 10 * magnitude
+    }
 }
 
 // MARK: - Diagramm
@@ -544,8 +664,33 @@ private struct SeriesChart: View {
         return ChartScale.range(values)
     }
 
+    /// Positionen der Striche rechts (0, halb, oben). Leer ohne Volumen.
+    private var trailingTicks: [Double] {
+        guard let overlay = metric.overlay else { return [] }
+        return [0, 0.5, 1].map { overlay.position($0 * overlay.top, in: yRange) }
+    }
+
+    /// Balkenbreite nach Zahl der Wochen im Zeitraum, schmal bei vielen Wochen.
+    private func barWidth(_ overlay: VolumeOverlay) -> CGFloat {
+        CGFloat(max(2, min(14, 180 / Double(overlay.weeks))))
+    }
+
     var body: some View {
         Chart {
+            // Volumen zuerst, damit die Kraftkurve darüber liegt.
+            if let overlay = metric.overlay {
+                ForEach(overlay.points) { point in
+                    BarMark(x: .value("Woche", point.weekStart),
+                            yStart: .value("Volumen", yRange.lowerBound),
+                            yEnd: .value("Volumen", overlay.position(point.value, in: yRange)),
+                            width: .fixed(barWidth(overlay)))
+                        .foregroundStyle(metric.color.opacity(VolumeOverlay.opacity))
+                        .cornerRadius(2)
+                        // Die Höhe ist umgerechnet, VoiceOver soll den echten Wert vorlesen.
+                        .accessibilityLabel(L("Volumen", "Volume"))
+                        .accessibilityValue(VolumeOverlay.text(point.value))
+                }
+            }
             ForEach(metric.points) { point in
                 marks(for: point)
             }
@@ -566,6 +711,13 @@ private struct SeriesChart: View {
                 AxisGridLine().foregroundStyle(Theme.track)
                 AxisValueLabel().foregroundStyle(Theme.muted)
             }
+            // Rechte Achse fürs Volumen. Ohne Volumen keine Striche.
+            AxisMarks(position: .trailing, values: trailingTicks) { value in
+                AxisValueLabel {
+                    Text(trailingLabel(value.as(Double.self)))
+                }
+                .foregroundStyle(Theme.muted)
+            }
         }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) { _ in
@@ -576,6 +728,11 @@ private struct SeriesChart: View {
         .sensoryFeedback(.selection, trigger: selected?.id)
     }
 
+    private func trailingLabel(_ position: Double?) -> String {
+        guard let overlay = metric.overlay, let position else { return "" }
+        return overlay.axisText(overlay.volume(at: position, in: yRange))
+    }
+
     @ChartContentBuilder
     private func marks(for point: WeekValue) -> some ChartContent {
         if metric.bars {
@@ -583,10 +740,11 @@ private struct SeriesChart: View {
                 .foregroundStyle(metric.color)
                 .cornerRadius(3)
         } else {
+            // Mit Volumen-Balken ohne Fläche, sonst überlagern sich zwei gefüllte Formen.
             AreaMark(x: .value("Woche", point.weekStart),
                      yStart: .value("Wert", yRange.lowerBound),
                      yEnd: .value("Wert", ChartScale.lift(point.value / metric.displayScale, in: yRange)))
-                .foregroundStyle(LinearGradient(colors: [metric.color.opacity(0.25), metric.color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(LinearGradient(colors: [metric.color.opacity(metric.overlay == nil ? 0.25 : 0), metric.color.opacity(metric.overlay == nil ? 0.02 : 0)], startPoint: .top, endPoint: .bottom))
                 .interpolationMethod(.monotone)
             LineMark(x: .value("Woche", point.weekStart), y: .value("Wert", ChartScale.lift(point.value / metric.displayScale, in: yRange)))
                 .foregroundStyle(metric.color)
