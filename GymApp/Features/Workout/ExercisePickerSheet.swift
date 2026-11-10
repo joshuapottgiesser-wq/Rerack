@@ -157,6 +157,7 @@ struct ExerciseLibraryPicker: View {
                             }
                         } label: {
                             HStack(spacing: 12) {
+                                ExerciseFigureTile(name: exercise.name, size: 44)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
                                         Text(Names.show(exercise.name))

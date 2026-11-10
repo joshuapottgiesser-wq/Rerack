@@ -1,0 +1,451 @@
+<title>Übungs-Icons Test</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: eine Spalte wie ein iPhone-Screen: Raster aller Icons, echte Listenzeilen, Größenvergleich */
+:root {
+  --bg: #000000; --card: #0F0F0F; --raised: #1F1F21; --fg: #F3F4FA; --muted: #A7ACC2; --line: rgba(255,255,255,.09);
+  --person: #E4E6EE; --person-far: #8F94A3; --equip: #5C6070; --equip-deep: #3E414C;
+  --acc-dark: #FF6A2E; --acc-light: #C63C0B; --accent: var(--acc-dark);
+  --plate: var(--accent);
+  --font-body: "Inter", -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --font-num: "Barlow Condensed", "SF Pro Display", "Arial Narrow", sans-serif;
+  color-scheme: dark;
+}
+:root[data-palette="ice"]  { --acc-dark: #59C3FF; --acc-light: #1270AB; }
+:root[data-palette="sage"] { --acc-dark: #9BD6A8; --acc-light: #2F7A45; }
+:root[data-palette="rose"] { --acc-dark: #FF8FB3; --acc-light: #C23D6E; }
+:root[data-plates="mono"] { --plate: var(--equip-deep); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #F2F3F7; --card: #FFFFFF; --raised: #ECEEF3; --fg: #151826; --muted: #565C70; --line: rgba(21,24,38,.08);
+  --person: #262A38; --person-far: #6A6F80; --equip: #A3A8B6; --equip-deep: #7C8190; --accent: var(--acc-light); color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #F2F3F7; --card: #FFFFFF; --raised: #ECEEF3; --fg: #151826; --muted: #565C70; --line: rgba(21,24,38,.08);
+  --person: #262A38; --person-far: #6A6F80; --equip: #A3A8B6; --equip-deep: #7C8190; --accent: var(--acc-light); color-scheme: light; }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 32px; }
+h1 { font-family: var(--font-num); font-weight: 700; font-size: 40px; line-height: 1; margin: 0; text-transform: uppercase; }
+h2 { font-size: 19px; font-weight: 600; margin: 0; }
+p { margin: 0; color: var(--muted); max-width: 62ch; }
+.head, section { display: flex; flex-direction: column; gap: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 13px var(--font-body); color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.chip i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.chip[aria-pressed="true"] { border-color: var(--accent); }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tag { font: 700 13px var(--font-num); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 8px; background: var(--card); border-radius: 22px; padding: 18px 12px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; min-width: 0; }
+.cell span { font-size: 12px; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; }
+.tile { width: 72px; height: 72px; border-radius: 18px; background: var(--raised); display: grid; place-items: center; flex: none; }
+.tile svg { width: 88%; height: 88%; }
+.tile.sm { width: 44px; height: 44px; border-radius: 12px; }
+
+.list { background: var(--card); border-radius: 22px; padding: 4px 16px; }
+.row { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.row + .row { border-top: 1px solid var(--line); }
+.row .txt { flex: 1; min-width: 0; }
+.row .nm { font-weight: 600; font-size: 16px; }
+.row .mt { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chev { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.sizes { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; background: var(--card); border-radius: 22px; padding: 18px; }
+.sizes div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+
+/* Figuren */
+.fig .ph { fill: var(--person); }
+.fig .pf { fill: var(--person-far); }
+.fig .pn { fill: var(--person); stroke: var(--raised); stroke-width: .8; paint-order: stroke; stroke-linejoin: round; }
+.fig .ed { fill: var(--equip-deep); }
+.fig .wr { fill: none; stroke: var(--raised); stroke-width: .5; opacity: .55; }
+.fig .e  { stroke: var(--equip); stroke-linecap: round; fill: none; }
+.fig .ef { fill: var(--equip); }
+.fig .w  { fill: var(--plate); }
+.fig .hub { fill: var(--raised); }
+.fig .hubl { stroke: var(--raised); stroke-width: .7; }
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>Übungs-Icons · Alle 25</h1>
+    <p>Flache Figur von der Seite mit menschlichen Proportionen: Brustkorb, Taille, Gesäß, Muskeln an Armen und Beinen. Jede Übung als ruhiges Standbild in ihrer typischen Halteposition. Die Person bleibt einfarbig ohne Haut- oder Kleidungsfarben. Geräte in Grau, die Gewichte wahlweise im Akzent. Werte in der Liste sind Beispiele.</p>
+    <div class="chips" role="group" aria-label="Palette">
+      <button class="chip pal" id="p-ember" data-p="ember" aria-pressed="true"><i style="background:#FF6A2E"></i>Ember</button>
+      <button class="chip pal" id="p-ice" data-p="ice" aria-pressed="false"><i style="background:#59C3FF"></i>Ice</button>
+      <button class="chip pal" id="p-sage" data-p="sage" aria-pressed="false"><i style="background:#9BD6A8"></i>Sage</button>
+      <button class="chip pal" id="p-rose" data-p="rose" aria-pressed="false"><i style="background:#FF8FB3"></i>Rose</button>
+      <button class="chip" id="p-mono" aria-pressed="false">Gewichte grau</button>
+    </div>
+  </header>
+
+  <section>
+    <div class="tag">Alle 25 aus dem Katalog</div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section>
+    <div class="tag">In der Workout-Übersicht</div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section>
+    <div class="tag">Größen</div>
+    <h2>Lesbar bei 28 bis 72 pt?</h2>
+    <div class="sizes" id="sizes"></div>
+  </section>
+</div>
+
+<script>
+/* Raster 48 × 48, Blick von der Seite, Person schaut nach rechts.
+   Körperteile sind gefüllte, sich verjüngende Formen mit leichter Muskelwölbung.
+   Arm und Bein auf der Kamera-Seite haben eine feine Kontur in Kachelfarbe, die abgewandte Seite ist etwas dunkler. */
+const P = s => Array.isArray(s) ? s : s.split(",").map(Number);
+const f = n => n.toFixed(2);
+
+/* Körperteil von a nach b, Breite w1 → w2, Wölbung bg (zur Seite der Normalen) und bb (Gegenseite) */
+function part(a, b, w1, w2, bg = 0, bb = bg) {
+  const [ax, ay] = a, [bx, by] = b;
+  const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const r1 = w1 / 2, r2 = w2 / 2, mx = (ax + bx) / 2, my = (ay + by) / 2, rm = (r1 + r2) / 2;
+  const p1 = [ax + nx * r1, ay + ny * r1], p2 = [bx + nx * r2, by + ny * r2];
+  const p3 = [bx - nx * r2, by - ny * r2], p4 = [ax - nx * r1, ay - ny * r1];
+  const t1 = [mx + nx * (rm + bg), my + ny * (rm + bg)], t2 = [mx - nx * (rm + bb), my - ny * (rm + bb)];
+  const c1 = [2 * t1[0] - (p1[0] + p2[0]) / 2, 2 * t1[1] - (p1[1] + p2[1]) / 2];
+  const c2 = [2 * t2[0] - (p3[0] + p4[0]) / 2, 2 * t2[1] - (p3[1] + p4[1]) / 2];
+  return `M${f(p1[0])} ${f(p1[1])}Q${f(c1[0])} ${f(c1[1])} ${f(p2[0])} ${f(p2[1])}` +
+         `A${f(r2)} ${f(r2)} 0 0 0 ${f(p3[0])} ${f(p3[1])}` +
+         `Q${f(c2[0])} ${f(c2[1])} ${f(p4[0])} ${f(p4[1])}` +
+         `A${f(r1)} ${f(r1)} 0 0 0 ${f(p1[0])} ${f(p1[1])}Z`;
+}
+const add = (p, o) => [p[0] + o[0], p[1] + o[1]];
+
+/* Ein Bein: Oberschenkel mit Quadrizeps, Wade mit Wölbung nach hinten, Fuß als Schuh */
+const legPath = (hp, k, a, t) => {
+  const side = Math.sign((k[0] - hp[0]) || 1);
+  return part(hp, k, 5.0, 3.2, 0.7, 0.35) + part(k, a, 3.1, 1.8, side > 0 ? 0.3 : 1.1, side > 0 ? 1.1 : 0.3) +
+         part(a, t, 2.5, 1.6, 0.2, 0.35);
+};
+/* Ein Arm: Schulterkugel, Oberarm, Unterarm, Hand */
+const armPath = (s, e, w) =>
+  part(s, e, 2.9, 2.2, 0.5, 0.35) + part(e, w, 2.2, 1.5, 0.4, 0.2) +
+  `M${f(w[0] + 1.2)} ${f(w[1])}a1.2 1.2 0 1 0 -2.4 0a1.2 1.2 0 1 0 2.4 0Z`;
+
+function person(p) {
+  const s = P(p.s), hp = P(p.hp), h = P(p.h);
+  const as = P(p.as || p.s), e = P(p.e), w = P(p.w);
+  const k = P(p.k), a = P(p.a), t = P(p.t);
+  // abgewandte Seite nur, wenn sie sichtbar anders steht; sonst liegt sie genau hinter der vorderen
+  const fa = p.fa && P(p.fa), fl = p.fl && P(p.fl);
+  const far = (fl ? `<path class="pf" d="${legPath(add(hp, fl), add(k, fl), add(a, fl), add(t, fl))}"/>` : "") +
+              (fa ? `<path class="pf" d="${armPath(add(as, fa), add(e, fa), add(w, fa))}"/>` : "");
+  // Rumpf: breiter Brustkorb, schmalere Taille, Gesäß, Nacken, Kopf
+  const dx = hp[0] - s[0], dy = hp[1] - s[1], len = Math.hypot(dx, dy);
+  const waist = [s[0] + dx * 0.62, s[1] + dy * 0.62];
+  const neckBase = [s[0] - dx / len * 1.2, s[1] - dy / len * 1.2];
+  const body = part(s, waist, 6.8, 5.0, 0.7, 0.4) + part(waist, hp, 5.0, 5.4, 0.25, 0.25) +
+               part(h, neckBase, 2.0, 2.6) +
+               `M${f(hp[0] + 2.8)} ${f(hp[1])}a2.8 2.8 0 1 0 -5.6 0a2.8 2.8 0 1 0 5.6 0Z` +
+               `M${f(s[0] + 2.0)} ${f(s[1])}a2.0 2.0 0 1 0 -4.0 0a2.0 2.0 0 1 0 4.0 0Z`;
+  const headEl = `<ellipse class="ph" cx="${h[0]}" cy="${h[1]}" rx="2.95" ry="3.35" transform="rotate(${p.hr || 0} ${h[0]} ${h[1]})"/>`;
+  const near = `<path class="pn" d="${legPath(hp, k, a, t)}"/><path class="pn" d="${armPath(as, e, w)}"/>`;
+  return far + `<path class="ph" d="${body}"/>` + headEl + near;
+}
+
+const plate = (x, y, r = 7) =>
+  `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="wr" cx="${x}" cy="${y}" r="${f(r * 0.62)}"/><circle class="hub" cx="${x}" cy="${y}" r="${f(r * 0.2)}"/>`;
+const dumb = (x, y) => `<rect class="ef" x="${x - 1}" y="${y - 3.4}" width="2" height="6.8" rx="1"/>` + plate(x, y, 3.2);
+const e = (pts, w = 2.6) => `<polyline class="e" stroke-width="${w}" points="${pts}"/>`;
+const pad = (x, y, wd, ht) => `<rect class="ed" x="${x}" y="${y}" width="${wd}" height="${ht}" rx="${ht / 2}"/>`;
+const floor = `<line class="e" x1="4" y1="46.5" x2="44" y2="46.5" stroke-width="1.6" opacity=".6"/>`;
+
+/* Skelett mit festen Gliederlängen, Haltung über Gelenkwinkel (Grad, 0 = rechts, 90 = unten, -90 = oben).
+   Jede Übung als ruhiges Standbild in ihrer typischen Halteposition: gestreckte Arme, flache Füße, neutraler Kopf. */
+const LEN = { torso: 13, upper: 7.6, fore: 7, thigh: 10.5, shin: 10, foot: 4.3, head: 6 };
+const dir = (deg, l) => [Math.cos(deg * Math.PI / 180) * l, Math.sin(deg * Math.PI / 180) * l];
+const mv = (p, deg, l) => { const d = dir(deg, l); return [p[0] + d[0], p[1] + d[1]]; };
+const r2 = p => p.map(v => +v.toFixed(2));
+
+function pose(o) {
+  let hip, knee, ankle;
+  if (o.hip) { hip = o.hip; knee = mv(hip, o.th, LEN.thigh); ankle = mv(knee, o.sh, LEN.shin); }
+  else { ankle = o.ankle; knee = mv(ankle, o.sh + 180, LEN.shin); hip = mv(knee, o.th + 180, LEN.thigh); }
+  const toe = mv(ankle, o.ft, LEN.foot);
+  const sh = mv(hip, o.t, LEN.torso);
+  const hd = mv(sh, o.t + (o.hd || 0), LEN.head);
+  const as = mv(sh, o.t + 180, 1);
+  const el = mv(as, o.ua, LEN.upper);
+  const hand = mv(el, o.fo, LEN.fore);
+  const j = { hip, knee, ankle, toe, s: sh, h: hd, as, e: el, w: hand };
+  const svg = person({ h: r2(hd), hr: o.t + 90 + (o.hd || 0), s: r2(sh), hp: r2(hip), as: r2(as), e: r2(el), w: r2(hand),
+                       k: r2(knee), a: r2(ankle), t: r2(toe), fa: o.farA, fl: o.farL });
+  return { svg, j };
+}
+
+const FIG = {
+  /* liegend, Arme gestreckt über der Brust, Füße flach am Boden */
+  "Bankdrücken": (() => {
+    const p = pose({ hip: [28, 27], t: 180, th: 38, sh: 88, ft: 0, ua: -90, fo: -90 });
+    return e("11,34 11,44") + e("31,34 31,44") + e("7,44.5 15,44.5") + e("27,44.5 35,44.5") + pad(5, 31, 30, 3.4) +
+           p.svg + plate(p.j.w[0], p.j.w[1] - 0.6);
+  })(),
+
+  /* tiefste Position, Oberschenkel waagerecht, Rücken gerade, Stange auf dem oberen Rücken */
+  "Kniebeuge": (() => {
+    const p = pose({ ankle: [27.5, 44.4], sh: 110, th: 2, t: -50, hd: -30, ft: 0, ua: 112, fo: -72 });
+    // Stange auf dem oberen Rücken: vordere Scheibe verdeckt Hand und Schulter, Kopf und Brust bleiben sichtbar
+    const b = mv(p.j.s, -135, 2.4), [hx, hy] = p.j.h;
+    return floor + p.svg + plate(b[0], b[1], 5.2) +
+           `<ellipse class="ph" cx="${hx}" cy="${hy}" rx="2.95" ry="3.35" transform="rotate(${-50 + 90 - 30} ${hx} ${hy})"/>`;
+  })(),
+
+  /* Startposition, Arme senkrecht, Stange am Boden über dem Mittelfuß */
+  "Kreuzheben": (() => {
+    const p = pose({ ankle: [23, 44.4], sh: 98, th: 28, t: -32, hd: -8, ft: 0, ua: 90, fo: 90 });
+    return floor + p.svg + plate(p.j.w[0], 39.2);
+  })(),
+
+  /* sitzend, Arme oben ausgestreckt */
+  "Schulterdrücken": (() => {
+    const p = pose({ hip: [19, 33.8], t: -90, th: 0, sh: 92, ft: 0, ua: -78, fo: -84 });
+    return floor + e("13,15 13,37", 3.4) + pad(11.5, 37, 16, 3.4) + e("15,40.4 15,46") + e("25,40.4 25,46") +
+           p.svg + dumb(p.j.w[0], p.j.w[1] - 0.6);
+  })(),
+
+  /* oben gehalten, Kinn an der Stange, Beine gestreckt; etwas kleiner, damit der ganze Körper in die Kachel passt */
+  "Klimmzüge": (() => {
+    const p = pose({ hip: [24, 25], t: -92, hd: -8, th: 91, sh: 91, ft: 70, ua: -13, fo: -117 });
+    const top = p.j.w[1], k = 0.9;
+    return e("6,4.4 42,4.4", 3.2) + e("6,4.4 6,9") + e("42,4.4 42,9") +
+           `<g transform="translate(${24 - 24 * k} ${5.2 - top * k}) scale(${k})">${p.svg}</g>`;
+  })(),
+
+  /* vorgebeugt, Rücken fast waagerecht, Arme hängen gestreckt, Stange auf Kniehöhe */
+  "Langhantelrudern": (() => {
+    const p = pose({ ankle: [20.5, 44.4], sh: 95, th: 72, t: -12, hd: -10, ft: 0, ua: 90, fo: 90 });
+    return floor + p.svg + plate(p.j.w[0], p.j.w[1] + 0.4);
+  })(),
+
+  /* stehend, Oberarm am Körper, Unterarm waagerecht */
+  "Bizepscurls": (() => {
+    const p = pose({ ankle: [22.5, 44.4], sh: 90, th: 90, t: -90, ft: 0, ua: 90, fo: 0 });
+    return floor + p.svg + dumb(p.j.w[0] + 0.6, p.j.w[1] - 0.4);
+  })(),
+
+  /* sitzend, aufrecht, Stange auf Brusthöhe gezogen */
+  "Latzug": (() => {
+    const p = pose({ hip: [17.5, 34.5], t: -95, th: 0, sh: 92, ft: 0, ua: 100, fo: -55 });
+    const [hx, hy] = p.j.w;
+    return e("21,3 40,3", 3) + e("40,3 40,46", 3) + `<circle class="ef" cx="21" cy="3" r="2.6"/>` +
+           `<line class="e" x1="21" y1="3" x2="${hx}" y2="${hy}" stroke-width="1.3"/>` +
+           pad(10.5, 37.8, 15, 3.2) + e("18,41 18,46") +
+           `<rect class="ef" x="${hx - 5}" y="${hy - 1.2}" width="10" height="2.4" rx="1.2"/>` +
+           p.svg + pad(23, 28.2, 9, 3.4);
+  })(),
+
+  /* schräg liegend, Knie zur Brust, Füße flach auf der Plattform */
+  "Beinpresse": (() => {
+    const p = pose({ hip: [20, 36], t: -140, th: -65, sh: -20, ft: -110, ua: 100, fo: 20 });
+    const [ax, ay] = p.j.ankle, [tx, ty] = p.j.toe, n = dir(-20, 1.9), u = dir(-110, 5.2);
+    const cx = (ax + tx) / 2 + n[0], cy = (ay + ty) / 2 + n[1];        // Plattform an der Fußsohle
+    const pc = mv([cx, cy], -20, 6.5), r0 = mv(mv(pc, 70, 6.5), -20, -13), r1 = mv(mv(pc, 70, 6.5), -20, 5);
+    return e("4,27.5 17,39.5 25,39.5", 3.6) + e("20,40 20,46") + e(`${r0[0]},${r0[1]} ${r1[0]},${r1[1]}`, 3) +
+           plate(pc[0], pc[1], 5) + e(`${cx - u[0]},${cy - u[1]} ${cx + u[0]},${cy + u[1]}`, 3.6) + p.svg;
+  })(),
+};
+
+
+/* ---------- weitere Bausteine ---------- */
+const stack = (x, y, w = 6, h = 9) =>
+  `<rect class="w" x="${x}" y="${y}" width="${w}" height="${h}" rx="1"/>` +
+  [1, 2].map(i => `<line class="hubl" x1="${x}" y1="${y + h * i / 3}" x2="${x + w}" y2="${y + h * i / 3}"/>`).join("");
+const dumbV = (x, y) => `<rect class="ef" x="${x - 0.8}" y="${y - 4.2}" width="1.6" height="8.4" rx=".8"/>` +
+  `<rect class="w" x="${x - 2.4}" y="${y - 5.4}" width="4.8" height="2.2" rx=".9"/><rect class="w" x="${x - 2.4}" y="${y + 3.2}" width="4.8" height="2.2" rx=".9"/>`;
+const ln = (a, b, w = 1.3) => `<line class="e" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke-width="${w}"/>`;
+const scaled = (svg, cx, cy, k) => `<g transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">${svg}</g>`;
+
+/* Figur von vorn (nur Seitheben: von der Seite sieht man die Arme nicht) */
+function frontFigure(armDeg) {
+  const c = 24, sY = 14, hY = 26.5;
+  const arm = sgn => {
+    const s = [c + sgn * 4.4, sY + 0.6], e = mv(s, sgn > 0 ? -armDeg : 180 + armDeg, LEN.upper), w = mv(e, sgn > 0 ? -armDeg : 180 + armDeg, LEN.fore);
+    return { d: part(s, e, 2.9, 2.2, 0.5, 0.35) + part(e, w, 2.2, 1.5, 0.4, 0.2) + `M${f(w[0] + 1.2)} ${f(w[1])}a1.2 1.2 0 1 0 -2.4 0a1.2 1.2 0 1 0 2.4 0Z`, w };
+  };
+  const leg = sgn => {
+    const h = [c + sgn * 2.2, hY], k = [c + sgn * 2.6, hY + 9.6], a = [c + sgn * 2.8, 43.4], t = [c + sgn * 4.4, 44.6];
+    return part(h, k, 4.6, 3.1, 0.6, 0.4) + part(k, a, 3.0, 1.8, 0.5, 0.3) + part(a, t, 2.2, 1.6);
+  };
+  const L = arm(1), R = arm(-1);
+  const body = part([c, hY + 0.5], [c, sY + 1], 7.2, 9.6, 0.2, 0.2) + part([c, 6.6], [c, sY], 2.2, 2.8) +
+               `M${c + 4.6} ${sY + 1.2}a2.2 2.2 0 1 0 -4.4 0a2.2 2.2 0 1 0 4.4 0Z` +
+               `M${c - 0.2} ${sY + 1.2}a2.2 2.2 0 1 0 -4.4 0a2.2 2.2 0 1 0 4.4 0Z`;
+  return { svg: `<path class="ph" d="${body}${leg(1)}${leg(-1)}"/><ellipse class="ph" cx="${c}" cy="7" rx="2.95" ry="3.35"/>` +
+                `<path class="ph" d="${L.d}${R.d}"/>`, wL: L.w, wR: R.w };
+}
+
+Object.assign(FIG, {
+  /* Schrägbank etwa 35°, Kurzhanteln über der Brust gestreckt */
+  "Schrägbankdrücken": (() => {
+    const p = pose({ hip: [27, 31.5], t: -145, th: 12, sh: 95, ft: 0, ua: -88, fo: -90 });
+    const back = dir(125, 4.1), a = [p.j.hip[0] + back[0], p.j.hip[1] + back[1]], b = mv(a, -145, 18);
+    return floor + ln(a, b, 3.4) + e(`${a[0]},${a[1]} ${a[0] + 7},${a[1]}`, 3.4) + e(`${a[0] + 1},${a[1] + 1.5} ${a[0] + 1},46`) +
+           ln(mv(a, -145, 11), [mv(a, -145, 11)[0], 46], 2.6) + p.svg + dumb(p.j.w[0], p.j.w[1] - 0.6);
+  })(),
+
+  /* sitzend, Oberarme waagerecht nach vorn, Unterarme an den Polstern */
+  "Butterfly": (() => {
+    const p = pose({ hip: [19, 33.8], t: -90, th: 0, sh: 92, ft: 0, ua: -4, fo: -88 });
+    const [ex, ey] = p.j.e, [wx, wy] = p.j.w;
+    return floor + e("13,15 13,37", 3.4) + pad(11.5, 37, 16, 3.4) + e("15,40.4 15,46") + e("25,40.4 25,46") +
+           e(`8,46 8,4 ${wx},4 ${wx},${wy - 2}`, 2.6) + stack(3.2, 30, 6.4, 14) +
+           p.svg + `<rect class="ed" x="${ex + 0.6}" y="${wy - 1}" width="3.2" height="${ey - wy + 2.4}" rx="1.6"/>`;
+  })(),
+
+  /* oben am Barren gestützt, Arme gestreckt, Unterschenkel nach hinten */
+  "Dips": (() => {
+    const p = pose({ hip: [21, 27], t: -70, hd: -6, th: 100, sh: 150, ft: 120, ua: 84, fo: 88 });
+    const by = p.j.w[1] + 1.2;
+    return floor + e(`9,${by} 39,${by}`, 3) + e(`11,${by} 11,46`) + e(`37,${by} 37,46`) + p.svg;
+  })(),
+
+  /* vorgebeugt über der T-Stange, Drehpunkt hinten am Boden, Scheiben vorn bei den Händen */
+  "T-Bar-Rudern": (() => {
+    const p = pose({ ankle: [20, 44.4], sh: 96, th: 62, t: -22, hd: -10, ft: 0, ua: 90, fo: 90 });
+    const [hx, hy] = p.j.w, end = mv([hx, hy], Math.atan2(hy - 44.5, hx - 4) * 180 / Math.PI, 4);
+    return floor + `<circle class="ef" cx="4" cy="44.5" r="1.6"/>` + ln([4, 44.5], end, 2.4) + p.svg + plate(end[0], end[1], 5.4) +
+           `<rect class="ef" x="${hx - 3.2}" y="${hy - 1}" width="6.4" height="2" rx="1"/>`;
+  })(),
+
+  /* stehend, Seil zum Gesicht gezogen, Ellbogen hoch und hinten */
+  "Face Pulls": (() => {
+    const p = pose({ ankle: [19, 44.4], sh: 90, th: 91, t: -94, ft: 0, ua: -150, fo: -8 });
+    const [hx, hy] = p.j.w;
+    return floor + e("42,3 42,46", 3) + `<circle class="ef" cx="40" cy="${hy}" r="2"/>` + stack(37.6, 32, 6.4, 12) +
+           ln([40, hy], [hx + 1, hy], 1.3) + p.svg +
+           ln([hx - 0.2, hy - 0.6], [hx + 2.6, hy - 1.6], 1.6) + ln([hx - 0.2, hy + 0.6], [hx + 2.6, hy + 1.6], 1.6);
+  })(),
+
+  /* Beine fast gestreckt, Hüfte weit hinten, Stange unter den Knien */
+  "Rumänisches Kreuzheben": (() => {
+    const p = pose({ ankle: [20.5, 44.4], sh: 90, th: 86, t: -24, hd: -12, ft: 0, ua: 90, fo: 90 });
+    return floor + p.svg + plate(p.j.w[0], p.j.w[1] + 0.4, 5.6);
+  })(),
+
+  /* auf den Zehenspitzen auf der Stufe, Polster auf den Schultern */
+  "Wadenheben": (() => {
+    const p = pose({ ankle: [21, 40.6], sh: 90, th: 90, t: -90, ft: 52, ua: 100, fo: -75 });
+    const [sx, sy] = p.j.s, [tx] = p.j.toe;
+    return floor + scaled(`<rect class="ed" x="${tx - 6}" y="43.4" width="10" height="3.1" rx="1"/>` +
+           e(`9,46.5 9,${sy - 4} ${sx - 3},${sy - 4}`, 2.6) + stack(3.4, 30, 6.4, 14) + p.svg +
+           `<rect class="ed" x="${sx - 7.5}" y="${sy - 3.4}" width="7.5" height="3" rx="1.5"/>`, 24, 46.5, 0.88);
+  })(),
+
+  /* bäuchlings auf der Bank, Knie 90° gebeugt, Polster hinter den Fersen */
+  "Beinbeuger": (() => {
+    const p = pose({ hip: [29.5, 27.6], t: 180, hd: 8, th: 0, sh: -90, ft: -8, ua: 150, fo: 115 });
+    const [kx, ky] = p.j.knee, [ax, ay] = p.j.ankle, [hx, hy] = p.j.w;
+    return floor + pad(5, 31, 37, 3.2) + e("10,34 10,46") + e("36,34 36,46") + stack(40, 33, 5.6, 11) +
+           ln([kx, ky + 2], [ax - 2.4, ay + 1.4], 2) + p.svg + `<circle class="ed" cx="${ax - 2.6}" cy="${ay + 1}" r="2.2"/>` +
+           ln([hx - 1, hy], [hx + 2, hy], 2);
+  })(),
+
+  /* sitzend, Knie gestreckt, Polster vorn am Schienbein */
+  "Beinstrecker": (() => {
+    const p = pose({ hip: [15.5, 31], t: -92, th: 0, sh: -4, ft: -94, ua: 95, fo: 15 });
+    const [kx, ky] = p.j.knee, [ax, ay] = p.j.ankle;
+    return floor + e("9.5,13 9.5,34", 3.4) + pad(8, 34, 19, 3.4) + e("12,37.4 12,46") + e("24,37.4 24,46") +
+           stack(36, 33, 6.4, 12) + ln([kx, ky + 1], [ax - 1.2, ay + 2.6], 2) + p.svg + `<circle class="ed" cx="${ax - 1.2}" cy="${ay + 2.4}" r="2.1"/>`;
+  })(),
+
+  /* von vorn: Arme seitlich auf Schulterhöhe */
+  "Seitheben": (() => {
+    const p = frontFigure(4);
+    return floor + p.svg + dumb(p.wL[0] + 0.6, p.wL[1]) + dumb(p.wR[0] - 0.6, p.wR[1]);
+  })(),
+
+  /* sitzend, Oberarme auf dem schrägen Polster, Unterarme im rechten Winkel */
+  "Scottcurls": (() => {
+    const p = pose({ hip: [15.5, 33.8], t: -82, th: 0, sh: 92, ft: 0, ua: 38, fo: -52 });
+    const n = dir(38 + 90, 2.3), a = [p.j.as[0] + n[0] + 1, p.j.as[1] + n[1] + 1], b = [p.j.e[0] + n[0], p.j.e[1] + n[1]];
+    return floor + pad(9, 37, 13, 3.2) + e("15,40 15,46") + ln(a, b, 3.6) + ln([b[0] - 1, b[1]], [b[0] - 1, 46], 2.6) +
+           p.svg + plate(p.j.w[0] + 0.4, p.j.w[1] - 0.4, 4.6);
+  })(),
+
+  /* wie Bizepscurls, aber Kurzhantel senkrecht im Hammergriff */
+  "Hammercurls": (() => {
+    const p = pose({ ankle: [22.5, 44.4], sh: 90, th: 90, t: -90, ft: 0, ua: 90, fo: 0 });
+    return floor + p.svg + dumbV(p.j.w[0] + 0.2, p.j.w[1]);
+  })(),
+
+  /* stehend am Kabelturm, Arme nach unten gestreckt */
+  "Trizepsdrücken": (() => {
+    const p = pose({ ankle: [19, 44.4], sh: 90, th: 91, t: -86, ft: 0, ua: 92, fo: 72 });
+    const [hx, hy] = p.j.w;
+    return floor + e("38,3 38,46", 3) + e(`38,3 ${hx + 1},3`, 3) + `<circle class="ef" cx="${hx + 1}" cy="3.4" r="2"/>` +
+           stack(34.6, 32, 6.4, 12) + ln([hx + 1, 3.4], [hx, hy], 1.3) + p.svg +
+           `<rect class="ef" x="${hx - 3}" y="${hy - 0.9}" width="6" height="1.8" rx=".9"/>`;
+  })(),
+
+  /* vorgebeugt mit dem Rücken zum Kabelturm, Arme über dem Kopf nach vorn gestreckt */
+  "Trizepsstrecken über Kopf": (() => {
+    const p = pose({ ankle: [26, 44.4], sh: 96, th: 96, t: -62, hd: -16, ft: 0, ua: -42, fo: -40 });
+    const [hx, hy] = p.j.w;
+    return floor + e("6,3 6,46", 3) + `<circle class="ef" cx="8" cy="6" r="2"/>` + stack(8.6, 32, 6.4, 12) +
+           ln([8, 6], [hx, hy], 1.3) + p.svg +
+           ln([hx, hy], [hx + 2.4, hy - 1.4], 1.6) + ln([hx, hy], [hx + 2.8, hy + 0.6], 1.6);
+  })(),
+
+  /* Unterarmstütz, Körper gerade von Kopf bis Ferse */
+  "Plank": (() => {
+    const p = pose({ hip: [27, 37.6], t: -174, th: 5, sh: 5, ft: 100, ua: 90, fo: 180 });
+    const fy = p.j.e[1] + 1.4;
+    return `<line class="e" x1="4" y1="44.6" x2="44" y2="44.6" stroke-width="1.6" opacity=".6"/>` +
+           scaled(p.svg, 26, fy, 0.95).replace(`translate(26 ${fy})`, `translate(26 44.4)`);
+  })(),
+
+  /* kniend unter dem Kabel, Rumpf eingerollt, Seil neben dem Kopf */
+  "Kabel-Crunches": (() => {
+    const p = pose({ hip: [17, 33.6], t: 12, hd: 34, th: 92, sh: 180, ft: 182, ua: 62, fo: -104 });
+    const [hx, hy] = p.j.w;
+    return floor + e("44,3 44,46", 3) + e(`44,3 ${hx},3`, 3) + `<circle class="ef" cx="${hx}" cy="3.4" r="2"/>` +
+           stack(40.6, 32, 6.4, 12) + ln([hx, 3.4], [hx, hy], 1.3) + p.svg;
+  })(),
+});
+
+const EX = [
+  ["Bankdrücken", "4 × 6 · 90 kg"], ["Schrägbankdrücken", "3 × 10 · 30 kg"], ["Butterfly", "3 × 12 · 45 kg"], ["Dips", "3 × 10 · +10 kg"],
+  ["Klimmzüge", "4 × 8 · +10 kg"], ["Langhantelrudern", "4 × 8 · 80 kg"], ["Latzug", "3 × 10 · 70 kg"], ["T-Bar-Rudern", "3 × 10 · 60 kg"],
+  ["Face Pulls", "3 × 15 · 25 kg"], ["Kniebeuge", "5 × 5 · 120 kg"], ["Beinpresse", "3 × 12 · 200 kg"], ["Rumänisches Kreuzheben", "3 × 8 · 100 kg"],
+  ["Kreuzheben", "3 × 5 · 160 kg"], ["Wadenheben", "4 × 15 · 80 kg"], ["Beinbeuger", "3 × 12 · 45 kg"], ["Beinstrecker", "3 × 12 · 60 kg"],
+  ["Schulterdrücken", "4 × 8 · 24 kg"], ["Seitheben", "3 × 15 · 10 kg"], ["Bizepscurls", "3 × 12 · 16 kg"], ["Scottcurls", "3 × 10 · 30 kg"],
+  ["Hammercurls", "3 × 12 · 18 kg"], ["Trizepsdrücken", "3 × 12 · 35 kg"], ["Trizepsstrecken über Kopf", "3 × 12 · 25 kg"], ["Plank", "3 × 60 s"],
+  ["Kabel-Crunches", "3 × 15 · 40 kg"],
+];
+const svg = n => `<svg class="fig" viewBox="0 0 48 48" aria-hidden="true">${FIG[n]}</svg>`;
+const chev = `<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9,5 16,12 9,19"/></svg>`;
+
+document.getElementById("grid").innerHTML = EX.map(([n]) =>
+  `<div class="cell"><div class="tile" role="img" aria-label="${n}">${svg(n)}</div><span>${n}</span></div>`).join("");
+document.getElementById("list").innerHTML = [EX[0], EX[4], EX[18], EX[10]].map(([n, m]) =>
+  `<div class="row"><div class="tile sm">${svg(n)}</div><div class="txt"><div class="nm">${n}</div><div class="mt">${m}</div></div>${chev}</div>`).join("");
+document.getElementById("sizes").innerHTML = [28, 36, 44, 56, 72].map(p =>
+  `<div><div class="tile" style="width:${p}px;height:${p}px;border-radius:${Math.round(p * .25)}px">${svg("Bankdrücken")}</div>${p} pt</div>`).join("");
+
+const root = document.documentElement;
+document.querySelectorAll(".pal").forEach(b => b.addEventListener("click", () => {
+  root.dataset.palette = b.dataset.p;
+  document.querySelectorAll(".pal").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+}));
+const mono = document.getElementById("p-mono");
+mono.addEventListener("click", () => {
+  const on = mono.getAttribute("aria-pressed") !== "true";
+  mono.setAttribute("aria-pressed", String(on));
+  if (on) root.dataset.plates = "mono"; else delete root.dataset.plates;
+});
+</script>

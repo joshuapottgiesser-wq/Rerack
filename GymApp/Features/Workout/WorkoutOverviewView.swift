@@ -267,20 +267,32 @@ struct WorkoutOverviewView: View {
             Button {
                 onOpen(item)
             } label: {
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle().fill(item.isComplete ? Theme.ember : (isActive ? Theme.emberSoft : Theme.track))
-                        if item.isComplete {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .heavy))
-                                .foregroundStyle(Theme.onAccent)
-                        } else {
-                            Text("\(index + 1)")
-                                .font(.system(size: 13, weight: .heavy))
-                                .foregroundStyle(isActive ? Theme.fg : Theme.muted)
+                HStack(spacing: 12) {
+                    // Übungs-Figur mit Nummer bzw. Haken als kleinem Abzeichen unten rechts (Joshi, 10.11.2026)
+                    ZStack(alignment: .bottomTrailing) {
+                        ExerciseFigureTile(name: item.name, size: 44)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 44 * 0.27, style: .continuous)
+                                    .strokeBorder(isActive ? Theme.ember : Color.clear, lineWidth: 2)
+                            )
+                        ZStack {
+                            Circle().fill(item.isComplete || isActive ? Theme.ember : Theme.raised)
+                            if item.isComplete {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 9, weight: .heavy))
+                                    .foregroundStyle(Theme.onAccent)
+                            } else {
+                                Text("\(index + 1)")
+                                    .font(.system(size: 10, weight: .heavy))
+                                    .foregroundStyle(isActive ? Theme.onAccent : Theme.muted)
+                            }
                         }
+                        .frame(width: 19, height: 19)
+                        .overlay(Circle().stroke(Theme.solid, lineWidth: 2))
+                        .offset(x: 5, y: 5)
                     }
-                    .frame(width: 28, height: 28)
+                    .padding(.trailing, 4)
+                    .padding(.bottom, 4)
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(Names.show(item.name))

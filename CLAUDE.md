@@ -68,6 +68,7 @@ Details stehen in `README.md`.
 - Großansicht jeder Statistik: `Features/Stats/StatDetailView.swift`, Antippen und geteilte Bausteine in `StatComponents.swift` (`statExpandable`).
 - Stagnierende Lifts mit Alternativen: Regeln und Varianten-Liste in `Logic/StalledLifts.swift`, Karte und Großansicht in `Features/Stats/StalledLiftsViews.swift`.
 - Testszenarien: Einstellungen → Entwicklung → Testszenarien, nur in Debug-Builds. `TestScenarios.swift`, `TestScenariosView.swift`. Ersetzt nur Trainings mit `isDemo`. Ausgelegt auf Wochenziel 3.
+- Übungs-Icons (Figuren): `Design/ExerciseFigure.swift`, Pfade in `Design/ExerciseFigureData.swift` (erzeugt, nicht von Hand ändern), Entwurf und Export in `design/uebungs-icons/`.
 - Technik-Fotos: `ExerciseGuide.swift`, `ExerciseDemo.swift`, Bilder in `Assets.xcassets/Exercises` (2,1 MB, einklappbar). Joshi überlegt, sie langfristig rauszunehmen; Empfehlung: nach dem TestFlight-Test entscheiden.
 
 ## Design

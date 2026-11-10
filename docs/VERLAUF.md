@@ -2,6 +2,15 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 10.11.2026
+
+**Übungs-Icons in Workout-Übersicht und Übungsauswahl (Joshi: „bau es ein und wir schauen wie es in der App aussieht“; ungetestet, direkt auf `main`, Code-Stand 10.11.2026, 09:09):**
+- Neue Dateien `GymApp/Design/ExerciseFigure.swift` (Kachel `ExerciseFigureTile`, Zeichnen mit `Canvas`, Farben `FigurePalette`, Pfad-Leser `ExerciseFigureLibrary`) und `GymApp/Design/ExerciseFigureData.swift` (Pfade aller 25 Katalog-Übungen, automatisch erzeugt). Entwurf und Export: `design/uebungs-icons/entwurf.html`, `design/uebungs-icons/export.js` (`node design/uebungs-icons/export.js design/uebungs-icons/entwurf.html GymApp/Design/ExerciseFigureData.swift`). Exportierte Pfade per Browser gegengeprüft, Swift selbst nicht kompiliert.
+- **Workout-Übersicht:** Statt des Nummernkreises steht links die Figur (44 pt), Nummer bzw. Haken als kleines Abzeichen unten rechts, aktive Übung mit Akzent-Rahmen.
+- **Übungsauswahl (Hinzufügen):** Figur (44 pt) links vor Name und Muskel/Gerät.
+- Eigene und importierte Übungen ohne Figur zeigen ein graues Hantel-Symbol. Noch nicht eingebaut: Vorlagen-Editor, Lift-Fenster, Verlauf.
+- **Prüfen:** Figuren scharf und richtig herum, Hell- und Dunkelmodus, Palettenwechsel (Gewichte färben mit), Dynamic Type in der Zeile, Scrollen in der Übungsauswahl flüssig (Canvas pro Zeile), Abzeichen überlappt nichts.
+
 ## 08.11.2026
 
 **Kraftkurve: Sätze pro Woche statt Volumen, auch auf Heute und im Statistik-Tab (Joshi: „Insgesamt Sets pro Woche“ statt Tonnen; ungetestet, direkt auf `main`, Code-Stand 08.11.2026, 20:21):**
