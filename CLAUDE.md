@@ -21,7 +21,7 @@ Features werden bewusst ausgewählt, keine Feature-Sammlung.
 ## Arbeitsablauf
 
 - Joshi entwickelt am Windows-Laptop. Der Mac dient nur zum Bauen und Testen in Xcode.
-- Code liegt auf GitHub: `joshuapottgiesser-wq/FitnessTracker` (privat). Lokaler Ordner auf Windows: `C:\Users\joshu\Documents\claude\fitnessTracker`.
+- Code liegt auf GitHub: `joshuapottgiesser-wq/Rerack` (bis 30.11.2026 `FitnessTracker`). Lokaler Ordner auf Windows: `Documents\Apps\Rerack`.
 - Claude arbeitet in einer Cloud-Umgebung, ohne Swift-Compiler. Builds sind deshalb **ungetestet**, das immer dazusagen. Joshi pullt auf dem Mac und meldet Fehler.
 - Nach Änderungen: committen (als Joshi, Name und E-Mail wie in `git log`), auf `main` pushen und, wenn sein Rechner verbunden ist, die geänderten Dateien zusätzlich in den Windows-Ordner kopieren.
 - Dateien, die nicht ins Repo gehören (Caches wie `__pycache__/`, Build-Ordner, lokale Einstellungen wie `.claude/settings.local.json`), nie committen, sondern **ohne Rückfrage** in die `.gitignore` eintragen und das kurz erwähnen. Vor jedem Commit `git status --untracked-files=all` prüfen, damit nichts liegen bleibt.
