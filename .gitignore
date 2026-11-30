@@ -16,3 +16,5 @@ __pycache__/
 *.pyc
 # Claude Code: lokale, persönliche Einstellungen
 .claude/settings.local.json
+# Lokale Notizen, z. B. docs/links.local.md
+*.local.md

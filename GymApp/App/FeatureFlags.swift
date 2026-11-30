@@ -21,6 +21,6 @@ enum FeatureFlags {
     /// Rerack Pro (Joshi, 01.11.2026: Start kostenlos, Pro später). Solange `false`, ist jede Pro-Funktion frei
     /// und die Paywall erscheint nie, auch nicht in TestFlight. **Erst einschalten, wenn** die Produkte in App Store
     /// Connect angelegt sind, der Vertrag für kostenpflichtige Apps läuft und `ProStore.privacyPolicyURL` gesetzt ist.
-    /// Konzept: https://claude.ai/artifact/FmnxwepHNFcPJpC3EzsPYu
+    /// Konzept: [Claude-Artifact, Link in docs/links.local.md]
     static let proPaywall = false
 }

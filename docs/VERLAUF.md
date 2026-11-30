@@ -2,6 +2,15 @@
 
 Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` am 29.10.2026, Inhalt unverändert bis auf markierte Korrekturen. Neueste Einträge oben. Entscheidungen und Konzepte stehen in `docs/ENTSCHEIDUNGEN.md`.
 
+## 30.11.2026
+
+**Repo umbenannt und für die Veröffentlichung vorbereitet (Joshi: „checke … ob man das so öffentlich stellen kann, ändere den Namen zu Rerack“; Branch `chore/rename-rerack`, Code-Stand: 30.11.2026, 13:18):**
+- GitHub-Repo `FitnessTracker` → `Rerack`, `CLAUDE.md` angepasst (Repo-Name, lokaler Ordner ohne Windows-Benutzername).
+- Prüfung auf Secrets in Dateien und Git-Historie: nichts gefunden. Offene Punkte und Lizenz in `docs/ENTSCHEIDUNGEN.md` → Öffentliches Repo und Lizenz.
+- `LICENSE` (MIT) und Abschnitt „Lizenz“ in `README.md`.
+- 18 claude.ai-Artifact-Links aus `CLAUDE.md`, `docs/` und `FeatureFlags.swift` entfernt, lokal in `docs/links.local.md` gesichert (`*.local.md` in `.gitignore`).
+- Keine Swift-Logik geändert, nur ein Kommentar in `FeatureFlags.swift`; Code-Stand trotzdem gestempelt.
+
 ## 10.11.2026
 
 **Übungs-Icons in Workout-Übersicht und Übungsauswahl (Joshi: „bau es ein und wir schauen wie es in der App aussieht“; ungetestet, direkt auf `main`, Code-Stand 10.11.2026, 09:09):**
@@ -220,7 +229,7 @@ Build 1 (0.2) wartet laut Joshi noch auf Apples Prüfung; Wischen, Gewicht-Über
 
 **Coach (Pro, ungetestet, Code-Stand 01.11.2026, 23:05):** `Logic/Coach.swift` (Regeln in `docs/ENTSCHEIDUNGEN.md` → Rerack Pro), `Features/Lift/CoachCard.swift`, `ProgressCache.recentSides(for:)` (letzte zwei Einheiten pro Übung, nur abgeschlossene Trainings). Karte im Lift-Fenster, solange in der Übung noch kein Satz abgehakt ist; „Übernehmen“ → Haken. Ist die Engine noch nicht berechnet (z. B. direkt nach dem Start ohne Dashboard), erscheint keine Karte. Mit Pro-Sperre: Hinweis mit Schloss, öffnet Paywall. `ProFeature.coach.isAvailable = true`. **Testen:** Übung mit Verlauf öffnen (z. B. Bankdrücken) → passt der Vorschlag zu „Letztes Mal“? Übernehmen → Gewicht/Wdh. in Satz 1 und folgenden Sätzen? Übung ohne Verlauf → keine Karte. Körpergewichtsübung → nur Wdh. Nach dem ersten Haken verschwindet die Karte.
 
-**Rerack Pro, Technik eingebaut und ausgeschaltet (ungetestet, Code-Stand 01.11.2026, 22:51):** Konzept https://claude.ai/artifact/FmnxwepHNFcPJpC3EzsPYu. `FeatureFlags.proPaywall = false` → jede Pro-Funktion frei, keine Paywall, kein StoreKit-Aufruf beim Start. `Logic/ProStore.swift` (StoreKit 2: Produkte, Kauf, Wiederherstellen, `Transaction.updates`, `currentEntitlements`; IDs `de.joshi.gymapp.pro.monthly|yearly|lifetime`; `termsURL` = Apples Standard-EULA, `privacyPolicyURL` fehlt noch) und `ProFeature` (nur `isAvailable` wird auf der Paywall gezeigt, heute nur getrennte Seiten). `Features/Pro/ProPaywallView.swift` (Paywall + `.proPaywall($feature)`). Gesperrt bei eingeschaltetem Pro: **Seiten getrennt einschalten** (Ausschalten geht immer). Einstellungen → Entwicklung → „Pro-Paywall ansehen“ (nur Xcode-Builds). `RootView` ruft `ProStore.shared.start()`.
+**Rerack Pro, Technik eingebaut und ausgeschaltet (ungetestet, Code-Stand 01.11.2026, 22:51):** Konzept [Claude-Artifact, Link in docs/links.local.md]. `FeatureFlags.proPaywall = false` → jede Pro-Funktion frei, keine Paywall, kein StoreKit-Aufruf beim Start. `Logic/ProStore.swift` (StoreKit 2: Produkte, Kauf, Wiederherstellen, `Transaction.updates`, `currentEntitlements`; IDs `de.joshi.gymapp.pro.monthly|yearly|lifetime`; `termsURL` = Apples Standard-EULA, `privacyPolicyURL` fehlt noch) und `ProFeature` (nur `isAvailable` wird auf der Paywall gezeigt, heute nur getrennte Seiten). `Features/Pro/ProPaywallView.swift` (Paywall + `.proPaywall($feature)`). Gesperrt bei eingeschaltetem Pro: **Seiten getrennt einschalten** (Ausschalten geht immer). Einstellungen → Entwicklung → „Pro-Paywall ansehen“ (nur Xcode-Builds). `RootView` ruft `ProStore.shared.start()`.
 
 ## 30.10.2026
 

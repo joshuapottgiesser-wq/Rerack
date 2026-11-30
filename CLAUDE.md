@@ -80,8 +80,8 @@ Details stehen in `README.md`.
 - Bei Widerspruch gewinnen die festgelegten Entscheidungen in dieser Datei (Ember × Pulse × Glas × Lab, Dark Mode als Favorit).
 
 - Richtung: **Ember × Pulse × Glas × Lab, reduziert** („Aktuell reduziert“, 02.11.2026, siehe `docs/ENTSCHEIDUNGEN.md`): ein Akzent plus eine Datenfarbe, wählbare Paletten, im Dunkelmodus OLED-Schwarz, Glas nur auf der Bedienebene, 3D-Buttons bleiben. Light und Dark Mode, Dark ist Joshis Favorit.
-- Design-Canvas mit allen Screens: https://claude.ai/artifact/XBMocLq9iC2ZraomgnYNLh
-- Designkatalog (10 ursprüngliche Richtungen): https://claude.ai/artifact/1nKGymNCdttgrBC2h7edmi
+- Design-Canvas mit allen Screens: [Claude-Artifact, Link in docs/links.local.md]
+- Designkatalog (10 ursprüngliche Richtungen): [Claude-Artifact, Link in docs/links.local.md]
 - Übungsfotos: free-exercise-db (gemeinfrei). Selbst gezeichnete Strichfiguren hat Joshi abgelehnt.
 
 ## Kern-Entscheidungen (Kurzfassung, Details in `docs/ENTSCHEIDUNGEN.md`)

@@ -93,3 +93,11 @@ Streak = Wochen in Folge mit erreichtem Wochenziel. Die laufende Woche bricht di
 - Später: Crew / Team-Ziele
 
 Onboarding-Bild (`Assets.xcassets/onboarding-hero.imageset`): KI-erzeugt mit Higgsfield (Nano Banana Pro, 02.11.2026). Prompt: „Photorealistic close-up of a loaded barbell resting in the steel J-hooks of a squat rack in an empty, dark gym at night. Low-key lighting: one warm ember-orange rim light glancing across the knurled bar and the edge of the matte black plates. The background falls off to pure black, and the bottom third of the frame fades completely into solid black. Calm, quiet, the moment after a hard set. Chalk dust lingering faintly in the light. 35mm lens, shallow depth of field, fine film grain. No people, no text, no logos, no brand names.“
+
+## Lizenz
+
+Der Code steht unter der MIT-Lizenz (`LICENSE`). Beigelegtes Material anderer:
+
+- Übungsfotos in `Assets.xcassets/Exercises`: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), gemeinfrei (Unlicense).
+- Skills in `.claude/skills`: MIT der jeweiligen Autoren, Lizenztexte liegen dabei (`LICENSE-emilkowalski-skills`, `ui-ux-pro-max/LICENSE`).
+- App-Icon, Abzeichen und Onboarding-Bild: KI-erzeugt mit Higgsfield, Prompts in `design/`.
