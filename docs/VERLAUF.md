@@ -8,7 +8,7 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 - GitHub-Repo `FitnessTracker` → `Rerack`, `CLAUDE.md` angepasst (Repo-Name, lokaler Ordner ohne Windows-Benutzername).
 - Prüfung auf Secrets in Dateien und Git-Historie: nichts gefunden. Offene Punkte und Lizenz in `docs/ENTSCHEIDUNGEN.md` → Öffentliches Repo und Lizenz.
 - `LICENSE` (MIT) und Abschnitt „Lizenz“ in `README.md`.
-- 18 claude.ai-Artifact-Links aus `CLAUDE.md`, `docs/` und `FeatureFlags.swift` entfernt, lokal in `docs/links.local.md` gesichert (`*.local.md` in `.gitignore`).
+- 19 claude.ai-Artifact-Links aus `CLAUDE.md`, `docs/` und `FeatureFlags.swift` entfernt, lokal in `docs/links.local.md` gesichert (`*.local.md` in `.gitignore`).
 - Keine Swift-Logik geändert, nur ein Kommentar in `FeatureFlags.swift`; Code-Stand trotzdem gestempelt.
 
 ## 10.11.2026
