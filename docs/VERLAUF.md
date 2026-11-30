@@ -10,6 +10,7 @@ Chronik der Builds, Tests und Änderungen am Code. Ausgelagert aus `CLAUDE.md` a
 - `LICENSE` (MIT) und Abschnitt „Lizenz“ in `README.md`.
 - 19 claude.ai-Artifact-Links aus `CLAUDE.md`, `docs/` und `FeatureFlags.swift` entfernt, lokal in `docs/links.local.md` gesichert (`*.local.md` in `.gitignore`).
 - Keine Swift-Logik geändert, nur ein Kommentar in `FeatureFlags.swift`; Code-Stand trotzdem gestempelt.
+- Repo am 30.11.2026 auf GitHub öffentlich gestellt (Joshi), weiterhin ohne Beschreibung und Topics.
 
 ## 10.11.2026
 

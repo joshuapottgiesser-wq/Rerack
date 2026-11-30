@@ -149,7 +149,7 @@ Joshi will: Ein einmal verdientes Abzeichen bleibt für immer, jedes Abzeichen g
 
 ## Öffentliches Repo und Lizenz (30.11.2026)
 
-- **Repo heißt `Rerack`** (vorher `FitnessTracker`), umbenannt am 30.11.2026, GitHub leitet die alte Adresse weiter. Joshi will das Repo öffentlich stellen.
+- **Repo heißt `Rerack`** (vorher `FitnessTracker`), umbenannt am 30.11.2026, GitHub leitet die alte Adresse weiter. **Öffentlich seit 30.11.2026** (Joshi).
 - **Prüfung vor dem Öffentlichstellen (30.11.2026):** keine Schlüssel, Tokens, Zertifikate oder Entitlements im Code und in der gesamten Git-Historie (alle Branches). Die App hat kein Server-Geheimnis: Daten lokal, Crews über den Standard-CloudKit-Container, Train Together über SharePlay.
 - **Offen, Joshis Entscheidung:** Joshis E-Mail-Adresse steht als Autor in allen Commits (nur per History-Rewrite mit Force-Push entfernbar); `docs/` enthält Preisideen und Monetarisierungsnotizen; Nutzungsbedingungen von Higgsfield für die KI-Bilder prüfen.
 - **Lizenz: MIT** (`LICENSE`, 30.11.2026), Abschnitt „Lizenz“ in `README.md`. Übungsfotos free-exercise-db (Unlicense), Skills in `.claude/skills` MIT der jeweiligen Autoren.
